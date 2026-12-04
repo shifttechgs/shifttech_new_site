@@ -16,30 +16,40 @@
     /* ---------------- loader -> hero entrance ---------------- */
     const loader = $('.ld');
     const ready = () => root.classList.add('is-ready');
-    const seen = sessionStorage.getItem('st-v2-loaded') === '1';
+    // the drum hero reports how many of its screenshots have loaded (drum.js)
+    let assets = $('.dr') ? (window.__drumProgress || 0) : 1;
+    addEventListener('drum:progress', (e) => { assets = e.detail; });
 
-    if (!loader || reduced || seen) {
+    if (!loader || reduced) {
         loader && loader.remove();
         requestAnimationFrame(ready);
     } else {
         const count = $('.ld__count', loader);
         requestAnimationFrame(() => loader.classList.add('is-counting'));
         const t0 = performance.now();
-        const dur = 900;
+        const MIN = 600, MAX = 7000;    // never quicker than 0.6 s, never stuck past 7 s
+        let shown = 0, stage = 0;
         const tick = (now) => {
-            const k = Math.min(1, (now - t0) / dur);
-            count.textContent = String(Math.round(100 * (1 - Math.pow(1 - k, 3))));
-            if (k < 1) return requestAnimationFrame(tick);
-            loader.classList.add('is-out');
-            setTimeout(() => { loader.classList.add('is-gone'); ready(); }, 560);
-            setTimeout(() => loader.remove(), 1100);
-            sessionStorage.setItem('st-v2-loaded', '1');
+            const el = now - t0;
+            const time = Math.min(1, el / MIN);
+            const target = el > MAX ? 1 : Math.min(1 - Math.pow(1 - time, 2), assets);
+            shown += (target - shown) * 0.08;
+            if (target === 1 && shown > 0.995) shown = 1;
+            count.textContent = String(Math.round(shown * 100));
+            const st = shown < 0.4 ? 0 : shown < 0.8 ? 1 : 2;
+            if (st !== stage) { stage = st; loader.dataset.stage = String(st); }
+            if (shown < 1) return requestAnimationFrame(tick);
+            setTimeout(() => {
+                loader.classList.add('is-out');
+                setTimeout(() => { loader.classList.add('is-gone'); ready(); }, 650);
+                setTimeout(() => loader.remove(), 1300);
+            }, 250);
         };
         requestAnimationFrame(tick);
     }
 
     /* ---------------- hero: cylinder + scroll progress ---------------- */
-    const hero = $('.hx');
+    const hero = $('.hx') || $('.dr') || $('.sp') || $('.pp') || $('.orb');   // .sp: the case-study spiral (spiral.js)
     const panel = $('.hx__panel');
     const cyl = $('.hx__cyl');
     const rings = $$('.hx__ring');
@@ -69,7 +79,7 @@
         if (!hero) return;
         const range = hero.offsetHeight - innerHeight;
         heroP = Math.min(1, Math.max(0, scrollY / Math.max(1, range)));
-        panel.style.setProperty('--p', heroP.toFixed(4));
+        if (panel) panel.style.setProperty('--p', heroP.toFixed(4));
     };
 
     const shadeRing = (ri, angle) => {
@@ -228,7 +238,7 @@
     const dock = $('.dock');
     const links = $$('.dock__links a');
     const spyTargets = links.map((a) => $('#' + a.dataset.spy)).filter(Boolean);
-    const darkZones = [hero, $('#work'), $('.ft')].filter(Boolean);
+    const darkZones = [hero, $('.gl'), $('#work'), $('.sv'), $('.ft')].filter(Boolean);
     const zoneState = new Map();
 
     const setSkin = () => {

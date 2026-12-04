@@ -7,15 +7,6 @@
 @php
     $v = '/redesign/v2';
 
-    // Hero cylinder: three rings of real project screenshots (640x400 WebP crops).
-    $cyl = ['bsl-site','luminii','pay','peekaboo-site','springkleaners-site','zimAlert','bsl-admin',
-            'luminii-saas-site','ribbon-plumbing-site','lifestyle','bsl-auction','vwp','peekaboo','saas'];
-    $rings = [
-        array_slice(array_merge($cyl, $cyl), 0, 10),
-        array_slice(array_merge($cyl, $cyl), 4, 10),
-        array_slice(array_merge($cyl, $cyl), 9, 10),
-    ];
-
     // Services title image trail (Mads hover effect): 4:5 portrait crops of real project screens.
     $trail = array_map(fn ($n) => "$v/img/trail/$n.webp",
         ['bsl-site', 'springkleaners-site', 'zimAlert', 'peekaboo-site', 'pay', 'ribbon-plumbing-site', 'lifestyle', 'luminii', 'vwp']);
@@ -52,13 +43,15 @@
     ];
 
     // Selected work: real case studies (config/case-studies.php slugs).
+    // color: the hero meteor's accent and the sky tint while that project is in focus.
+    // The meteor itself wears the img screenshot (img/work/{img}.webp).
     $work = [
-        ['name' => 'BSL Auction Services', 'line' => 'Auctions, off paper and online.',            'tags' => ['Web platform', 'Admin dashboard'], 'img' => 'bsl-site',            'slug' => 'bsl-auction-services'],
-        ['name' => 'Payhouse Finance',     'line' => 'Loan applications that move on their own.',  'tags' => ['Fintech', 'PCI-DSS'],              'img' => 'pay',                 'slug' => 'payhouse-finance-platform'],
-        ['name' => 'Luminii',              'line' => 'Five tools, replaced by one platform.',      'tags' => ['SaaS', 'Multi-tenant'],            'img' => 'luminii-saas-site',   'slug' => 'luminii-saas-platform'],
-        ['name' => 'Peekaboo Daycare',     'line' => 'Found in search. Run without paper.',        'tags' => ['Website', 'Admissions'],           'img' => 'peekaboo-site',       'slug' => 'peekaboo-daycare'],
-        ['name' => 'SpringKleaners',       'line' => 'From "how much" to booked, no phone call.',  'tags' => ['Website', 'Instant quotes'],       'img' => 'springkleaners-site', 'slug' => 'springkleaners'],
-        ['name' => 'zimAlert',             'line' => 'Help you can watch arriving.',               'tags' => ['Mobile app', 'Live location'],     'img' => 'zimAlert',            'slug' => 'zimalert-emergency-response'],
+        ['name' => 'BSL Auction Services', 'line' => 'Auctions, off paper and online.',            'tags' => ['Web platform', 'Admin dashboard'], 'img' => 'bsl-site',            'slug' => 'bsl-auction-services', 'color' => '#2f7a57'],
+        ['name' => 'Payhouse Finance',     'line' => 'Loan applications that move on their own.',  'tags' => ['Fintech', 'PCI-DSS'],              'img' => 'pay',                 'slug' => 'payhouse-finance-platform', 'color' => '#2a4fa8'],
+        ['name' => 'Luminii',              'line' => 'Five tools, replaced by one platform.',      'tags' => ['SaaS', 'Multi-tenant'],            'img' => 'luminii-saas-site',   'slug' => 'luminii-saas-platform', 'color' => '#6a4bc4'],
+        ['name' => 'Peekaboo Daycare',     'line' => 'Found in search. Run without paper.',        'tags' => ['Website', 'Admissions'],           'img' => 'peekaboo-site',       'slug' => 'peekaboo-daycare', 'color' => '#c2672e'],
+        ['name' => 'SpringKleaners',       'line' => 'From "how much" to booked, no phone call.',  'tags' => ['Website', 'Instant quotes'],       'img' => 'springkleaners-site', 'slug' => 'springkleaners', 'color' => '#1f8a8f'],
+        ['name' => 'zimAlert',             'line' => 'Help you can watch arriving.',               'tags' => ['Mobile app', 'Live location'],     'img' => 'zimAlert',            'slug' => 'zimalert-emergency-response', 'color' => '#b02f3a'],
     ];
 
     // Testimonials: real and verbatim (same source as welcome.blade.php). No star ratings: none were given.
@@ -114,8 +107,8 @@
 <a class="skip" href="#main">Skip to content</a>
 
 {{-- Loader: Übernatural's white field, black dot and 0→100 counter. JS removes it; no-JS never sees it. --}}
-<div class="ld" aria-hidden="true">
-    <span class="ld__dot"></span>
+<div class="ld" aria-hidden="true" data-stage="0">
+    <span class="ld__mark"></span>
     <span class="ld__count">0</span>
 </div>
 
@@ -140,44 +133,206 @@
 
 <main id="main">
 
-{{-- ============ 01 HERO (Übernatural) ============ --}}
-<section class="hx" id="top" aria-labelledby="hx-title">
-    <div class="hx__sticky">
-        <div class="hx__panel">
-            <div class="hx__stage" aria-hidden="true">
-                <div class="hx__cyl">
-                    @foreach ($rings as $r => $ring)
-                        <div class="hx__ring" style="--ring: {{ $r }}; --n: {{ count($ring) }}">
-                            @foreach ($ring as $i => $img)
-                                <figure class="hx__face" style="--i: {{ $i }}">
-                                    <img src="{{ $v }}/img/cyl/{{ $img }}.webp" alt="" width="640" height="400" decoding="async" @if($r > 0) loading="lazy" @else fetchpriority="{{ $i < 3 ? 'high' : 'auto' }}" @endif>
-                                    <span class="hx__shade"></span>
-                                </figure>
-                            @endforeach
-                        </div>
-                    @endforeach
-                </div>
+{{-- ============ 01 HERO: the drum of case studies ============
+     Übernatural's hero, with our own work: a ribbon of real project screens wound round
+     a leaning drum (WebGL, resources/js/redesign/drum.js -> public/redesign/v2/drum.js).
+     Pinned for two screens: the drum turns, crosses to the right, and the copy on the
+     right gives way to a line about the work on the left.
+     Without WebGL or JS, or with reduced motion: one still screen with project links. --}}
+@php
+    // 640x400 crops in img/cyl, each tied to its case study (config/case-studies.php)
+    $shots = [
+        ['img' => 'bsl-site',             'slug' => 'bsl-auction-services',          'name' => 'BSL Auction Services'],
+        ['img' => 'luminii',              'slug' => 'luminii-crm',                   'name' => 'Luminii CRM'],
+        ['img' => 'pay',                  'slug' => 'payhouse-finance-platform',     'name' => 'Payhouse Finance'],
+        ['img' => 'peekaboo-site',        'slug' => 'peekaboo-daycare',              'name' => 'Peekaboo Daycare'],
+        ['img' => 'springkleaners-site',  'slug' => 'springkleaners',                'name' => 'SpringKleaners'],
+        ['img' => 'zimAlert',             'slug' => 'zimalert-emergency-response',   'name' => 'zimAlert'],
+        ['img' => 'vwp',                  'slug' => 'vision-plus-wealth-management', 'name' => 'Vision Plus Wealth'],
+        ['img' => 'bsl-admin',            'slug' => 'bsl-auction-services',          'name' => 'BSL Auction Services'],
+        ['img' => 'luminii-saas-site',    'slug' => 'luminii-saas-platform',         'name' => 'Luminii'],
+        ['img' => 'ribbon-plumbing-site', 'slug' => 'ribbon-plumbing',               'name' => 'Ribbon Plumbing'],
+        ['img' => 'lifestyle',            'slug' => 'lifestyle-laundry',             'name' => 'Lifestyle Laundry'],
+        ['img' => 'bsl-auction',          'slug' => 'bsl-auction-services',          'name' => 'BSL Auction Services'],
+        ['img' => 'peekaboo',             'slug' => 'peekaboo-daycare',              'name' => 'Peekaboo Daycare'],
+        ['img' => 'saas',                 'slug' => 'luminii-saas-platform',         'name' => 'Luminii'],
+    ];
+    $studies = collect($shots)->unique('slug')->values();
+@endphp
+<section class="dr" id="top" aria-labelledby="dr-title">
+    <div class="dr__stage">
+        <canvas class="dr__canvas" aria-hidden="true"></canvas>
+
+        {{-- what the drum is made of: read by drum.js, and the links for keyboards and screen readers --}}
+        <ul class="dr__shots sr-only" aria-label="Case studies">
+            @foreach ($shots as $s)
+                <li><a href="{{ url('/work/' . $s['slug']) }}" data-name="{{ $s['name'] }}" data-img="{{ $v }}/img/cyl/{{ $s['img'] }}.webp"
+                       @if (! $loop->first && $shots[$loop->index - 1]['slug'] === $s['slug']) tabindex="-1" @endif>{{ $s['name'] }}</a></li>
+            @endforeach
+        </ul>
+
+        {{-- right-hand column, as on Übernatural: caption, wordmark, call to action --}}
+        <div class="dr__hero">
+            <p class="dr__cap"><img src="{{ asset('assets/images/logo/shifttech-white.png') }}" alt="ShiftTech" class="dr__mark"><span>Software studio · Cape Town &amp; Harare</span></p>
+            <div class="dr__title">
+                <h1 class="dr__big" id="dr-title">Software that runs your business.</h1>
+                <p class="dr__line">Websites, web apps and the systems behind them, built by the founder you actually talk to.</p>
+                <p class="dr__proof"><b>{{ $metrics[0]['value'] }}{{ $metrics[0]['suffix'] }}</b> {{ $metrics[0]['label'] }}</p>
             </div>
+            <p class="dr__cta">
+                <a class="dr__pill" href="{{ url('/contact') }}" data-track="cta_hero">start a project</a>
+                <span class="dr__dot" aria-hidden="true"></span>
+            </p>
+        </div>
 
-            <div class="hx__aside">
-                <h1 class="hx__title" id="hx-title">
-                    <span class="mask"><span>Custom software</span></span>
-                    <span class="mask"><span>for businesses</span></span>
-                    <span class="mask"><span>that run on it</span></span>
-                </h1>
+        {{-- after the first turn: the line about the work, on the left --}}
+        <div class="dr__work">
+            <p class="dr__words"><span class="dr__eyebrow">Our work</span><span class="dr__indent"></span>we build for businesses that would rather run on software than on paperwork</p>
+            <p class="dr__cta">
+                <a class="dr__pill" href="#work" data-track="cta_hero_work">see all work</a>
+                <span class="dr__dot" aria-hidden="true"></span>
+            </p>
+        </div>
 
-                <div class="hx__mark">
-                    <img src="{{ asset('assets/images/logo/shifttech-white.png') }}" alt="ShiftTech" width="780" height="186">
-                    <p class="hx__sub">Systems, web platforms, websites and mobile apps. Built by the founder you actually talk to, from Cape Town.</p>
-                </div>
+        <p class="dr__tip" aria-hidden="true"><span class="dr__tip-name"></span><svg viewBox="0 0 16 16"><path d="M4 12 12 4M5.5 4H12v6.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></p>
 
-                <div class="hx__ctas">
-                    <a class="pill pill--lime" href="#contact" data-track="cta_hero">start a project</a>
-                    <a class="hx__dot" href="#work" aria-label="See the work"></a>
-                </div>
+        {{-- without the drum: the case studies as plain links --}}
+        <ul class="dr__fallback" aria-hidden="true">
+            @foreach ($studies as $s)
+                <li><a href="{{ url('/work/' . $s['slug']) }}" tabindex="-1">{{ $s['name'] }}</a></li>
+            @endforeach
+        </ul>
+    </div>
+</section>
+
+{{-- ============ 01b EARTH: where we are (after hamol.studio's globe) ============
+     The globe beside the headline, Cape Town and Harare marked; scroll dives into
+     Cape Town, says what is there, then pulls back out to the world and settles as a
+     band (headline, small globe, calls to action) before the about panel.
+     WebGL: resources/js/redesign/globe.js -> public/redesign/v2/globe.js.
+     Earth textures: Solar System Scope, CC BY 4.0 (credited on the page). --}}
+<section class="gl" aria-labelledby="gl-title" data-earth="{{ $v }}/img/earth">
+    <div class="gl__stage">
+        <canvas class="gl__canvas" aria-hidden="true"></canvas>
+
+        <p class="gl__label gl__label--home" data-place="cpt" aria-hidden="true"><span>Cape Town</span><small>Studio</small></p>
+        <p class="gl__label" data-place="hre" aria-hidden="true"><span>Harare</span></p>
+
+        <div class="gl__copy">
+            <p class="gl__eyebrow">Made in Cape Town</p>
+            <h2 class="gl__title gl__title--one" id="gl-title">At the tip <span>of Africa.</span></h2>
+            <p class="gl__sub">We build from Cape Town for businesses on every continent.</p>
+            <p class="gl__ctas"><a class="gl__btn" href="{{ url('/contact') }}" data-track="cta_globe">Start a project <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 9 9 3M4 3h5v5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></a>
+            <a class="gl__more gl__continue" href="#services">See how we help <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v10M2 7l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></a></p>
+            <p class="gl__credit">Earth imagery · <a href="https://www.solarsystemscope.com/textures/" rel="noopener">Solar System Scope</a> (CC BY 4.0), from NASA</p>
+        </div>
+
+        {{-- back out to the world: the band, as on hamol --}}
+        <div class="gl__band">
+            <div class="gl__band-l">
+                <p class="gl__eyebrow"><i></i>From Cape Town to the world</p>
+                <p class="gl__band-title">Built in Cape Town.<br><span>Used across borders.</span></p>
+                <ol class="gl__stops" aria-label="What you get">
+                    <li>Visibility</li>
+                    <li>Efficiency</li>
+                    <li>Scalability</li>
+                </ol>
+                <p class="gl__credit gl__credit--band">Earth imagery · <a href="https://www.solarsystemscope.com/textures/" rel="noopener">Solar System Scope</a> (CC BY 4.0), from NASA</p>
+            </div>
+            <div class="gl__band-r">
+                <ol class="gl__vals">
+                    <li><b>Visibility</b><span>Get found by the right customers, here and abroad, with sites that turn a visit into an enquiry.</span></li>
+                    <li><b>Efficiency</b><span>Run quotes, bookings, invoices and stock in one system instead of five tools and a spreadsheet.</span></li>
+                    <li><b>Scalability</b><span>Take on new customers, cities and markets without rebuilding what already works.</span></li>
+                </ol>
+                <p class="gl__band-cta">
+                    <a class="gl__btn" href="{{ url('/contact') }}" data-track="cta_globe_band">Start a project <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></a>
+                    <a class="gl__more" href="#work">See the work <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></a>
+                </p>
             </div>
         </div>
+
+        <div class="gl__rail" aria-hidden="true"><span>Where we build</span><i><b class="gl__rail-fill"></b></i><span>02 / Earth</span></div>
+        <button class="gl__explore" type="button">Explore Earth</button>
+        <p class="gl__hint" aria-hidden="true">Drag the Earth to turn it · Scroll to continue</p>
     </div>
+</section>
+
+{{-- ============ 03 SELECTED WORK: a sideways track into Services ============
+     Pinned while the top four projects slide in from the right, each one revealed as it
+     arrives, in the same hand as the service rows below (number, hairline, name and arrow,
+     one line). The last card hands over to Services. Script: public/redesign/v2/journey.js --}}
+@php($top = array_slice($work, 0, 4))
+<section class="pj" id="work" aria-labelledby="pj-title">
+    <div class="pj__stage">
+        <div class="pj__track">
+            <header class="pj__intro">
+                <p class="pj__eyebrow">Selected work</p>
+                <h2 class="pj__title" id="pj-title">Projects that<br><span>run businesses.</span></h2>
+                <p class="pj__lead">Four of the systems we've built, from auctions to daycare. Each one replaced paper, spreadsheets or a tangle of tools.</p>
+                <p class="pj__count"><b>{{ sprintf('%02d', count($top)) }}</b> / {{ count(config('case-studies', [])) ?: 10 }} case studies</p>
+            </header>
+
+            @foreach ($top as $w)
+                <article class="pj__card" style="--c: {{ $w['color'] }}">
+                    <a class="pj__link" href="{{ url('/work/' . $w['slug']) }}" data-track="work_{{ $w['slug'] }}">
+                        <figure class="pj__shot">
+                            <picture>
+                                <source type="image/avif" srcset="{{ $v }}/img/work/{{ $w['img'] }}-720.avif 720w, {{ $v }}/img/work/{{ $w['img'] }}.avif 1200w" sizes="(max-width: 900px) 82vw, 44vw">
+                                <img src="{{ $v }}/img/work/{{ $w['img'] }}-720.webp" srcset="{{ $v }}/img/work/{{ $w['img'] }}-720.webp 720w, {{ $v }}/img/work/{{ $w['img'] }}.webp 1200w" sizes="(max-width: 900px) 82vw, 44vw" width="1200" height="700" alt="{{ $w['name'] }} project screenshot" loading="lazy" decoding="async">
+                            </picture>
+                        </figure>
+                        <div class="pj__meta">
+                            <span class="pj__num">{{ sprintf('%02d', $loop->iteration) }}</span>
+                            <h3 class="pj__name">{{ $w['name'] }}</h3>
+                            <span class="pj__go" aria-hidden="true"><svg viewBox="0 0 14 14"><path d="M3 11 11 3M5 3h6v6" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></span>
+                            <p class="pj__line">{{ $w['line'] }}<span class="pj__cat">{{ implode(' · ', $w['tags']) }}</span></p>
+                        </div>
+                    </a>
+                </article>
+            @endforeach
+
+            <div class="pj__end">
+                <p class="pj__big">…and much<br><span>more.</span></p>
+                <a class="pj__all" href="{{ url('/work') }}" data-track="work_all">See all case studies <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></a>
+                <p class="pj__next">Next: what we build <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v10M2 7l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></p>
+            </div>
+        </div>
+
+        <div class="pj__bar" aria-hidden="true"><i><b></b></i><span class="pj__bar-n">01</span></div>
+        <div class="pj__rail" aria-hidden="true"><span>Selected work</span><i><b class="pj__rail-fill"></b></i><span>03 / Work</span></div>
+    </div>
+</section>
+
+{{-- ============ 04 SERVICES: what we build (after hamol.studio's service rows) ============
+     A plain list on night space: number, a glimpse of real work, the service, a line on
+     what it does, the arrow. Rows draw in as they arrive; on desktop the work shot follows
+     the pointer. --}}
+<section class="sv" id="services" aria-labelledby="sv-title">
+    <header class="sv__head">
+        <div>
+            <p class="sv__eyebrow">Services</p>
+            <h2 class="sv__title" id="sv-title"><span class="mask"><span>What we build</span></span><br><span class="mask"><span><em>for you</em></span></span></h2>
+        </div>
+        <p class="sv__intro">Four kinds of work, one studio. Each one starts with how your business really runs, and ends with something your team uses every day.</p>
+    </header>
+
+    <ol class="sv__list">
+        @foreach ($services as $s)
+            <li class="sv__row">
+                <a class="sv__link" href="{{ $s['href'] }}" data-track="service_{{ $loop->index }}" data-shot="{{ $v }}/img/work/{{ $s['img'] }}-720.webp">
+                    <span class="sv__num">{{ sprintf('%02d', $loop->iteration) }}</span>
+                    <span class="sv__thumb" aria-hidden="true"><img src="{{ $v }}/img/work/{{ $s['img'] }}-720.webp" alt="" width="1200" height="700" loading="lazy" decoding="async"></span>
+                    <h3 class="sv__name">{{ $s['pre'] }} <em>{{ $s['accent'] }}</em></h3>
+                    <span class="sv__desc">{{ $s['desc'] }}<span class="sv__tags">{{ implode(' · ', $s['tags']) }}</span></span>
+                    <span class="sv__go" aria-hidden="true"><svg viewBox="0 0 14 14"><path d="M3 11 11 3M5 3h6v6" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></span>
+                </a>
+            </li>
+        @endforeach
+    </ol>
+
+    <a class="sv__all" href="{{ url('/contact') }}" data-track="services_contact">Talk to us about your project <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 11 11 3M5 3h6v6" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></a>
+    <div class="sv__float" aria-hidden="true"><img alt=""></div>
 </section>
 
 {{-- ============ 02 MANIFESTO + 03 METRICS (Mads Matters "about" panel) ============ --}}
@@ -198,70 +353,6 @@
     </ul>
 </section>
 
-{{-- ============ 04 SERVICES (Mads Matters 2x2 service cards) ============ --}}
-<section class="svc" id="services" aria-labelledby="svc-title">
-    {{-- Mads: the title gets a full screen to itself, sticky, and the cards scroll up over it --}}
-    <div class="svc__head">
-        <header class="ttl ttl--center reveal">
-            <h2 class="ttl__main" id="svc-title">Building Systems</h2>
-            <span class="ttl__script" aria-hidden="true">that last</span>
-        </header>
-        {{-- Mads: moving the pointer over this screen leaves a trail of project images --}}
-        <div class="trail" aria-hidden="true"
-             data-trail="{{ json_encode($trail) }}"></div>
-    </div>
-
-    <div class="svc__grid">
-        @foreach ($services as $s)
-            <a class="card card--{{ $s['tone'] }}" href="{{ $s['href'] }}" data-track="service_{{ $loop->index }}" data-cursor="see the service" aria-label="{{ $s['pre'] }} {{ $s['accent'] }}: {{ $s['desc'] }}">
-                <span class="card__ghost" aria-hidden="true">{{ $s['script'] }}</span>
-                <h3 class="card__title">{{ $s['pre'] }}<br><em>{{ $s['accent'] }}</em></h3>
-                <div class="card__media">
-                    <picture class="card__frame">
-                        <source type="image/avif" srcset="{{ $v }}/img/work/{{ $s['img'] }}-720.avif 720w, {{ $v }}/img/work/{{ $s['img'] }}.avif 1200w" sizes="(max-width: 900px) 80vw, 34vw">
-                        <img src="{{ $v }}/img/work/{{ $s['img'] }}-720.webp" srcset="{{ $v }}/img/work/{{ $s['img'] }}-720.webp 720w, {{ $v }}/img/work/{{ $s['img'] }}.webp 1200w" sizes="(max-width: 900px) 80vw, 34vw" width="1200" height="700" alt="{{ $s['alt'] }}" loading="lazy" decoding="async">
-                    </picture>
-                    <ul class="card__tags">
-                        @foreach ($s['tags'] as $t)<li class="tag tag--{{ $loop->index }}">{{ $t }}</li>@endforeach
-                    </ul>
-                </div>
-            </a>
-        @endforeach
-    </div>
-</section>
-
-{{-- ============ 05 SELECTED WORK (Mads Matters sticky "WORKS" + staggered grid) ============ --}}
-<section class="panel panel--night wk" id="work" aria-labelledby="wk-title">
-    <div class="wk__bg" aria-hidden="true">
-        <div class="wk__sticky">
-            <span class="wk__giant">WORK</span>
-            <span class="wk__script">selected projects</span>
-        </div>
-    </div>
-    <h2 class="sr-only" id="wk-title">Selected work</h2>
-
-    <ul class="wk__grid">
-        @foreach ($work as $w)
-            <li class="proj reveal">
-                <a href="{{ url('/work/' . $w['slug']) }}" class="proj__link" data-track="work_{{ $w['slug'] }}">
-                    <div class="proj__media">
-                        <picture>
-                            <source type="image/avif" srcset="{{ $v }}/img/work/{{ $w['img'] }}-720.avif 720w, {{ $v }}/img/work/{{ $w['img'] }}.avif 1200w" sizes="(max-width: 900px) 92vw, 40vw">
-                            <img src="{{ $v }}/img/work/{{ $w['img'] }}-720.webp" srcset="{{ $v }}/img/work/{{ $w['img'] }}-720.webp 720w, {{ $v }}/img/work/{{ $w['img'] }}.webp 1200w" sizes="(max-width: 900px) 92vw, 40vw" width="1200" height="700" alt="{{ $w['name'] }} project screenshot" loading="lazy" decoding="async">
-                        </picture>
-                    </div>
-                    <h3 class="proj__name">{{ $w['name'] }}</h3>
-                    <p class="proj__line">{{ $w['line'] }}</p>
-                    <ul class="proj__tags">@foreach ($w['tags'] as $t)<li>{{ $t }}</li>@endforeach</ul>
-                </a>
-            </li>
-        @endforeach
-    </ul>
-
-    <div class="wk__more">
-        <a class="pill pill--ice" href="{{ url('/work') }}" data-track="work_all">see all case studies</a>
-    </div>
-</section>
 
 {{-- ============ 06 TESTIMONIALS + 07 CONTACT (Mads Matters overlapping pair) ============ --}}
 <section class="vc-wrap" aria-label="Clients and contact">
@@ -359,5 +450,8 @@
 <span class="cursor-pill" aria-hidden="true"></span>
 
 <script src="{{ $v }}/redesign.js?v={{ substr(md5_file(public_path('redesign/v2/redesign.js')), 0, 10) }}" defer></script>
+<script src="{{ $v }}/journey.js?v={{ substr(md5_file(public_path('redesign/v2/journey.js')), 0, 10) }}" defer></script>
+{{-- one module for the 3D sections and smooth scrolling: resources/js/redesign/world.js (npm run build:3d) --}}
+<script type="module" src="{{ $v }}/world.js?v={{ substr(md5_file(public_path('redesign/v2/world.js')), 0, 10) }}"></script>
 </body>
 </html>
