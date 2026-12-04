@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Prototype — Phobos style (Hero + What We Build)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   ShiftTech — "cheap tier" Phobos restyle PROTOTYPE
+   Self-contained. Touches nothing in the live site.
+   Covers: Hero + "What We Build" only.
+   ============================================================ */
+
+:root{
+  --charcoal:   #1c1a19;   /* page base (dark)            */
+  --charcoal-2: #232120;   /* raised dark surface         */
+  --cream:      #e9e5d8;   /* light base + text on dark   */
+  --cream-dim:  rgba(233,229,216,.60);
+  --cream-faint:rgba(233,229,216,.30);
+  --pink:       #d6a4c9;   /* the one accent              */
+  --pine:       #26301f;   /* flat green block            */
+  --mauve:      #c39bc0;
+  --lilac:      #e6dcec;
+  --sage:       #b8bda6;
+
+  --ink:        #1c1a19;   /* text on light               */
+
+  --sans: "Archivo", -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+
+  --gutter: clamp(1.25rem, 4vw, 3rem);
+  --ease: cubic-bezier(.16,1,.3,1);
+}
+
+*,*::before,*::after{ margin:0; padding:0; box-sizing:border-box; }
+html{ -webkit-text-size-adjust:100%; }
+body{
+  font-family:var(--sans);
+  background:var(--charcoal);
+  color:var(--cream);
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+img{ max-width:100%; display:block; }
+a{ color:inherit; text-decoration:none; }
+
+/* radius: 0 everywhere — the whole point of the restyle */
+button,input,.card{ border-radius:0; }
+
+/* ---- shared type ------------------------------------------------ */
+.eyebrow{
+  font-family:var(--mono);
+  font-size:.72rem;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  color:var(--pink);
+  display:inline-block;
+}
+.h-display{
+  font-weight:600;
+  text-transform:uppercase;
+  letter-spacing:-.02em;
+  line-height:.98;
+}
+
+/* ---- + text buttons ------------------------------------------- */
+.plink{
+  font-family:var(--mono);
+  font-size:.78rem;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  display:inline-flex;
+  align-items:center;
+  gap:.85em;
+  color:var(--cream);
+  transition:color .3s var(--ease);
+}
+.plink::before{
+  content:"+";
+  display:grid;
+  place-items:center;
+  width:2.4em; height:2.4em;
+  border:1px solid var(--cream-faint);
+  font-size:1rem;
+  line-height:1;
+  transition:background .3s var(--ease), color .3s var(--ease), border-color .3s var(--ease);
+}
+.plink:hover{ color:var(--pink); }
+.plink:hover::before{ background:var(--pink); border-color:var(--pink); color:var(--charcoal); }
+.plink--dark{ color:var(--ink); }
+.plink--dark::before{ border-color:rgba(28,26,25,.25); }
+.plink--dark:hover{ color:var(--ink); }
+.plink--dark:hover::before{ background:var(--ink); border-color:var(--ink); color:var(--cream); }
+
+/* registration marks on a section: 4 corner "+" ---------------- */
+.reg{ position:relative; }
+.reg::before,.reg::after,
+.reg > .reg-b::before,.reg > .reg-b::after{
+  content:"+";
+  position:absolute;
+  font-family:var(--mono);
+  font-size:1.1rem;
+  line-height:1;
+  color:var(--pink);
+  opacity:.75;
+  pointer-events:none;
+}
+.reg::before{ top:14px; left:14px; }
+.reg::after{ top:14px; right:14px; }
+.reg > .reg-b::before{ bottom:14px; left:14px; }
+.reg > .reg-b::after{ bottom:14px; right:14px; }
+
+/* ============================================================
+   HERO
+   ============================================================ */
+.hero{
+  min-height:100svh;
+  background:var(--charcoal);
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+.hero__nav{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:1.6rem var(--gutter);
+}
+.hero__wordmark{
+  font-weight:800;
+  font-size:1.4rem;
+  letter-spacing:.14em;
+  color:var(--pink);
+  text-transform:uppercase;
+}
+.hero__menu{
+  font-family:var(--mono);
+  font-size:.78rem;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  display:inline-flex;
+  align-items:center;
+  gap:.7em;
+}
+.hero__menu::after{
+  content:"+";
+  display:grid; place-items:center;
+  width:1.8em; height:1.8em;
+  border:1px solid var(--pink);
+  color:var(--pink);
+}
+
+.hero__stage{
+  flex:1;
+  display:grid;
+  grid-template-columns:1fr auto 1fr;
+  align-items:center;
+  gap:clamp(1rem,4vw,3.5rem);
+  padding:3.5rem var(--gutter) 3rem;
+  position:relative;
+}
+.hero__stage > *{ min-width:0; }
+.hero__eyebrow{
+  position:absolute;
+  top:1.4rem; left:var(--gutter);
+}
+
+/* split headline */
+.hero__word{
+  font-weight:600;
+  text-transform:uppercase;
+  letter-spacing:-.02em;
+  line-height:.95;
+  font-size:clamp(2.1rem, 4.6vw, 4rem);
+  color:var(--pink);
+  overflow-wrap:break-word;
+}
+.hero__word .dim{ color:var(--cream); display:block; }
+.hero__rcol{ justify-self:end; text-align:right; max-width:100%; }
+.hero__word--r{ text-align:right; }
+
+/* orbital rings — stroke-only stand-in for the WebGL sphere.
+   deliberately NOT a dot field (keeps to the no-dot-grid rule). */
+.hero__rings{
+  width:clamp(150px, 19vw, 290px);
+  aspect-ratio:1;
+  animation:spin 46s linear infinite;
+}
+.hero__rings circle{ fill:none; stroke:var(--cream-faint); stroke-width:1; }
+.hero__rings .r-core{ stroke:var(--pink); stroke-opacity:.55; }
+.hero__rings .r-dash{ stroke-dasharray:16 12; stroke-opacity:.5; }
+@keyframes spin{ to{ transform:rotate(360deg); } }
+
+/* rotating badge */
+.hero__badge{
+  position:absolute;
+  right:var(--gutter);
+  bottom:1.6rem;
+  width:96px; height:96px;
+}
+.hero__badge svg{ width:100%; height:100%; animation:spin 26s linear infinite; }
+.hero__badge text{ fill:var(--cream-dim); font-family:var(--mono); font-size:8px; letter-spacing:1.5px; }
+.hero__badge::after{
+  content:"+";
+  position:absolute; inset:0;
+  display:grid; place-items:center;
+  color:var(--pink);
+  font-family:var(--mono);
+  font-size:1.1rem;
+}
+
+/* hero footer bar */
+.hero__bar{
+  border-top:1px solid var(--cream-faint);
+  padding:1.15rem var(--gutter);
+  display:flex;
+  align-items:center;
+  gap:clamp(1rem,4vw,3rem);
+  flex-wrap:wrap;
+}
+.hero__bar p{
+  font-family:var(--mono);
+  font-size:.7rem;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--cream-dim);
+  white-space:nowrap;
+}
+.hero__logos{ display:flex; align-items:center; gap:clamp(1.4rem,3vw,2.6rem); list-style:none; flex-wrap:wrap; }
+.hero__logos img{ height:20px; width:auto; opacity:.6; filter:grayscale(1); }
+
+/* load-in animation */
+.rise{ opacity:0; transform:translateY(14px); }
+.hero .rise{ animation:rise .8s var(--ease) forwards; }
+.hero__eyebrow.rise{ animation-delay:.05s; }
+.hero__word--l.rise{ animation-delay:.15s; }
+.hero__word--r.rise{ animation-delay:.28s; }
+.hero__ctas.rise{ animation-delay:.4s; }
+.hero__bar.rise{ animation-delay:.52s; }
+@keyframes rise{ to{ opacity:1; transform:none; } }
+
+.hero__ctas{ display:flex; gap:1.4rem; flex-wrap:wrap; margin-top:2rem; }
+.hero__rcol .hero__ctas{ flex-direction:column; align-items:flex-end; gap:1rem; }
+.hero__lcol{ position:relative; }
+
+/* ============================================================
+   WHAT WE BUILD  — full-bleed vertical colour-block panels
+   ============================================================ */
+.build{
+  background:var(--cream);
+  color:var(--ink);
+  padding:clamp(4rem,9vw,7rem) 0 0;
+}
+.build__head{
+  padding:0 var(--gutter);
+  max-width:60rem;
+}
+.build__head .eyebrow{ color:#8a6f86; }
+.build__title{
+  font-weight:600;
+  text-transform:uppercase;
+  letter-spacing:-.02em;
+  line-height:1;
+  font-size:clamp(1.9rem,4.4vw,3.4rem);
+  margin:.6rem 0 1.1rem;
+}
+.build__note{ font-family:var(--mono); font-size:.82rem; color:#5b564d; max-width:44ch; margin-bottom:1.6rem; }
+
+.panels{
+  display:flex;
+  min-height:clamp(360px, 52vh, 560px);
+  margin-top:clamp(2.5rem,6vw,4.5rem);
+  border-top:1px solid rgba(28,26,25,.14);
+}
+.panel{
+  flex:1;
+  position:relative;
+  padding:1.6rem 1.2rem;
+  border-right:1px solid rgba(28,26,25,.14);
+  overflow:hidden;
+  cursor:pointer;
+  transition:flex-grow .55s var(--ease), background-color .4s var(--ease);
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+}
+.panel:last-child{ border-right:0; }
+.panels:hover .panel{ flex-grow:.6; }
+.panel:hover{ flex-grow:3.4 !important; }
+
+.panel--0{ background:var(--pine);  color:var(--cream); }
+.panel--1{ background:var(--mauve); }
+.panel--2{ background:var(--lilac); }
+.panel--3{ background:var(--sage); }
+.panel--4{ background:var(--pink); }
+
+.panel__num{ font-family:var(--mono); font-size:.78rem; letter-spacing:.14em; opacity:.7; }
+
+.panel__label{
+  writing-mode:vertical-rl;
+  transform:rotate(180deg);
+  font-family:var(--mono);
+  font-size:.9rem;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  white-space:nowrap;
+  margin-top:auto;   /* baseline-anchor every label to the panel foot, so
+                       length no longer shifts where a label starts */
+  align-self:flex-start;
+  transition:opacity .3s var(--ease);
+}
+
+/* revealed body — hidden until this panel is hovered */
+.panel__reveal{
+  position:absolute;
+  left:1.2rem; right:1.2rem; bottom:1.6rem;
+  max-width:30ch;
+  opacity:0;
+  transform:translateY(10px);
+  transition:opacity .45s var(--ease) .1s, transform .45s var(--ease) .1s;
+  pointer-events:none;
+}
+.panel:hover .panel__reveal{ opacity:1; transform:none; }
+.panel:hover .panel__label{ opacity:0; }
+.panel__reveal h3{
+  font-weight:600; text-transform:uppercase; letter-spacing:-.01em;
+  font-size:1.15rem; line-height:1.1; margin-bottom:.55rem;
+}
+.panel__reveal p{ font-family:var(--mono); font-size:.76rem; line-height:1.5; opacity:.85; margin-bottom:.9rem; }
+.panel__reveal .plink{ font-size:.7rem; }
+
+/* scroll-in */
+.io{ opacity:0; transform:translateY(24px); transition:opacity .7s var(--ease), transform .7s var(--ease); }
+.io.in{ opacity:1; transform:none; }
+
+/* prototype ribbon */
+.ribbon{
+  position:fixed; z-index:50; top:0; left:50%; transform:translateX(-50%);
+  background:var(--pink); color:var(--charcoal);
+  font-family:var(--mono); font-size:.62rem; letter-spacing:.1em; text-transform:uppercase;
+  padding:.45rem .9rem;
+}
+.ribbon a{ text-decoration:underline; }
+
+/* ---- responsive ---------------------------------------------- */
+@media (max-width:860px){
+  .hero__stage{ grid-template-columns:1fr; text-align:left; padding-top:4.5rem; }
+  .hero__word--r{ text-align:left; }
+  .hero__rings{ display:none; }
+  .hero__badge{ display:none; }
+  .hero__eyebrow{ position:static; margin-bottom:1.5rem; }
+  .panels{ flex-direction:column; min-height:0; }
+  .panel{ border-right:0; border-bottom:1px solid rgba(28,26,25,.14); min-height:132px; }
+  .panels:hover .panel{ flex-grow:1; }
+  .panel:hover{ flex-grow:1 !important; }
+  .panel__label{ writing-mode:horizontal-tb; transform:none; margin:.8rem 0; }
+  .panel__reveal{ position:static; opacity:1; transform:none; max-width:none; margin-top:1rem; }
+  .panel:hover .panel__label{ opacity:1; }
+}
+
+@media (prefers-reduced-motion:reduce){
+  *{ animation-duration:.001s !important; transition-duration:.001s !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- ==================== HERO ==================== -->
+<section class="hero reg">
+  <div class="reg-b"></div>
+
+  <div class="hero__nav">
+    <span class="hero__wordmark">ShiftTech</span>
+    <span class="hero__menu">Menu</span>
+  </div>
+
+  <div class="hero__stage">
+    <span class="eyebrow hero__eyebrow rise">Replace manual processes &middot; Build internal systems &middot; Scale operations</span>
+
+    <div class="hero__lcol">
+      <h1 class="hero__word hero__word--l rise"><span class="dim">Software isn't</span> the goal.</h1>
+    </div>
+
+    <svg class="hero__rings" viewBox="0 0 200 200" aria-hidden="true">
+      <circle class="r-core" cx="100" cy="100" r="27"/>
+      <circle cx="100" cy="100" r="50"/>
+      <circle cx="100" cy="100" r="74"/>
+      <circle class="r-dash" cx="100" cy="100" r="96"/>
+    </svg>
+
+    <div class="hero__rcol">
+      <h1 class="hero__word hero__word--r rise">Business<br>value is.</h1>
+      <div class="hero__ctas rise">
+        <a class="plink" href="#">Book a discovery call</a>
+        <a class="plink" href="#">See proof of work</a>
+      </div>
+    </div>
+
+    <div class="hero__badge" aria-hidden="true">
+      <svg viewBox="0 0 100 100">
+        <defs><path id="circ" d="M50,50 m-36,0 a36,36 0 1,1 72,0 a36,36 0 1,1 -72,0"/></defs>
+        <text><textPath href="#circ">SHIFTTECH · EST. 2025 · SENIOR-LED · </textPath></text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="hero__bar reg rise">
+    <p>Trusted by regional leaders in fintech, healthcare &amp; logistics</p>
+    <ul class="hero__logos">
+      <li><img src="/assets/images/logo/clients/white/payhse.png" alt="Payhouse Finance"></li>
+      <li><img src="/assets/images/logo/clients/white/vpw.png" alt="Vision Plus Wealth"></li>
+      <li><img src="/assets/images/logo/clients/white/wcbs_header_logo.png" alt="Western Cape Blood Service"></li>
+      <li><img src="/assets/images/logo/clients/white/BSlwebbold.png" alt="BSL Services"></li>
+      <li><img src="/assets/images/logo/clients/white/trax_boats.png" alt="Boats and Trailers"></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ==================== WHAT WE BUILD ==================== -->
+<section class="build">
+  <div class="build__head io">
+    <span class="eyebrow">What we build</span>
+    <h2 class="build__title">Organised around your outcome.<br>Not our tech stack.</h2>
+    <p class="build__note">Not sure which fits? Book a discovery call, bring the problem, and we'll map the right solution together.</p>
+    <a class="plink plink--dark" href="#">Book a free discovery call</a>
+  </div>
+
+  <div class="panels io">
+    <article class="panel panel--0">
+      <span class="panel__num">01</span>
+      <span class="panel__label">Automate your operations</span>
+      <div class="panel__reveal">
+        <h3>Automate your operations</h3>
+        <p>Replace spreadsheets and manual admin with systems that do the work: quoting, invoicing, tracking, reporting.</p>
+        <a class="plink" href="#">Explore</a>
+      </div>
+    </article>
+
+    <article class="panel panel--1">
+      <span class="panel__num">02</span>
+      <span class="panel__label">AI where it earns its place</span>
+      <div class="panel__reveal">
+        <h3>AI where it earns its place</h3>
+        <p>Practical AI built into your systems, cutting busywork and surfacing what matters. Substance over hype.</p>
+        <a class="plink plink--dark" href="#">Explore</a>
+      </div>
+    </article>
+
+    <article class="panel panel--2">
+      <span class="panel__num">03</span>
+      <span class="panel__label">Custom web platforms</span>
+      <div class="panel__reveal">
+        <h3>Custom web platforms</h3>
+        <p>Client portals, booking systems and internal tools built around how your business actually works.</p>
+        <a class="plink plink--dark" href="#">Explore</a>
+      </div>
+    </article>
+
+    <article class="panel panel--3">
+      <span class="panel__num">04</span>
+      <span class="panel__label">Mobile apps</span>
+      <div class="panel__reveal">
+        <h3>Mobile apps</h3>
+        <p>Apps your customers and field teams will actually use, from emergency response to laundry pickup.</p>
+        <a class="plink plink--dark" href="#">Explore</a>
+      </div>
+    </article>
+
+    <article class="panel panel--4">
+      <span class="panel__num">05</span>
+      <span class="panel__label">Websites that win work</span>
+      <div class="panel__reveal">
+        <h3>Websites that win work</h3>
+        <p>Fast, credible marketing sites designed to turn visitors into enquiries, not just look pretty.</p>
+        <a class="plink" href="#">Explore</a>
+      </div>
+    </article>
+  </div>
+</section>
+
+<div class="ribbon">Prototype · Phobos cheap tier · <a href="/">compare with live &rarr;</a></div>
+
+<script>
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, { threshold:.15 });
+  document.querySelectorAll('.io').forEach(function(el){ io.observe(el); });
+</script>
+
+</body>
+</html>

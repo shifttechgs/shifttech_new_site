@@ -13,6 +13,12 @@ use App\Http\Controllers\CrmSessionController;
 
 
 Route::view('/', 'welcome')->name('home');
+
+// Redesign v2 prototype (Übernatural hero + Mads Matters body). Local only,
+// never registered in production. See docs/redesign/v2/.
+if (app()->environment('local')) {
+    Route::view('/redesign/home', 'redesign.home')->name('redesign.home');
+}
 // sitemap.xml, robots.txt and llms.txt live in routes/public.php: they are
 // stateless and registered outside the web group so crawlers do not open a
 // session on every fetch.
