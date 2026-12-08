@@ -49,7 +49,7 @@
 <html lang="en-ZA">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Websites, custom software &amp; AI visibility, Cape Town | ShiftTech</title>
     <meta name="description" content="Founder-led Cape Town studio: get found on Google and in AI answers, websites that turn visits into enquiries, and custom software that runs the work.">
     <meta name="robots" content="index, follow">
@@ -108,6 +108,7 @@
 </div>
 
 @include('redesign.partials.dock')
+@include('redesign.partials.tabbar')
 
 <main id="main">
 

@@ -21,7 +21,7 @@
 <html lang="en-ZA">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>{{ $title }}</title>
     <meta name="description" content="{{ $desc }}">
     <meta name="robots" content="index, follow">
@@ -58,6 +58,7 @@
 <a class="skip" href="#main">Skip to content</a>
 
 @include('redesign.partials.dock')
+@include('redesign.partials.tabbar')
 
 <main id="main">
     @yield('content')

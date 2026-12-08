@@ -633,7 +633,7 @@ html:not(.js) .dr__fallback, .dr--static .dr__fallback {
 /* no WebGL or reduced motion: the copy alone */
 html:not(.js) .gl, .gl--static, .no-gl .gl { height: auto; }
 html:not(.js) .gl__stage, .gl--static .gl__stage, .no-gl .gl__stage { position: relative; height: auto; min-height: 0; padding: 120px 0; }
-html:not(.js) .gl__copy, .gl--static .gl__copy, .no-gl .gl__copy { position: relative; top: auto; translate: none; width: auto; max-width: 640px; }
+html:not(.js) .gl__copy, .gl--static .gl__copy, .no-gl .gl__copy { position: relative; top: auto; bottom: auto; left: auto; right: auto; translate: none; width: auto; max-width: 640px; margin: 0 clamp(20px, 3.5vw, 56px); }
 html:not(.js) .gl__explore, .gl--static .gl__explore, .no-gl .gl__explore { display: none; }
 
 @media (max-width: 900px) {
@@ -965,9 +965,9 @@ html:not(.js) .hw__rule, .hw--still .hw__rule { display: none; }
 .cta__name { font-size: clamp(22px, 1.8vw, 28px); line-height: 1.1; font-weight: 300; letter-spacing: -.035em; }
 .cta__role { margin-top: 6px; font-size: 13px; color: var(--ink-2); }
 .cta__ways { margin: 26px 0 0; padding: 0; list-style: none; border-top: 1px solid rgb(244 242 234 / .12); }
-.cta__ways a { display: grid; grid-template-columns: 90px 1fr 14px; align-items: center; gap: 12px; padding: 16px 0; border-bottom: 1px solid rgb(244 242 234 / .12); color: var(--ink); transition: padding .4s var(--ease-out, cubic-bezier(.16, 1, .3, 1)); }
+.cta__ways a { display: grid; grid-template-columns: 90px minmax(0, 1fr) 14px; align-items: center; gap: 12px; padding: 16px 0; border-bottom: 1px solid rgb(244 242 234 / .12); color: var(--ink); transition: padding .4s var(--ease-out, cubic-bezier(.16, 1, .3, 1)); }
 .cta__ways span { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
-.cta__ways b { font-weight: 400; font-size: 16px; }
+.cta__ways b { font-weight: 400; font-size: 16px; overflow-wrap: anywhere; }
 .cta__ways svg { width: 12px; height: 12px; color: var(--ink-2); transition: color .25s; }
 .cta__ways a:hover { padding-left: 8px; }
 .cta__ways a:hover svg { color: #84b63a; }
@@ -2097,4 +2097,142 @@ html:not(.js) .fx__flag i { opacity: 1; translate: 0 0; }
 :is(html:not(.js), .gl--static, .no-gl) .gl__stage { padding-bottom: 64px; }
 @media (max-width: 900px) {
     :is(html:not(.js), .gl--static, .no-gl) .gl__band { grid-template-columns: 1fr; row-gap: 40px; margin: 0 20px; padding: 48px 0 80px; }
+}
+
+/* ==========================================================================
+   TAB BAR (900px and narrower): the app-style navigation in place of the dock.
+   Markup: partials/tabbar.blade.php. Script: redesign.js (tab bar).
+   A frosted dark capsule floating above the home indicator; the current tab holds a glow
+   that glides to the next tab on navigation; Start is a raised lime button in the middle;
+   Services opens a sheet. Square corners stay for cards; the navigation is round, as the dock.
+   ========================================================================== */
+.tb, .tb-sheet, .mbrand { display: none; }
+@media (max-width: 900px) {
+    :root { --tb-h: 66px; --tb-gap: max(12px, env(safe-area-inset-bottom)); --dock-h: calc(var(--tb-h) + var(--tb-gap) - 16px); }
+    .dock { display: none; }
+    body { padding-bottom: calc(var(--tb-h) + var(--tb-gap) + 16px); }
+
+    .mbrand { display: block; position: absolute; z-index: 40; top: max(18px, env(safe-area-inset-top)); left: 20px; padding: 6px 0; }
+    .mbrand img { display: block; height: 22px; width: auto; }
+
+    .tb {
+        position: fixed; z-index: 60; left: 12px; right: 12px; bottom: var(--tb-gap);
+        display: grid; grid-template-columns: 1fr 1fr 74px 1fr 1fr; align-items: center;
+        height: var(--tb-h); padding: 0 6px; border-radius: 999px;
+        background: rgb(7 24 26 / .78); color: var(--white);
+        -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6);
+        box-shadow: inset 0 0 0 1px rgb(244 242 234 / .09), 0 18px 40px -12px rgb(0 0 0 / .45);
+        view-transition-name: tabbar;
+        transition: translate .5s var(--ease-expo);
+    }
+    .tb__tab {
+        position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+        height: 54px; margin: 0; padding: 0; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit;
+        cursor: pointer; -webkit-tap-highlight-color: transparent; text-decoration: none;
+    }
+    .tb__ico { position: relative; width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+        opacity: .62; transition: opacity .3s, scale .35s var(--ease-expo), translate .35s var(--ease-expo); }
+    .tb__lbl { position: relative; font-size: 11px; line-height: 1; font-weight: 500; letter-spacing: .01em; opacity: .62; transition: opacity .3s; }
+    .tb__tab[aria-current="page"] .tb__ico, .tb__tab[aria-current="page"] .tb__lbl, .tb__tab[aria-expanded="true"] .tb__ico, .tb__tab[aria-expanded="true"] .tb__lbl { opacity: 1; }
+    .tb__tab[aria-current="page"] .tb__ico { stroke: var(--lime); translate: 0 -1px; }
+    .tb__tab:active .tb__ico { scale: .86; }
+    /* the glow behind the current tab: a soft pill with a lime dot, carried between pages */
+    .tb__glow {
+        position: absolute; inset: 3px 4px; border-radius: 999px; background: rgb(244 242 234 / .08);
+        view-transition-name: tab-glow;
+    }
+    .tb__glow::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--lime); }
+    .tb__tab[aria-current="page"] .tb__lbl { translate: 0 -2px; }
+
+    /* Start: raised lime disc, with a slow breathing ring */
+    .tb__start { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; height: 66px; margin-top: -26px;
+        color: var(--ink); text-decoration: none; -webkit-tap-highlight-color: transparent; }
+    .tb__start svg { position: relative; z-index: 1; width: 56px; height: 56px; padding: 17px; border-radius: 50%; background: var(--lime);
+        fill: none; stroke: var(--space); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+        box-shadow: 0 0 0 5px rgb(7 24 26 / .9), 0 12px 24px -6px rgb(132 182 58 / .55); transition: scale .35s var(--ease-expo), rotate .5s var(--ease-expo); }
+    .tb__start .tb__lbl { margin-top: 5px; color: var(--white); opacity: .9; }
+    .tb__start:active svg { scale: .9; rotate: 45deg; }
+    .tb__start-ring { position: absolute; top: 5px; left: 50%; width: 56px; height: 56px; margin-left: -28px; border-radius: 50%; border: 1px solid var(--lime); opacity: 0; animation: tb-breathe 3.2s var(--ease-out) 2s infinite; }
+    @keyframes tb-breathe { 0% { opacity: .55; scale: 1; } 70%, 100% { opacity: 0; scale: 1.55; } }
+
+    /* tucks away while you read down a page, back as soon as you scroll up */
+    .tb.is-tucked { translate: 0 calc(100% + var(--tb-gap) + 12px); }
+
+    /* the services sheet */
+    .tb-sheet { display: block; position: fixed; inset: 0; z-index: 70; }
+    .tb-sheet[hidden] { display: none; }
+    .tb-sheet__scrim { position: absolute; inset: 0; width: 100%; border: 0; padding: 0; background: rgb(7 24 26 / .45); opacity: 0; transition: opacity .35s var(--ease-out);
+        -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+    .tb-sheet__panel {
+        position: absolute; left: 12px; right: 12px; bottom: calc(var(--tb-gap) + var(--tb-h) + 10px);
+        padding: 10px 8px 8px; border-radius: 28px; background: rgb(7 24 26 / .92); color: var(--white);
+        -webkit-backdrop-filter: blur(24px) saturate(1.5); backdrop-filter: blur(24px) saturate(1.5);
+        box-shadow: inset 0 0 0 1px rgb(244 242 234 / .09), 0 30px 60px -20px rgb(0 0 0 / .6);
+        translate: 0 24px; scale: .96; opacity: 0; transform-origin: 50% 100%;
+        transition: translate .55s var(--ease-expo), scale .55s var(--ease-expo), opacity .3s var(--ease-out);
+    }
+    .tb-sheet.is-open .tb-sheet__scrim { opacity: 1; }
+    .tb-sheet.is-open .tb-sheet__panel { translate: 0 0; scale: 1; opacity: 1; }
+    .tb-sheet__grip { display: block; width: 36px; height: 4px; margin: 0 auto 10px; border-radius: 2px; background: rgb(244 242 234 / .22); }
+    .tb-sheet__k { margin: 0 14px 6px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: rgb(244 242 234 / .6); }
+    .tb-sheet__k span { margin-left: 6px; color: var(--lime); }
+    .tb-sheet__list { margin: 0; padding: 0; list-style: none; }
+    .tb-sheet__list a, .tb-sheet__all {
+        display: grid; grid-template-columns: 34px minmax(0, 1fr) 16px; align-items: center; gap: 10px;
+        min-height: 60px; padding: 8px 14px; border-radius: 18px; color: var(--white); text-decoration: none;
+        opacity: 0; translate: 0 12px; transition: opacity .4s var(--ease-out), translate .55s var(--ease-expo), background-color .2s;
+        transition-delay: calc(.06s + var(--i, 0) * .045s);
+    }
+    .tb-sheet.is-open :is(.tb-sheet__list a, .tb-sheet__all) { opacity: 1; translate: 0 0; }
+    .tb-sheet__list a:active, .tb-sheet__all:active { background: rgb(244 242 234 / .07); }
+    .tb-sheet__list a[aria-current="page"] { background: rgb(244 242 234 / .08); }
+    .tb-sheet__n { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--lime); }
+    .tb-sheet__t { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .tb-sheet__t b { font-weight: 500; font-size: 17px; letter-spacing: -.02em; }
+    .tb-sheet__t small { font-size: 12.5px; color: rgb(244 242 234 / .55); }
+    .tb-sheet svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; opacity: .6; }
+    .tb-sheet__all { grid-template-columns: minmax(0, 1fr) 16px; min-height: 52px; margin-top: 4px; border-top: 1px solid rgb(244 242 234 / .08); border-radius: 0 0 20px 20px;
+        font-size: 15px; color: var(--lime); }
+    .tb-sheet__all svg { opacity: 1; }
+    html.tb-lock, html.tb-lock body { overflow: hidden; }
+
+    /* the glow glides between tabs as pages change (Chrome, Safari 18+); nothing else animates */
+    @view-transition { navigation: auto; }
+    ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+    ::view-transition-group(tab-glow) { animation-duration: .5s; animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+    ::view-transition-group(tabbar) { animation: none; }
+}
+@media (max-width: 900px) and (prefers-reduced-motion: reduce) {
+    .tb, .tb__ico, .tb__start svg, .tb-sheet__panel, .tb-sheet__scrim, .tb-sheet__list a, .tb-sheet__all { transition: none; }
+    .tb__start-ring { display: none; }
+    .tb.is-tucked { translate: none; }
+    @view-transition { navigation: none; }
+}
+
+/* PHONES: touch and reading sizes. Every link a thumb aims at gets a 44px target (the size
+   Apple and Google recommend) without changing how it looks; small uppercase labels go from
+   11px to 12px, which is where they become comfortable to read on a phone. */
+@media (max-width: 900px) {
+    .fx__index, .fx__offices > div, .fx__social { display: flex; flex-wrap: wrap; column-gap: 22px; row-gap: 0; }
+    .fx__offices > div { flex-direction: column; align-items: flex-start; }
+    .fx .ln, .cs__back, .cs-next__all, .wc__ln { display: inline-flex; align-items: center; min-height: 44px; }
+    .wt__v { min-height: 44px; }
+    .bl-filter__b { min-height: 44px; }
+    .dr__pill { min-height: 44px; }
+    .gl__more, .sel__all { display: inline-flex; align-items: center; min-height: 44px; }
+    .mbrand { display: flex; align-items: center; min-height: 44px; padding: 0; }
+    .sel__kicker, .wl__kicker, .wg__kicker, .cs__facts dt, .sp-wc__meta dt, .sp-wc__res b, .gl__eyebrow, .ap__t, .dr__eyebrow.eb, .gl__label small { font-size: 12px; }
+    .wt__f sup { font-size: 11px; }
+    .ctp .field label small { font-size: 12px; }
+}
+@media (max-width: 900px) {
+    /* home contact: the form and the "talk to us" links stack (side by side they overflowed the screen) */
+    .cta__grid { grid-template-columns: minmax(0, 1fr); gap: 44px; }
+    .cta__ways a { grid-template-columns: 84px minmax(0, 1fr) 14px; }
+    /* the footer's last line clears the tab bar */
+    .fx__base { padding-bottom: calc(var(--tb-h) + var(--tb-gap) + 18px); }
+    /* the tab bar stays crisp above the sheet's scrim, with Services lit */
+    html.tb-lock .tb { z-index: 80; translate: none; }
+    /* the glow alone marks the current tab (the dot collided with longer labels) */
+    .tb__glow::after { display: none; }
 }
