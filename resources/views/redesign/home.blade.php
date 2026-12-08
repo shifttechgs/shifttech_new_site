@@ -62,11 +62,16 @@
     <meta property="og:url" content="{{ url('/') }}">
     <meta property="og:site_name" content="ShiftTech">
     <meta property="og:locale" content="en_ZA">
-    <meta property="og:image" content="{{ asset('assets/images/og/shifttech-og.png') }}">
+    <meta property="og:image" content="{{ asset('redesign/v2/img/og/cards/home.jpg') }}?v={{ filemtime(public_path('redesign/v2/img/og/cards/home.jpg')) }}">
+    <meta property="og:image:secure_url" content="{{ asset('redesign/v2/img/og/cards/home.jpg') }}?v={{ filemtime(public_path('redesign/v2/img/og/cards/home.jpg')) }}">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="ShiftTech: more customers, less admin. Found on Google and in AI answers; websites and software that win and run the work.">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Websites, custom software &amp; AI visibility, Cape Town | ShiftTech">
     <meta name="twitter:description" content="Founder-led Cape Town studio: get found on Google and in AI answers, websites that turn visits into enquiries, and custom software that runs the work.">
-    <meta name="twitter:image" content="{{ asset('assets/images/og/shifttech-og.png') }}">
+    <meta name="twitter:image" content="{{ asset('redesign/v2/img/og/cards/home.jpg') }}?v={{ filemtime(public_path('redesign/v2/img/og/cards/home.jpg')) }}">
     {{-- the ShiftTech ring on a rounded tile: vector for modern browsers, .ico for the rest, a full square for Apple (it rounds its own) --}}
     <link rel="icon" href="{{ asset('assets/favicon.svg') }}" type="image/svg+xml">
     <link rel="icon" href="{{ asset('assets/favicon.ico') }}" sizes="48x48">
