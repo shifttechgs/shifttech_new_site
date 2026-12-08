@@ -427,4 +427,59 @@
             }
         });
     }
+
+    /* ---------------- tab bar (phones and tablets): services sheet, tuck on scroll ---------------- */
+    const tb = $('.tb');
+    const sheet = $('#tb-sheet');
+    if (tb && sheet) {
+        const svcBtn = $('[aria-controls="tb-sheet"]', tb);
+        let closeT = 0;
+        const open = () => {
+            clearTimeout(closeT);
+            sheet.hidden = false;
+            root.classList.add('tb-lock');
+            svcBtn.setAttribute('aria-expanded', 'true');
+            tb.classList.remove('is-tucked');
+            requestAnimationFrame(() => requestAnimationFrame(() => sheet.classList.add('is-open')));
+            const first = $('.tb-sheet__list a', sheet); first && first.focus({ preventScroll: true });
+        };
+        const close = (refocus) => {
+            if (sheet.hidden) return;
+            sheet.classList.remove('is-open');
+            root.classList.remove('tb-lock');
+            svcBtn.setAttribute('aria-expanded', 'false');
+            closeT = setTimeout(() => { sheet.hidden = true; }, reduced ? 0 : 420);
+            if (refocus) svcBtn.focus({ preventScroll: true });
+        };
+        svcBtn.addEventListener('click', () => (sheet.hidden ? open() : close(true)));
+        $('.tb-sheet__scrim', sheet).addEventListener('click', () => close(true));
+        addEventListener('keydown', (e) => { if (e.key === 'Escape') close(true); });
+        // a swipe down on the panel closes it, as in an app
+        let y0 = null;
+        const panel = $('.tb-sheet__panel', sheet);
+        panel.addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; }, { passive: true });
+        panel.addEventListener('touchmove', (e) => {
+            if (y0 === null) return;
+            const dy = Math.max(0, e.touches[0].clientY - y0);
+            panel.style.translate = '0 ' + dy + 'px';
+        }, { passive: true });
+        panel.addEventListener('touchend', (e) => {
+            const dy = y0 === null ? 0 : e.changedTouches[0].clientY - y0;
+            y0 = null; panel.style.translate = '';
+            if (dy > 70) close(true);
+        });
+        // in-page links (Home on the home page, Start to #contact) close the sheet first
+        tb.addEventListener('click', (e) => { if (e.target.closest('a')) close(false); });
+
+        // reading down a page tucks the bar away; any scroll up (or the page's end) brings it back
+        let lastY = scrollY, acc = 0;
+        addEventListener('scroll', () => {
+            const y = scrollY, dy = y - lastY; lastY = y;
+            if (!sheet.hidden) return;
+            acc = Math.sign(dy) === Math.sign(acc) ? acc + dy : dy;
+            const atEnd = innerHeight + y >= document.documentElement.scrollHeight - 80;
+            if (y < 120 || atEnd || acc < -24) tb.classList.remove('is-tucked');
+            else if (acc > 48) tb.classList.add('is-tucked');
+        }, { passive: true });
+    }
 })();

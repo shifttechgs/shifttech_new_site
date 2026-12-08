@@ -827,7 +827,7 @@ html:not(.js) .wt { display: none; }
 .ctp .form.is-complete .btn-submit { opacity: 1; }
 .ctp .form.is-complete .btn-submit:hover { background: var(--lime); color: var(--ink); }
 .ctp .form__status.ok { background: var(--deep); color: var(--white); }
-.ctp__side { display: grid; gap: 12px; }
+.ctp__side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
 .ctp__talk, .ctp__quote, .ctp__offices { margin: 0; padding: clamp(24px, 2.6vw, 36px); background: #fff; }
 .ctp__talk { background: var(--space); color: var(--white); }
 .ctp__talk .sp-k { color: var(--lime); }
@@ -837,9 +837,9 @@ html:not(.js) .wt { display: none; }
 .ctp__who b { font-weight: 400; font-size: 21px; letter-spacing: -.03em; }
 .ctp__who span { font-size: 14px; line-height: 1.45; color: var(--on-dark-2); }
 .ctp__ways { margin: 26px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--on-dark-line); }
-.ctp__ways a { display: grid; grid-template-columns: 90px 1fr 14px; align-items: center; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--on-dark-line); transition: color .3s; }
+.ctp__ways a { display: grid; grid-template-columns: 84px minmax(0, 1fr) 14px; align-items: center; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--on-dark-line); transition: color .3s; }
 .ctp__ways span { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--on-dark-3); }
-.ctp__ways b { font-weight: 400; font-size: 16px; }
+.ctp__ways b { font-weight: 400; font-size: 16px; overflow-wrap: anywhere; }
 .ctp__ways svg { width: 14px; height: 14px; transition: rotate .5s var(--ease-expo); }
 @media (hover: hover) { .ctp__ways a:hover { color: var(--lime); } .ctp__ways a:hover svg { rotate: 45deg; } }
 .ctp__hours { margin-top: 18px; font-size: 13px; color: var(--on-dark-3); }
@@ -853,7 +853,7 @@ html:not(.js) .wt { display: none; }
 
 /* ---------------- inner pages: small screens ---------------- */
 @media (max-width: 900px) {
-    .bl-feat__link, .ab-fd, .ab-proof__link, .ab-st, .ctp { grid-template-columns: 1fr; }
+    .bl-feat__link, .ab-fd, .ab-proof__link, .ab-st, .ctp { grid-template-columns: minmax(0, 1fr); }
     .bl-grid, .ab-pb__grid { grid-template-columns: 1fr; }
     .ab-fd__pic, .ab-st__head { position: static; }
     .ab-fd__frame { aspect-ratio: 1; }
