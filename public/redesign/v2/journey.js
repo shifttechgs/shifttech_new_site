@@ -325,7 +325,7 @@
         cards.forEach((c) => c.querySelectorAll(WORDS).forEach((w, i) => w.style.setProperty('--s', Math.min(i, 7))));
         // low-end devices (few cores or little memory) get the cards as they are, no entrance:
         // smooth scrolling matters more there than the reveal
-        const lite = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
+        const lite = (navigator.hardwareConcurrency || 8) <= 2 || (navigator.deviceMemory || 8) <= 2;   // only genuinely weak devices; most phones report 4 cores or 4 GB
         if (lite) document.documentElement.classList.add('no-card-motion');
         if (reduced || lite || !('IntersectionObserver' in window)) cards.forEach((c) => c.classList.add('is-in'));
         else {
@@ -354,11 +354,9 @@
     const selRows = [...document.querySelectorAll('.sel__row')];
     if (selRows.length > 1 && !reduced) {
         selRows.forEach((r, i) => r.style.setProperty('--i', i));
-        const wide = matchMedia('(min-width: 901px)');
         let ticking = false;
         const stack = () => {
             ticking = false;
-            if (!wide.matches) { selRows.forEach((r) => r.style.removeProperty('--p')); return; }
             for (let i = 0; i < selRows.length - 1; i++) {
                 const top = parseFloat(getComputedStyle(selRows[i]).top) || 0;
                 const next = selRows[i + 1].getBoundingClientRect().top;
@@ -366,10 +364,21 @@
                 selRows[i].style.setProperty('--p', p.toFixed(3));
             }
         };
+        // on phones and tablets a row is about as tall as the screen: each pins where its bottom
+        // stays in view (above the tab bar), so nothing is hidden while the next slides over it
+        const narrow = matchMedia('(max-width: 900px)');
+        const pin = () => {
+            const bar = narrow.matches ? (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dock-h')) || 0) + 30 : 0;
+            selRows.forEach((r, i) => {
+                if (!narrow.matches) { r.style.removeProperty('--pin'); return; }
+                const h = r.offsetHeight;
+                r.style.setProperty('--pin', Math.min(16 + i * 8, innerHeight - bar - h) + 'px');
+            });
+        };
         const req = () => { if (!ticking) { ticking = true; requestAnimationFrame(stack); } };
         addEventListener('scroll', req, { passive: true });
-        addEventListener('resize', req);
-        stack();
+        addEventListener('resize', () => { pin(); req(); });
+        pin(); stack();
     }
 })();
 

@@ -31,8 +31,7 @@
         <span class="tb__lbl">Work</span>
     </a>
     <a class="tb__start" href="{{ $tbHome ? '#contact' : url('/contact') }}" @if ($tbContact) aria-current="page" @endif data-track="tab_start">
-        <span class="tb__start-ring" aria-hidden="true"></span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8.5 7H17v8.5"/></svg>
+        <span class="tb__disc" aria-hidden="true"><span class="tb__start-ring"></span><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8.5 7H17v8.5"/></svg></span>
         <span class="tb__lbl">Start</span>
     </a>
     <button class="tb__tab" type="button" aria-expanded="false" aria-controls="tb-sheet" @if ($tbServices) aria-current="page" @endif data-track="tab_services">

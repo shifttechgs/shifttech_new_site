@@ -16,6 +16,11 @@
     // with a 1200x630 JPG twin in img/og (made from it) is shared as that JPG instead
     $ogTwin = 'redesign/v2/img/og/' . pathinfo(parse_url($image, PHP_URL_PATH) ?? '', PATHINFO_FILENAME) . '.jpg';
     if (preg_match('/.(webp|svg)$/i', $image) && is_file(public_path($ogTwin))) { $image = asset($ogTwin); }
+    // the page's own link-preview card (headline outcome + value lines, made by scripts/og-cards.mjs)
+    // wins when one exists; ?v= changes with the file, so WhatsApp and LinkedIn fetch a new one
+    $ogCard = 'redesign/v2/img/og/cards/' . (trim(request()->path(), '/') === '' ? 'home' : str_replace('/', '-', trim(request()->path(), '/'))) . '.jpg';
+    $hasCard = is_file(public_path($ogCard));
+    if ($hasCard) { $image = asset($ogCard) . '?v=' . filemtime(public_path($ogCard)); }
 @endphp
 <!DOCTYPE html>
 <html lang="en-ZA">
@@ -33,6 +38,12 @@
     <meta property="og:description" content="{{ $desc }}">
     <meta property="og:url" content="{{ url()->current() }}">
     <meta property="og:image" content="{{ $image }}">
+    <meta property="og:image:secure_url" content="{{ $image }}">
+    @if ($hasCard)
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    @endif
     <meta property="og:image:alt" content="{{ $title }}">
     <meta property="og:site_name" content="ShiftTech">
     <meta property="og:locale" content="en_ZA">
@@ -40,6 +51,7 @@
     <meta name="twitter:title" content="{{ $title }}">
     <meta name="twitter:description" content="{{ $desc }}">
     <meta name="twitter:image" content="{{ $image }}">
+    <meta name="twitter:image:alt" content="{{ $title }}">
     {{-- the ShiftTech ring on a rounded tile: vector for modern browsers, .ico for the rest, a full square for Apple (it rounds its own) --}}
     <link rel="icon" href="{{ asset('assets/favicon.svg') }}" type="image/svg+xml">
     <link rel="icon" href="{{ asset('assets/favicon.ico') }}" sizes="48x48">
