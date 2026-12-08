@@ -39,16 +39,15 @@ class SiteUrls
 
         $staticPages = [
             ['url' => $url('/'), 'priority' => '1.0', 'changefreq' => 'weekly', 'lastmod' => self::viewLastmod('welcome')],
-            ['url' => $url('/agency'), 'priority' => '0.8', 'changefreq' => 'monthly', 'lastmod' => self::viewLastmod('agency')],
+            ['url' => $url('/agency'), 'priority' => '0.8', 'changefreq' => 'monthly', 'lastmod' => self::viewLastmod('redesign.about')],
             ['url' => $url('/work'), 'priority' => '0.8', 'changefreq' => 'weekly', 'lastmod' => self::viewLastmod('work')],
-            ['url' => $url('/blog'), 'priority' => '0.8', 'changefreq' => 'daily', 'lastmod' => $newestPost ?: self::viewLastmod('blog')],
-            ['url' => $url('/contact'), 'priority' => '0.9', 'changefreq' => 'monthly', 'lastmod' => self::viewLastmod('contact')],
-            ['url' => $url('/services/ai'), 'priority' => '0.9', 'changefreq' => 'monthly', 'lastmod' => self::viewLastmod('services.ai')],
-            ['url' => $url('/services/web-design'), 'priority' => '0.9', 'changefreq' => 'monthly', 'lastmod' => self::viewLastmod('services.web-design')],
-            ['url' => $url('/services/web-application-development'), 'priority' => '0.9', 'changefreq' => 'monthly', 'lastmod' => self::viewLastmod('services.web-application-development')],
-            ['url' => $url('/services/custom-software-development'), 'priority' => '0.9', 'changefreq' => 'monthly', 'lastmod' => self::viewLastmod('services.custom-software-development')],
-            ['url' => $url('/services/devops-cloud'), 'priority' => '0.9', 'changefreq' => 'monthly', 'lastmod' => self::viewLastmod('services.devops-cloud')],
-            ['url' => $url('/services/mobile-app-development'), 'priority' => '0.9', 'changefreq' => 'monthly', 'lastmod' => self::viewLastmod('services.mobile-app-development')],
+            ['url' => $url('/blog'), 'priority' => '0.8', 'changefreq' => 'daily', 'lastmod' => $newestPost ?: self::viewLastmod('redesign.blog')],
+            ['url' => $url('/contact'), 'priority' => '0.9', 'changefreq' => 'monthly', 'lastmod' => self::viewLastmod('redesign.contact')],
+            ['url' => $url('/services'), 'priority' => '0.9', 'changefreq' => 'monthly', 'lastmod' => self::viewLastmod('redesign.services')],
+            ['url' => $url('/services/ai-visibility'), 'priority' => '0.9', 'changefreq' => 'monthly', 'lastmod' => self::viewLastmod('redesign.service')],
+            ['url' => $url('/services/strategy-workshops'), 'priority' => '0.8', 'changefreq' => 'monthly', 'lastmod' => self::viewLastmod('redesign.service')],
+            ['url' => $url('/services/web-design'), 'priority' => '0.9', 'changefreq' => 'monthly', 'lastmod' => self::viewLastmod('redesign.service')],
+            ['url' => $url('/services/custom-software-development'), 'priority' => '0.9', 'changefreq' => 'monthly', 'lastmod' => self::viewLastmod('redesign.service')],
         ];
 
         $posts = Post::published()->get()->map(fn (Post $post) => [

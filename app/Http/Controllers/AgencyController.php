@@ -7,6 +7,6 @@ class AgencyController extends  Controller
 
     public function index()
     {
-        return view('agency');
+        return view('redesign.about');
     }
 }

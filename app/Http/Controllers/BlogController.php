@@ -10,7 +10,7 @@ class BlogController extends Controller
     {
         $posts = Post::published()->paginate(9);
 
-        return view('blog', compact('posts'));
+        return view('redesign.blog', compact('posts'));
     }
 
     public function show(Post $post)
@@ -22,6 +22,6 @@ class BlogController extends Controller
             ->where('category', $post->category)
             ->first();
 
-        return view('blog-show', compact('post', 'related'));
+        return view('redesign.blog-show', compact('post', 'related'));
     }
 }

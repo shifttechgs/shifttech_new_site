@@ -13,5 +13,5 @@ export function makeStars({ count = 1400, near = 60, far = 90, seed = 7 } = {}) 
     }
     const g = new BufferGeometry();
     g.setAttribute('position', new Float32BufferAttribute(pos, 3));
-    return new Points(g, new PointsMaterial({ color: 0xcfd8e0, size: 0.16, sizeAttenuation: true, transparent: true, opacity: 0.55, depthWrite: false }));
+    return new Points(g, new PointsMaterial({ color: 0xf4f2ea, size: 0.16, sizeAttenuation: true, transparent: true, opacity: 0.55, depthWrite: false }));
 }

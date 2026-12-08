@@ -12,13 +12,12 @@ use App\Http\Controllers\BlogController;
 use App\Http\Controllers\CrmSessionController;
 
 
-Route::view('/', 'welcome')->name('home');
+// The home page: the v2 redesign (docs/redesign/v2/). The old home page is kept in
+// resources/views/welcome.blade.php, so switching back is this one line.
+Route::view('/', 'redesign.home')->name('home');
 
-// Redesign v2 prototype (Übernatural hero + Mads Matters body). Local only,
-// never registered in production. See docs/redesign/v2/.
-if (app()->environment('local')) {
-    Route::view('/redesign/home', 'redesign.home')->name('redesign.home');
-}
+// the prototype's old address, for anything still pointing at it
+Route::redirect('/redesign/home', '/', 301);
 // sitemap.xml, robots.txt and llms.txt live in routes/public.php: they are
 // stateless and registered outside the web group so crawlers do not open a
 // session on every fetch.
@@ -43,12 +42,16 @@ Route::get('/blog',[BlogController::class, 'index'])->name('blog.page');
 Route::get('/blog/{post}',[BlogController::class, 'show'])->name('blog.show');
 
 // Services Routes
+Route::get('/services',[ServicesController::class, 'index'])->name('services.index');
 Route::get('/services/web-design',[ServicesController::class, 'webDesign'])->name('services.web-design');
-Route::get('/services/mobile-app-development',[ServicesController::class, 'mobileApps'])->name('services.mobile-app-development');
-Route::get('/services/web-application-development',[ServicesController::class, 'webApps'])->name('services.web-application-development');
 Route::get('/services/custom-software-development',[ServicesController::class, 'customSoftware'])->name('services.custom-software-development');
-Route::get('/services/devops-cloud',[ServicesController::class, 'devOps'])->name('services.devops-cloud');
-Route::get('/services/ai',[ServicesController::class, 'ai'])->name('services.ai');
+Route::get('/services/ai-visibility',[ServicesController::class, 'aiVisibility'])->name('services.ai-visibility');
+Route::get('/services/strategy-workshops',[ServicesController::class, 'strategyWorkshops'])->name('services.strategy-workshops');
+// retired service pages (the previous design): moved for good to the nearest current page
+Route::permanentRedirect('/services/web-application-development', '/services/custom-software-development');
+Route::permanentRedirect('/services/mobile-app-development', '/services/custom-software-development');
+Route::permanentRedirect('/services/devops-cloud', '/services/custom-software-development');
+Route::permanentRedirect('/services/ai', '/services');
 
 // ─── Client Hub (public, token-based — no login required) ───────────────────
 Route::prefix('client-hub')->name('client-hub.')->middleware(\App\Http\Middleware\NoIndex::class)->group(function () {

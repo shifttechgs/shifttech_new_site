@@ -1,158 +1,111 @@
-@extends('layouts.site')
+{{--
+    /work: every project, latest first. Two views: a two-column staggered grid (the default) and
+    an index (one row per project, its cover following the cursor), with filters (all, websites,
+    software) above both.
+    Data: WorkController::all() (config/case-studies.php + WorkController::SHOWCASE).
+    Styles: public/redesign/v2/work.css. Motion: public/redesign/v2/work.js.
+--}}
+@extends('redesign.layout')
 
-@section('title', 'Our Work | ShiftTech')
-@section('meta_description', 'Real projects for real businesses — web apps, mobile apps, and custom software still running in production today.')
-@section('body_class', 'has-dark-hero is-work')
-
-@php
-    $contact = url('/contact');
-@endphp
+@section('title', 'Our work: websites and custom software case studies | ShiftTech')
+@section('description', 'Real projects for real businesses: websites that get found on Google and in AI answers, and the systems behind them that run the work. Latest first.')
+@section('body_class', 'pg--work')
 
 @section('content')
-<main id="main">
-    <div class="rails" aria-hidden="true"></div>
+<header class="wh">
+    <div class="wh__in">
+        <p class="wh__eb">Our work</p>
+        <h1 class="wh__title"><span>Websites that win the customer,</span> <span>and the software that runs the work behind them.</span></h1>
+        <p class="wh__sub">{{ count($projects) }} projects, latest first. Every one of them live and in use.</p>
+    </div>
+</header>
 
-    {{-- ==================== HERO (dark) ==================== --}}
-    <section class="hero hero--dark work-hero">
-        <div class="container">
-            {{-- Same shape as the service heroes: the headline spans the full
-                 width, then the copy and the stat stack sit as two columns
-                 beneath it. --}}
-            <div class="hero-split">
-                <div class="hero-head">
-                    <x-site.eyebrow>Our Work</x-site.eyebrow>
-                    <h1 class="display-xl hero-headline"><span class="dim">Anyone can show you mockups.</span><br><span class="hl">These are all live in production.</span></h1>
-                </div>
+@php
+    // what each project is, for the filters: a website, software (a system that runs the work), or both
+    $kinds = fn ($p) => array_values(array_filter([
+        preg_match('/website|shop/i', $p['service_label']) ? 'web' : null,
+        $p['service_label'] !== 'Website' ? 'soft' : null,
+    ]));
+    $count = ['all' => count($projects), 'web' => 0, 'soft' => 0];
+    foreach ($projects as $p) foreach ($kinds($p) as $k) $count[$k]++;
+@endphp
 
-                <div class="hero-copy">
-                    <p class="lede">Real projects, for real businesses. Not concepts, systems people use every day.</p>
+{{-- filters and the view switch (need JS: without it the grid simply shows every project) --}}
+<div class="wt" role="toolbar" aria-label="Filter and view projects">
+    <div class="wt__in">
+        <div class="wt__filters" role="group" aria-label="Show">
+            <button class="wt__f is-on" type="button" data-filter="all" aria-pressed="true">All <sup>{{ $count['all'] }}</sup></button>
+            <button class="wt__f" type="button" data-filter="web" aria-pressed="false">Websites <sup>{{ $count['web'] }}</sup></button>
+            <button class="wt__f" type="button" data-filter="soft" aria-pressed="false">Software <sup>{{ $count['soft'] }}</sup></button>
+        </div>
+        <div class="wt__views" role="group" aria-label="View">
+            <button class="wt__v is-on" type="button" data-view="grid" aria-pressed="true">Grid</button>
+            <button class="wt__v" type="button" data-view="index" aria-pressed="false">Index</button>
+        </div>
+    </div>
+</div>
 
-                    <div class="hero-ctas">
-                        <x-site.btn :href="$contact" variant="lime">Book a discovery call</x-site.btn>
-                        <x-site.btn href="#filterControls" :link="true" :arrow="true">See the work</x-site.btn>
+<section class="wk" data-view="grid" aria-label="Projects">
+    {{-- GRID: two columns, the right one set lower; covers unmask as they arrive, the columns
+         drift at slightly different speeds --}}
+    <ul class="wg">
+        @foreach ($projects as $p)
+            <li class="wg__item{{ $loop->even ? ' is-right' : '' }}" data-kinds="{{ implode(' ', $kinds($p)) }}" style="--c: {{ $p['color'] }}">
+                <a class="wg__link" href="{{ url('/work/' . $p['slug']) }}" data-cursor="View" data-track="work_{{ $p['slug'] }}">
+                    @include('redesign.partials.cover', ['class' => 'wg__img', 'sizes' => '(max-width: 900px) 92vw, 44vw', 'eager' => $loop->index < 2])
+                    <div class="wg__cap">
+                        <p class="wg__kicker"><span>{{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}</span> {{ $p['service_label'] }} <i>/</i> {{ $p['industry'] }}</p>
+                        <h2 class="wg__title">{{ $p['title'] }}</h2>
+                        <p class="wg__line">{{ $p['tagline'] }}</p>
+                        <span class="wg__more">View project <svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span>
                     </div>
-                    <p class="cta-reassure cta-reassure--hero">Free &middot; 30 minutes &middot; reply within 24 hours &middot; no sales pressure</p>
-                </div>
+                </a>
+            </li>
+        @endforeach
+    </ul>
 
-                <div class="work-hero-stats">
-                    <div class="work-stat"><strong>10+</strong><span>Systems shipped &amp; still running</span></div>
-                    <div class="work-stat"><strong>90%+</strong><span>Repeat partnerships</span></div>
-                    <div class="work-stat"><strong>100%</strong><span>Founder-led, start to finish</span></div>
-                </div>
-            </div>
-        </div>
-    </section>
+    {{-- INDEX: every project in one screen; hovering a row shows its cover at the cursor
+         (a small thumbnail on each row on touch screens) --}}
+    <ol class="wx">
+        @foreach ($projects as $p)
+            @php
+                $base = $p['cover'] ? '/redesign/v2/img/work/' . $p['cover'] : null;
+                $thumb = $base ? $base . (($p['small'] ?? false) ? (($p['mode'] ?? '') === 'scene' ? '-800' : '-720') : '') . '.webp' : null;
+            @endphp
+            <li class="wx__item" data-kinds="{{ implode(' ', $kinds($p)) }}">
+                <a class="wx__row" href="{{ url('/work/' . $p['slug']) }}" data-img="{{ $thumb }}" data-c="{{ $p['color'] }}" data-track="work_index_{{ $p['slug'] }}">
+                    <span class="wx__n">{{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
+                    @if ($thumb)<img class="wx__thumb" src="{{ $thumb }}" alt="" loading="lazy" decoding="async">@endif
+                    <span class="wx__name">{{ $p['title'] }}</span>
+                    <span class="wx__svc">{{ $p['service_label'] }}</span>
+                    <span class="wx__ind">{{ $p['industry'] }}</span>
+                    <svg class="wx__go" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+                </a>
+            </li>
+        @endforeach
+    </ol>
+    <div class="wx__pv" aria-hidden="true"><img alt=""></div>
 
-    {{-- ==================== FILTER CONTROLS ==================== --}}
-    <section class="filter-controls" id="filterControls">
-        <div class="container">
-            <div class="filter-controls__wrapper">
-                <div class="filter-controls__label">Filter by</div>
-                <div class="filter-buttons">
-                    <button class="filter-btn active" data-filter="all">All Projects</button>
-                    <button class="filter-btn" data-filter="web-app">Web Apps</button>
-                    <button class="filter-btn" data-filter="mobile-app">Mobile Apps</button>
-                    <button class="filter-btn" data-filter="website">Websites</button>
-                </div>
-            </div>
-        </div>
-    </section>
 
-    {{-- ==================== PORTFOLIO GRID ==================== --}}
-    <section class="section">
-        <div class="container">
-            <div class="portfolio-grid-wrap" id="portfolioGrid">
-                @foreach ($projects as $project)
-                    <div class="portfolio-item" data-category="{{ $project['service_type'] }}">
-                        <article class="project-card">
-                            <div class="project-card__image project-card__image--{{ $project['image_fit'] ?? 'contain' }}">
-                                @if ($project['has_webp'] ?? false)
-                                    @php $base = pathinfo($project['featured_image'], PATHINFO_FILENAME); @endphp
-                                    <picture>
-                                        <source srcset="{{ asset('assets/images/thumbs/work/' . $base . '.webp') }}" type="image/webp">
-                                        <img src="{{ asset('assets/images/thumbs/work/' . $base . '.jpg') }}" alt="{{ $project['title'] }}" loading="lazy">
-                                    </picture>
-                                @else
-                                    <img src="{{ asset('assets/images/thumbs/work/' . $project['featured_image']) }}" alt="{{ $project['title'] }}" loading="lazy">
-                                @endif
-                            </div>
-                            <div class="project-card__content">
-                                <div class="project-card__tags">
-                                    <span class="tag tag--service">{{ $project['service_label'] }}</span>
-                                    <span class="tag tag--industry">{{ $project['industry'] }}</span>
-                                </div>
-                                <h3 class="project-card__title">
-                                    <a href="{{ route('work.show', $project['slug']) }}">{{ $project['title'] }}</a>
-                                </h3>
-                                <p class="project-card__client">{{ $project['client_name'] }}</p>
-                                <p class="project-card__value">{{ $project['summary'] }}</p>
-                                <div class="project-card__tech">
-                                    @foreach ($project['technologies'] as $tech)
-                                        <span class="tech-badge">{{ $tech }}</span>
-                                    @endforeach
-                                </div>
-                                <div class="project-card__cta">
-                                    <x-site.btn :href="route('work.show', $project['slug'])" :link="true" :arrow="true">Read the case study</x-site.btn>
-                                </div>
-                            </div>
-                        </article>
-                    </div>
-                @endforeach
-            </div>
-        </div>
-    </section>
+    <p class="wk__none" hidden>No projects in this view yet.</p>
+</section>
 
-    {{-- ==================== FINAL CTA — same pine bookend as the home page,
-         the case studies and the service pages. --}}
-    <section class="section final section--say-hello" id="contact">
-        <div class="say-hello__inner reveal">
-            <span class="say-hello__marks" aria-hidden="true"></span>
-            <p class="say-hello__eyebrow">Next step</p>
-            <h2 class="say-hello__title">Thirty minutes.<br>Then you'll know.</h2>
-            <p class="say-hello__sub">Tell us what you're trying to build. We'll tell you honestly what it would take.</p>
-            <a class="say-hello__cta" href="{{ $contact }}">Book a discovery call</a>
-            <p class="cta-reassure cta-reassure--onpine">Free &middot; 30 minutes &middot; reply within 24 hours &middot; no sales pressure</p>
-            <div class="say-hello__contact">
-                <a href="mailto:sales@shifttechgs.com">sales@shifttechgs.com</a>
-                <a href="tel:+27814303023">+27 81 430 3023</a>
-                <span>Cape Town &middot; Harare</span>
-            </div>
-        </div>
-    </section>
-
-</main>
+@include('redesign.partials.work-cta')
 @endsection
-
-@push('scripts')
-    <script src="{{ asset('assets/js/work-portfolio.js') }}" defer></script>
-@endpush
 
 @push('schema')
 <script type="application/ld+json">
-{
-    "@@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    "itemListElement": [
-        { "@type": "ListItem", "position": 1, "name": "Home", "item": "{{ url('/') }}" },
-        { "@type": "ListItem", "position": 2, "name": "Work", "item": "{{ url('/work') }}" }
-    ]
-}
-</script>
-<script type="application/ld+json">
-{
-    "@@context": "https://schema.org",
-    "@type": "ItemList",
-    "name": "ShiftTech case studies",
-    "itemListElement": [
-        @foreach ($projects as $project)
-        {
-            "@type": "ListItem",
-            "position": {{ $loop->iteration }},
-            "url": {!! json_encode(route('work.show', $project['slug'])) !!},
-            "name": {!! json_encode($project['title']) !!}
-        }@if (! $loop->last),@endif
-        @endforeach
-    ]
-}
+{!! json_encode([
+    '@' . 'context' => 'https://schema.org',   // split: Blade 11 treats @ context as a directive
+    '@type' => 'CollectionPage',
+    'name' => 'Our work',
+    'url' => url('/work'),
+    'hasPart' => collect($projects)->values()->map(fn ($p) => [
+        '@type' => 'CreativeWork',
+        'name' => $p['title'],
+        'url' => url('/work/' . $p['slug']),
+        'description' => $p['meta_description'] ?? $p['summary'],
+    ])->all(),
+], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
 </script>
 @endpush

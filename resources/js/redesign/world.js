@@ -29,7 +29,7 @@ const globeRoot = document.querySelector('.gl');
 /* ---------------- smooth scrolling ---------------- */
 let lenis = null;
 if (!reduced) {
-    lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.9, anchors: true, autoRaf: false });
+    lenis = new Lenis({ lerp: 0.1, wheelMultiplier: 1, anchors: true, autoRaf: false });   // Lenis defaults, as on lpas.com
     window.lenis = lenis;
 }
 

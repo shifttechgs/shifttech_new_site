@@ -93,6 +93,12 @@ export function createDrum(root, { renderer, reduced }) {
     const tipName = root.querySelector('.dr__tip-name');
     const copyA = root.querySelector('.dr__hero');
     const copyB = root.querySelector('.dr__work');
+    const fixes = [...root.querySelectorAll('.dr__fixes li')];
+    const workCta = copyB && copyB.querySelector('.dr__cta');
+    const setR = (el, r) => {
+        const v = r.toFixed(3);
+        if (el._r !== v) { el._r = v; el.style.setProperty('--r', v); }
+    };
     const shots = [...root.querySelectorAll('.dr__shots a')].map((a) => ({ href: a.href, name: a.dataset.name, img: a.dataset.img }));
     const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
 
@@ -207,7 +213,9 @@ export function createDrum(root, { renderer, reduced }) {
             camera.position.set(0, 2.4, lerp(29, 26, k));
             camera.lookAt(0, 0.6, 0);
         } else {
-            place.position.set(lerp(-3.7, 5.0, k), lerp(-0.4, -0.9, k), lerp(-1, 0.6, k));
+            // at the very end it glides back to the centre as it collapses, so the point of light starts mid-screen
+            const home = smooth(0.8, 0.95, p);
+            place.position.set(lerp(lerp(-3.7, 6.4, k), 0, home), lerp(lerp(-0.4, -0.9, k), 0.2, home), lerp(-1, 0.6, k));
             lean.rotation.set(lerp(0.34, 0.2, k) + mys * 0.03 + intro * 0.5, 0, lerp(-0.4, 0.3, k) + mxs * 0.03 - intro * 0.35);
             camera.position.set(mxs * 0.4, 2.2 + mys * 0.2, lerp(17, 15.5, k));
             camera.lookAt(0, 0.2, 0);
@@ -220,6 +228,10 @@ export function createDrum(root, { renderer, reduced }) {
         copyB.style.opacity = workIn.toFixed(3);
         copyB.style.visibility = workIn < 0.01 ? 'hidden' : 'visible';
         copyB.style.translate = `0 ${((1 - smooth(0.42, 0.7, p)) * 40).toFixed(1)}px`;
+        // the three fixes build with the scroll, as "What you get" does: each row's hairline draws
+        // and its words rise in, one row after another, then the button (CSS reads --r)
+        fixes.forEach((el, i) => setR(el, reduced ? 1 : smooth(0.5 + i * 0.06, 0.64 + i * 0.06, p)));
+        if (workCta) setR(workCta, reduced ? 1 : smooth(0.66, 0.76, p));
         // no fold at the end: the globe section below carries on in the same black
 
         // show the drum once its pictures are here
@@ -256,5 +268,5 @@ export function createDrum(root, { renderer, reduced }) {
 
     readScroll();
     p = progress;
-    return { root, stage, scene, camera, update, out, background: 0x0a0d12 };   // hamol's night space
+    return { root, stage, scene, camera, update, out, background: 0x07181a };   // the page's night: Mads green blended with black
 }

@@ -1,7 +1,7 @@
 /* ShiftTech redesign v2: the globe section after the hero (after hamol.studio's Earth).
  *
  * A lit Earth (day side, and city lights on the night side) beside the headline, with
- * Cape Town and Harare marked, and arcs from Cape Town to every continent. Scrolling pulls
+ * Cape Town marked, and arcs from Cape Town to every continent. Scrolling pulls
  * the camera back to the whole world, and it settles as a band: headline left, a small
  * globe in the middle, a line and the calls to action right.
  * Drag turns the globe while it sits beside the headline.
@@ -14,7 +14,7 @@
  * Earth textures: Solar System Scope (CC BY 4.0), from NASA imagery.
  */
 import {
-    Scene, Color, PerspectiveCamera, Group, Mesh, SphereGeometry, ShaderMaterial, TextureLoader,
+    Scene, Color, PerspectiveCamera, Group, Mesh, SphereGeometry, ShaderMaterial, TextureLoader, DataTexture,
     SRGBColorSpace, Vector3, BufferGeometry, Float32BufferAttribute, Points, PointsMaterial, Line,
     LineBasicMaterial, MeshBasicMaterial, RingGeometry, BackSide, AdditiveBlending, QuadraticBezierCurve3,
     DoubleSide,
@@ -52,22 +52,37 @@ const earthVert = /* glsl */`
 const earthFrag = /* glsl */`
     uniform sampler2D uDay;
     uniform sampler2D uNight;
+    uniform sampler2D uClouds;
+    uniform float uCloudOn;
+    uniform float uCloudShift;
     uniform vec3 uSun;
     varying vec2 vUv;
     varying vec3 vN;
     varying vec3 vP;
     void main() {
         vec3 n = normalize(vN);
-        float d = dot(n, normalize(uSun));
+        vec3 L = normalize(uSun);
+        vec3 V = normalize(cameraPosition - vP);
+        float d = dot(n, L);
         vec3 day = texture2D(uDay, vUv).rgb;
         vec3 night = texture2D(uNight, vUv).rgb;
-        float lit = smoothstep(-0.12, 0.3, d);
-        vec3 col = mix(night * vec3(1.0, 0.82, 0.55) * 1.5, day * (0.18 + 0.95 * max(d, 0.0)), lit);
-        // a thin, cool rim of atmosphere on the lit edge
-        vec3 v = normalize(cameraPosition - vP);
-        float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);
-        col += vec3(0.32, 0.55, 0.95) * fres * (0.25 + 0.75 * lit);
-        gl_FragColor = vec4(col, 1.0);
+        float lit = smoothstep(-0.12, 0.28, d);
+        // photographic: real colour, only a touch calmer than the raw map
+        float g = dot(day, vec3(0.299, 0.587, 0.114));
+        vec3 col = mix(vec3(g), day, 0.86);
+        // water: the map's blue areas take a soft sun glint
+        float ocean = smoothstep(0.02, 0.10, day.b - max(day.r, day.g * 0.92));
+        vec3 H = normalize(L + V);
+        float glint = pow(max(dot(n, H), 0.0), 70.0) * ocean * 0.55;
+        // cloud shadow on the ground, offset towards the night side
+        float cs = uCloudOn * texture2D(uClouds, vUv + vec2(uCloudShift - 0.0015, 0.0)).r;
+        vec3 dayCol = col * (0.06 + 0.94 * max(d, 0.0)) * (1.0 - cs * 0.28) + vec3(1.0, 0.96, 0.88) * glint * max(d, 0.0);
+        vec3 nightCol = pow(night, vec3(1.4)) * vec3(1.0, 0.82, 0.58) * 1.25;
+        vec3 outc = mix(nightCol, dayCol, lit);
+        // a thin, faint atmosphere at the lit edge only: what a photo from orbit shows
+        float limb = pow(1.0 - max(dot(n, V), 0.0), 3.0) * smoothstep(-0.1, 0.5, d);
+        outc += vec3(0.42, 0.58, 0.82) * limb * 0.35;
+        gl_FragColor = vec4(outc, 1.0);
         #include <colorspace_fragment>
     }`;
 const haloFrag = /* glsl */`
@@ -82,6 +97,20 @@ const haloFrag = /* glsl */`
         gl_FragColor = vec4(vec3(0.3, 0.55, 1.0) * rim * lit, rim * lit);
     }`;
 
+const cloudFrag = /* glsl */`
+    uniform sampler2D uClouds;
+    uniform vec3 uSun;
+    uniform float uOn;
+    varying vec2 vUv;
+    varying vec3 vN;
+    void main() {
+        float a = texture2D(uClouds, vUv).r;
+        float d = dot(normalize(vN), normalize(uSun));
+        float lit = smoothstep(-0.1, 0.35, d);
+        gl_FragColor = vec4(vec3(0.97, 0.97, 0.95) * (0.12 + 0.88 * max(d, 0.0)), a * 0.85 * lit * uOn);
+        #include <colorspace_fragment>
+    }`;
+
 export function createGlobe(root, { renderer, handoff }) {
     const stage = root.querySelector('.gl__stage');
     const canvas = root.querySelector('.gl__canvas');
@@ -91,6 +120,11 @@ export function createGlobe(root, { renderer, handoff }) {
     const band = root.querySelector('.gl__band');
     const stops = [...root.querySelectorAll('.gl__band .gl__stops li')];
     const vals = [...root.querySelectorAll('.gl__band .gl__vals li')];
+    const bandCta = root.querySelector('.gl__band .gl__band-cta');
+    const setR = (el, r) => {
+        const v = r.toFixed(3);
+        if (el._r !== v) { el._r = v; el.style.setProperty('--r', v); }
+    };
     const explore = root.querySelector('.gl__explore');
     const labels = Object.fromEntries([...root.querySelectorAll('[data-place]')].map((el) => [el.dataset.place, el]));
 
@@ -113,14 +147,38 @@ export function createGlobe(root, { renderer, handoff }) {
     };
     const base = root.dataset.earth;
     const sun = new Vector3(-0.9, 0.35, 0.75).normalize();   // from the upper left, a little in front
-    const earth = new Mesh(
-        new SphereGeometry(1, 128, 96),
-        new ShaderMaterial({
-            uniforms: { uDay: { value: tex(base + '/earth_day_4096.jpg') }, uNight: { value: tex(base + '/earth_night_4096.jpg') }, uSun: { value: sun } },
-            vertexShader: earthVert, fragmentShader: earthFrag,
-        }),
-    );
+    const blank = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
+    blank.needsUpdate = true;
+    const earthMat = new ShaderMaterial({
+        uniforms: {
+            uDay: { value: tex(base + '/earth_day_4096.jpg') }, uNight: { value: tex(base + '/earth_night_4096.jpg') },
+            uClouds: { value: blank }, uCloudOn: { value: 0 }, uCloudShift: { value: 0 }, uSun: { value: sun },
+        },
+        vertexShader: earthVert, fragmentShader: earthFrag,
+    });
+    const earth = new Mesh(new SphereGeometry(1, 160, 120), earthMat);
     spin.add(earth);
+    const cloudMat = new ShaderMaterial({
+        uniforms: { uClouds: { value: blank }, uSun: { value: sun }, uOn: { value: 0 } },
+        vertexShader: earthVert, fragmentShader: cloudFrag, transparent: true, depthWrite: false,
+    });
+    const clouds = new Mesh(new SphereGeometry(1.006, 128, 96), cloudMat);
+    spin.add(clouds);
+    // sharper maps and the cloud layer, once the page has settled (not on small or data-saving screens)
+    const big = innerWidth > 900 && !(navigator.connection && navigator.connection.saveData);
+    if (big) {
+        const later = window.requestIdleCallback || ((fn) => setTimeout(fn, 1200));
+        later(() => {
+            const up = (url, fn) => loader.load(url, (t) => { t.colorSpace = SRGBColorSpace; t.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy()); fn(t); });
+            up(base + '/earth_day_8k.webp', (t) => { earthMat.uniforms.uDay.value = t; });
+            up(base + '/earth_night_8k.webp', (t) => { earthMat.uniforms.uNight.value = t; });
+            loader.load(base + '/earth_clouds_4k.webp', (t) => {
+                t.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+                earthMat.uniforms.uClouds.value = t; cloudMat.uniforms.uClouds.value = t;
+                earthMat.uniforms.uCloudOn.value = 1; cloudMat.uniforms.uOn.value = 1;
+            });
+        });
+    }
     // the glow round the edge (the sun stays fixed in the world, so it is passed in world space)
     const halo = new Mesh(
         new SphereGeometry(1.06, 64, 48),
@@ -129,18 +187,18 @@ export function createGlobe(root, { renderer, handoff }) {
             side: BackSide, transparent: true, blending: AdditiveBlending, depthWrite: false,
         }),
     );
-    place.add(halo);
+    void halo;   // no glowing atmosphere: it reads as a render, not a photograph
 
     // markers: a dot each, a pulsing ring on Cape Town
     const pts = Object.fromEntries(PLACES.map((p) => [p.key, toVec(p.lat, p.lon, 1.002)]));
     const markers = {};
     for (const p of PLACES) {
-        const dot = new Mesh(new SphereGeometry(p.key === 'cpt' ? 0.012 : 0.009, 16, 12), new MeshBasicMaterial({ color: p.key === 'cpt' ? 0xb7f04a : 0xf4f2ea }));
+        const dot = new Mesh(new SphereGeometry(p.key === 'cpt' ? 0.012 : 0.009, 16, 12), new MeshBasicMaterial({ color: p.key === 'cpt' ? 0x84b63a : 0xf4f2ea }));
         dot.position.copy(pts[p.key]);
         spin.add(dot);
         markers[p.key] = dot;
     }
-    const ring = new Mesh(new RingGeometry(0.02, 0.026, 48), new MeshBasicMaterial({ color: 0xb7f04a, transparent: true, side: DoubleSide, depthWrite: false }));
+    const ring = new Mesh(new RingGeometry(0.02, 0.026, 48), new MeshBasicMaterial({ color: 0x84b63a, transparent: true, side: DoubleSide, depthWrite: false }));
     ring.position.copy(pts.cpt);
     ring.lookAt(pts.cpt.clone().multiplyScalar(2));
     spin.add(ring);
@@ -148,9 +206,9 @@ export function createGlobe(root, { renderer, handoff }) {
     // the arc between them, and a light that travels along it
     const mid = pts.cpt.clone().add(pts.hre).multiplyScalar(0.5).normalize().multiplyScalar(1.16);
     const curve = new QuadraticBezierCurve3(pts.cpt, mid, pts.hre);
-    const arc = new Line(new BufferGeometry().setFromPoints(curve.getPoints(64)), new LineBasicMaterial({ color: 0xf4f2ea, transparent: true, opacity: 0.55 }));
-    spin.add(arc);
-    const runner = new Mesh(new SphereGeometry(0.007, 12, 8), new MeshBasicMaterial({ color: 0xffffff }));
+    const arc = new Line(new BufferGeometry().setFromPoints(curve.getPoints(64)), new LineBasicMaterial({ color: 0xf4f2ea, transparent: true, opacity: 0.4 }));
+    void arc;   // Cape Town only now: no second city, no arc between
+    const runner = new Mesh(new SphereGeometry(0.007, 12, 8), new MeshBasicMaterial({ color: 0xf4f2ea }));
     spin.add(runner);
 
     // from Cape Town to the rest of the world: unlabelled arcs that draw out at the end
@@ -188,11 +246,11 @@ export function createGlobe(root, { renderer, handoff }) {
         const to = toVec(lat, lon, 1.002);
         const path = greatArc(pts.cpt, to);
         const c = { getPoint: (k) => path[Math.min(SEG, Math.round(k * SEG))] };
-        const line = new Line(new BufferGeometry().setFromPoints(path), new LineBasicMaterial({ color: 0xb7f04a, transparent: true, opacity: 0 }));
+        const line = new Line(new BufferGeometry().setFromPoints(path), new LineBasicMaterial({ color: 0xf4f2ea, transparent: true, opacity: 0 }));
         line.geometry.setDrawRange(0, 0);
         const dot = new Mesh(new SphereGeometry(0.009, 12, 8), new MeshBasicMaterial({ color: 0xf4f2ea }));
         dot.position.copy(to);
-        const run = new Mesh(new SphereGeometry(0.006, 10, 6), new MeshBasicMaterial({ color: 0xffffff }));
+        const run = new Mesh(new SphereGeometry(0.006, 10, 6), new MeshBasicMaterial({ color: 0xf4f2ea }));
         spin.add(line, dot, run);
         return { curve: c, line, dot, run };
     });
@@ -232,7 +290,7 @@ export function createGlobe(root, { renderer, handoff }) {
     if (explore) explore.addEventListener('click', () => { vx += 0.09; });
 
     const v = new Vector3(), w = new Vector3();
-    const out = { x: 0, y: 0, fold: 0, background: new Color(0x0a0d12) };   // hamol's night space
+    const out = { x: 0, y: 0, fold: 0, background: new Color(0x07181a) };   // the page's night: Mads green blended with black
     let drift = 0, landed = false, flash = -1e9;
     const update = (now, dt, rect) => {
         readScroll();
@@ -252,6 +310,8 @@ export function createGlobe(root, { renderer, handoff }) {
         const yawFree = FACE_YAW + 0.25 + Math.sin(drift * 3) * 0.25 + yawDrag;
         const yawFace = FACE_YAW + Math.round((yawFree - FACE_YAW) / (Math.PI * 2)) * Math.PI * 2;
         spin.rotation.y = lerp(yawFree, yawFace, dive) - back * 0.55 - back * drift * 2;
+        clouds.rotation.y = (performance.now() / 1000) * 0.004;   // the cloud layer drifts slowly on its own
+        earthMat.uniforms.uCloudShift.value = -clouds.rotation.y / (Math.PI * 2);
         tilt.rotation.x = lerp(lerp(-0.1 + pitchDrag, FACE_TILT, dive), -0.32, back);
         if (!dragging) pitchDrag *= 0.97;
 
@@ -273,7 +333,7 @@ export function createGlobe(root, { renderer, handoff }) {
 
         // the arc's light, and Cape Town's ring
         const t = (now * 0.00025) % 1;
-        runner.position.copy(curve.getPoint(t));
+        runner.visible = false;
         const pulse = (now * 0.0008) % 1;
         // the hero's light lands here: the marker grows in as it arrives, with one wide flash
         const arrive = handoff.t;
@@ -283,9 +343,9 @@ export function createGlobe(root, { renderer, handoff }) {
         const fl = clamp((now - flash) / 900);
         markers.cpt.scale.setScalar(ms * grow * (1 + (1 - fl) * 1.2 * (fl < 1 ? 1 : 0)));
         ring.scale.setScalar(ms * grow * (1 + pulse * 2.4) + (fl < 1 ? ms * fl * 7 : 0));
-        ring.material.opacity = fl < 1 ? (1 - fl) : (1 - pulse) * 0.9;
-        arc.material.opacity = 0.55 * Math.max(1 - close, back);
-        markers.hre.visible = close < 0.6 || back > 0.4;
+        ring.visible = false;   // no pulsing ring
+        arc.material.opacity = 0.4 * Math.max(1 - close, back);
+        markers.hre.visible = false;
         // from Cape Town to every continent: the arcs draw out one after another once the
         // hero's light has landed, and stay for the rest of the section
         if (handoff.t > 0.9) reveal = Math.min(1, reveal + dt / 3200);
@@ -293,11 +353,11 @@ export function createGlobe(root, { renderer, handoff }) {
             const a = world[i];
             const grow = Math.max(smooth(0.1 + i * 0.05, 0.4 + i * 0.05, reveal), smooth(0.3, 0.5, p));
             a.line.geometry.setDrawRange(0, Math.floor(grow * (SEG + 1)));
-            a.line.material.opacity = 0.5 * grow;
+            a.line.material.opacity = 0.28 * grow;
             a.dot.visible = grow > 0.98;
             a.dot.scale.setScalar(ms);
             const k = ((now * 0.00018) + i * 0.13) % 1;
-            a.run.visible = grow > 0.98;
+            a.run.visible = false;   // no lights running along the routes
             a.run.position.copy(a.curve.getPoint(k));
             a.run.scale.setScalar(ms);
         }
@@ -314,6 +374,10 @@ export function createGlobe(root, { renderer, handoff }) {
         const lit = (i) => bandIn > 0.2 + i * 0.25 || smooth(0.62, 0.86, p) > (i + 0.5) / 3;
         stops.forEach((el, i) => el.classList.toggle('is-on', lit(i)));
         vals.forEach((el, i) => el.classList.toggle('is-on', smooth(0.62, 0.86, p) > i / 3 + 0.02 || p > 0.97));
+        // the right side builds with the scroll: each row's hairline draws and its words rise in,
+        // one row after another, then the buttons (CSS reads --r; written only when it changes)
+        vals.forEach((el, i) => setR(el, smooth(0.5 + i * 0.07, 0.66 + i * 0.07, p)));
+        if (bandCta) setR(bandCta, smooth(0.7, 0.82, p));
 
         // pin the HTML labels to their places, hidden when round the back
         for (const key of Object.keys(labels)) {

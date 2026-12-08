@@ -5,11 +5,10 @@
     "scripts": {
         "build": "vite build",
         "dev": "vite",
-        "build:orbit": "esbuild resources/js/redesign/orbit.js --bundle --minify --format=esm --target=es2020 --outfile=public/redesign/v2/orbit.js",
         "verify:deploy": "node scripts/verify-deploy.mjs",
         "build:site-assets": "csso public/assets/css/shifttech.css -o public/assets/css/shifttech.min.css && terser public/assets/js/shifttech-site.js -o public/assets/js/shifttech-site.min.js -c -m",
         "build:drum": "npm run build:3d",
-        "build:3d": "esbuild resources/js/redesign/world.js --bundle --minify --format=esm --target=es2020 --outfile=public/redesign/v2/world.js"
+        "build:3d": "esbuild resources/js/redesign/world.js resources/js/redesign/smooth.js --bundle --minify --format=esm --target=es2020 --outdir=public/redesign/v2"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.0.0",
