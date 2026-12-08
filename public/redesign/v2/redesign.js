@@ -16,30 +16,40 @@
     /* ---------------- loader -> hero entrance ---------------- */
     const loader = $('.ld');
     const ready = () => root.classList.add('is-ready');
-    const seen = sessionStorage.getItem('st-v2-loaded') === '1';
+    // the drum hero reports how many of its screenshots have loaded (drum.js)
+    let assets = $('.dr') ? (window.__drumProgress || 0) : 1;
+    addEventListener('drum:progress', (e) => { assets = e.detail; });
 
-    if (!loader || reduced || seen) {
+    if (!loader || reduced) {
         loader && loader.remove();
         requestAnimationFrame(ready);
     } else {
         const count = $('.ld__count', loader);
         requestAnimationFrame(() => loader.classList.add('is-counting'));
         const t0 = performance.now();
-        const dur = 900;
+        const MIN = 600, MAX = 7000;    // never quicker than 0.6 s, never stuck past 7 s
+        let shown = 0, stage = 0;
         const tick = (now) => {
-            const k = Math.min(1, (now - t0) / dur);
-            count.textContent = String(Math.round(100 * (1 - Math.pow(1 - k, 3))));
-            if (k < 1) return requestAnimationFrame(tick);
-            loader.classList.add('is-out');
-            setTimeout(() => { loader.classList.add('is-gone'); ready(); }, 560);
-            setTimeout(() => loader.remove(), 1100);
-            sessionStorage.setItem('st-v2-loaded', '1');
+            const el = now - t0;
+            const time = Math.min(1, el / MIN);
+            const target = el > MAX ? 1 : Math.min(1 - Math.pow(1 - time, 2), assets);
+            shown += (target - shown) * 0.08;
+            if (target === 1 && shown > 0.995) shown = 1;
+            count.textContent = String(Math.round(shown * 100));
+            const st = shown < 0.4 ? 0 : shown < 0.8 ? 1 : 2;
+            if (st !== stage) { stage = st; loader.dataset.stage = String(st); }
+            if (shown < 1) return requestAnimationFrame(tick);
+            setTimeout(() => {
+                loader.classList.add('is-out');
+                setTimeout(() => { loader.classList.add('is-gone'); ready(); }, 650);
+                setTimeout(() => loader.remove(), 1300);
+            }, 250);
         };
         requestAnimationFrame(tick);
     }
 
     /* ---------------- hero: cylinder + scroll progress ---------------- */
-    const hero = $('.hx');
+    const hero = $('.hx') || $('.dr') || $('.pp') || $('.orb');   // the home page's intro; inner pages have none, so the dock starts at the top there
     const panel = $('.hx__panel');
     const cyl = $('.hx__cyl');
     const rings = $$('.hx__ring');
@@ -69,7 +79,7 @@
         if (!hero) return;
         const range = hero.offsetHeight - innerHeight;
         heroP = Math.min(1, Math.max(0, scrollY / Math.max(1, range)));
-        panel.style.setProperty('--p', heroP.toFixed(4));
+        if (panel) panel.style.setProperty('--p', heroP.toFixed(4));
     };
 
     const shadeRing = (ri, angle) => {
@@ -226,17 +236,21 @@
 
     /* ---------------- dock: skin + scrollspy ---------------- */
     const dock = $('.dock');
-    const links = $$('.dock__links a');
+    const links = $$('.dock__links > li > a');   // the top-level links (not the services dropdown's)
     const spyTargets = links.map((a) => $('#' + a.dataset.spy)).filter(Boolean);
-    const darkZones = [hero, $('#work'), $('.ft')].filter(Boolean);
+    const darkZones = [hero, $('.gl'), $('.hw'), $('.ap'), $('.fx'), ...$$('[data-dock="dark"]')].filter(Boolean);   // data-dock="dark": dark bands on other pages
     const zoneState = new Map();
 
     const setSkin = () => {
-        // dark skin whenever a dark section sits under the dock (bottom of viewport)
-        const y = innerHeight - 30;
+        // the dock sits at the bottom only while the hero is on screen; past it, it glides to the top
+        const hb = hero ? hero.getBoundingClientRect().bottom : 0;
+        const top = hb < innerHeight * 0.5;
+        dock.classList.toggle('dock--top', top);
+        // dark skin whenever a dark section sits under the dock
+        const y = top ? 30 : innerHeight - 30;
         const dark = darkZones.some((z) => {
             const r = z.getBoundingClientRect();
-            return r.top < y && r.bottom > y && (z !== hero || heroP < 0.92);
+            return r.top < y && r.bottom > y;
         });
         dock.dataset.skin = dark ? 'dark' : 'light';
     };
@@ -304,28 +318,6 @@
         }, { passive: true });
     }
 
-    /* ---------------- cursor pill on service + work cards (label from data-cursor) ---------------- */
-    const pill = $('.cursor-pill');
-    if (pill && finePointer && !reduced) {
-        const cards = $$('[data-cursor]');
-        let px = 0, py = 0;
-        let raf = 0;
-        const move = (e) => {
-            px = e.clientX; py = e.clientY;
-            if (raf) return;
-            raf = requestAnimationFrame(() => {
-                raf = 0;
-                pill.style.setProperty('--cx', px + 'px');
-                pill.style.setProperty('--cy', py + 'px');
-            });
-        };
-        cards.forEach((c) => {
-            c.addEventListener('pointerenter', (e) => { pill.textContent = c.dataset.cursor; move(e); pill.classList.add('on'); });
-            c.addEventListener('pointerleave', () => pill.classList.remove('on'));
-            c.addEventListener('pointermove', move, { passive: true });
-        });
-    }
-
     /* ---------------- analytics on CTAs ---------------- */
     $$('[data-track]').forEach((a) => a.addEventListener('click', () => track('cta_click', { id: a.dataset.track })));
 
@@ -336,6 +328,7 @@
         const status = $('.form__status', form);
         const btn = $('.btn-submit', form);
         const label = $('.btn-submit__label', form);
+        const labelText = label.textContent;   // 'Submit' on the home page, 'Send it' on /contact
         const csrf = $('meta[name="csrf-token"]').content;
         let started = false;
 
@@ -354,7 +347,8 @@
         const fields = {
             first: { el: form.first, err: $('#e-first'), msg: 'Please tell us your name.' },
             email: { el: form.email, err: $('#e-email'), msg: 'Please enter a valid email address.' },
-            service: { el: form.service, err: $('#e-service'), msg: 'Pick the closest option, or "Not sure yet".' },
+            // the home page asks with a dropdown; /contact with pill choices (radio buttons in a fieldset)
+            service: { el: form.service instanceof RadioNodeList ? $('#f-service') : form.service, val: () => form.service.value, err: $('#e-service'), msg: 'Pick the closest option, or "Not sure yet".' },
             message: { el: form.message, err: $('#e-message'), msg: 'A sentence or two about the problem is enough.' },
         };
         const showErr = (f, msg) => {
@@ -364,19 +358,20 @@
         };
         const check = (key) => {
             const f = fields[key];
-            const ok = f.el.value.trim() !== '' && f.el.checkValidity();
+            const ok = (f.val ? f.val() : f.el.value).trim() !== '' && f.el.checkValidity();
             showErr(f, ok ? '' : f.msg);
             return ok;
         };
         Object.keys(fields).forEach((k) => {
-            fields[k].el.addEventListener('blur', () => { if (fields[k].el.value) check(k); });
+            fields[k].el.addEventListener('focusout', () => { if (fields[k].val ? fields[k].val() : fields[k].el.value) check(k); });
             fields[k].el.addEventListener('input', () => { if (fields[k].el.getAttribute('aria-invalid') === 'true') check(k); });
+            fields[k].el.addEventListener('change', () => { if (fields[k].el.getAttribute('aria-invalid') === 'true') check(k); });
         });
 
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
             const bad = Object.keys(fields).filter((k) => !check(k));
-            if (bad.length) { fields[bad[0]].el.focus(); return; }
+            if (bad.length) { bad.sort((a, b) => (fields[a].el.compareDocumentPosition(fields[b].el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)); const el = fields[bad[0]].el; /* the topmost missing field */ (el.matches('fieldset') ? el.querySelector('input') : el).focus(); return; }
 
             btn.disabled = true;
             label.textContent = 'Sending...';
@@ -390,6 +385,9 @@
                 phone: form.phone.value.trim() || null,
                 message: form.message.value.trim(),
                 services: [form.service.value],
+                // the contact page also asks for these (optional); the home page form has neither
+                company: form.company ? form.company.value.trim() || null : null,
+                budget: form.budget && form.budget.value ? Number(form.budget.value) : null,
                 honeypot: form.honeypot.value,
                 form_start_time: Number(form.form_start_time.value),
             };
@@ -422,7 +420,7 @@
             } catch (err) {
                 status.className = 'form__status err';
                 status.textContent = err.message || 'Network error. Please try again.';
-                label.textContent = 'Submit';
+                label.textContent = labelText;
                 track('form_error', { form: 'contact_v2' });
             } finally {
                 btn.disabled = label.textContent === 'Sent';

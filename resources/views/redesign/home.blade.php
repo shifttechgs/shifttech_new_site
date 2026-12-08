@@ -1,20 +1,11 @@
 {{--
-    Redesign v2 prototype: Übernatural hero + Mads Matters body sections.
-    Local-only route /redesign/home. Self-contained: does not use layouts.site,
-    shifttech.css or shifttech-site.js, so nothing here leaks into the live site.
+    The home page (route '/', name 'home'): the v2 redesign, Übernatural hero + Mads Matters body.
+    Self-contained: does not use layouts.site, shifttech.css or shifttech-site.js, so it carries
+    its own SEO head (canonical, Open Graph, GA4, structured data) below.
     Specs: docs/redesign/v2/ (DESIGN-SYSTEM.md, MOTION-SYSTEM.md, SECTION-SPECIFICATIONS.md)
 --}}
 @php
     $v = '/redesign/v2';
-
-    // Hero cylinder: three rings of real project screenshots (640x400 WebP crops).
-    $cyl = ['bsl-site','luminii','pay','peekaboo-site','springkleaners-site','zimAlert','bsl-admin',
-            'luminii-saas-site','ribbon-plumbing-site','lifestyle','bsl-auction','vwp','peekaboo','saas'];
-    $rings = [
-        array_slice(array_merge($cyl, $cyl), 0, 10),
-        array_slice(array_merge($cyl, $cyl), 4, 10),
-        array_slice(array_merge($cyl, $cyl), 9, 10),
-    ];
 
     // Services title image trail (Mads hover effect): 4:5 portrait crops of real project screens.
     $trail = array_map(fn ($n) => "$v/img/trail/$n.webp",
@@ -24,41 +15,20 @@
     $metrics = [
         ['value' => '40', 'suffix' => '%', 'label' => 'More sales for Boats & Trailers since launch'],
         ['value' => '4',  'suffix' => '×', 'label' => 'Faster than the Blood Service\'s own estimate'],
-        ['value' => '2',  'suffix' => '+', 'label' => 'Cities we build from: Cape Town & Harare'],
     ];
 
-    // Services: 2x2 grid, mirrors the Mads Matters service cards. Each card links to its real service page.
-    $services = [
-        ['tone' => 'deep',  'pre' => 'Software that runs',  'accent' => 'Operations', 'post' => '',
-         'script' => 'systems', 'img' => 'bsl-site', 'alt' => 'BSL Services auction platform',
-         'desc' => 'Replace spreadsheets and paper trails with one system for quoting, invoicing, stock and reporting.',
-         'tags' => ['Quoting & invoicing', 'Inventory & stock', 'Admin dashboards', 'Workflow automation'],
-         'href' => url('/services/custom-software-development')],
-        ['tone' => 'lime',  'pre' => 'Web Platforms', 'accent' => '& AI', 'post' => '',
-         'script' => 'platforms', 'img' => 'luminii-saas-site', 'alt' => 'Luminii SaaS platform',
-         'desc' => 'Client portals, booking flows and internal tools, with AI added only where it saves real hours.',
-         'tags' => ['Client portals', 'Booking systems', 'AI integrations', 'Service monitoring'],
-         'href' => url('/services/web-application-development')],
-        ['tone' => 'ice',   'pre' => 'Websites that', 'accent' => 'Win Work', 'post' => '',
-         'script' => 'websites', 'img' => 'springkleaners-site', 'alt' => 'SpringKleaners booking website',
-         'desc' => 'Fast marketing sites built to turn a visitor into an enquiry, with instant quotes where it fits.',
-         'tags' => ['Lead generation', 'Instant quotes', 'Local SEO', 'Hosting & care'],
-         'href' => url('/services/web-design')],
-        ['tone' => 'night', 'pre' => 'Mobile Apps', 'accent' => '& Cloud', 'post' => '',
-         'script' => 'mobile', 'img' => 'zimAlert', 'alt' => 'zimAlert emergency response app',
-         'desc' => 'Apps for customers and field teams, deployed on infrastructure that holds up when everyone opens it.',
-         'tags' => ['iOS & Android', 'Live tracking', 'In-app payments', 'DevOps & AWS'],
-         'href' => url('/services/mobile-app-development')],
-    ];
 
     // Selected work: real case studies (config/case-studies.php slugs).
+    // color: the hero meteor's accent and the sky tint while that project is in focus.
+    // The meteor itself wears the img screenshot (img/work/{img}.webp).
     $work = [
-        ['name' => 'BSL Auction Services', 'line' => 'Auctions, off paper and online.',            'tags' => ['Web platform', 'Admin dashboard'], 'img' => 'bsl-site',            'slug' => 'bsl-auction-services'],
-        ['name' => 'Payhouse Finance',     'line' => 'Loan applications that move on their own.',  'tags' => ['Fintech', 'PCI-DSS'],              'img' => 'pay',                 'slug' => 'payhouse-finance-platform'],
-        ['name' => 'Luminii',              'line' => 'Five tools, replaced by one platform.',      'tags' => ['SaaS', 'Multi-tenant'],            'img' => 'luminii-saas-site',   'slug' => 'luminii-saas-platform'],
-        ['name' => 'Peekaboo Daycare',     'line' => 'Found in search. Run without paper.',        'tags' => ['Website', 'Admissions'],           'img' => 'peekaboo-site',       'slug' => 'peekaboo-daycare'],
-        ['name' => 'SpringKleaners',       'line' => 'From "how much" to booked, no phone call.',  'tags' => ['Website', 'Instant quotes'],       'img' => 'springkleaners-site', 'slug' => 'springkleaners'],
-        ['name' => 'zimAlert',             'line' => 'Help you can watch arriving.',               'tags' => ['Mobile app', 'Live location'],     'img' => 'zimAlert',            'slug' => 'zimalert-emergency-response'],
+        ['name' => 'Nexa',                 'line' => 'Mining supply, across four countries.',      'tags' => ['Website', 'Quote requests'],       'img' => 'nexa-site',           'slug' => 'nexa-mining', 'color' => '#2e7d3e', 'scene' => 'nexa-showcase'],
+        ['name' => 'ARLink28',             'line' => 'Flights, hotels, visas and holidays, quoted online.', 'tags' => ['Website', 'Travel quotes'], 'img' => 'arlink28-site', 'slug' => 'arlink28', 'color' => '#c8282d', 'scene' => 'arlink28-showcase'],
+        ['name' => 'BSL Auction Services', 'line' => 'Auctions, off paper and online.',           'tags' => ['Web platform', 'Admin dashboard'], 'img' => 'bsl-hero',            'slug' => 'bsl-auction-services', 'color' => '#1e2f5c', 'scene' => 'bsl-showcase'],
+        ['name' => 'useLuminii',           'line' => 'Five tools, replaced by one platform.',      'tags' => ['SaaS', 'Multi-tenant'],            'img' => 'luminii-hero',        'slug' => 'luminii-saas-platform', 'color' => '#1e2f5c', 'scene' => 'luminii-showcase'],
+        ['name' => 'Peekaboo Daycare',     'line' => 'Found in search. Run without paper.',        'tags' => ['Website', 'Admissions'],           'img' => 'peekaboo-site',       'slug' => 'peekaboo-daycare', 'color' => '#c2672e', 'scene' => 'peekaboo-showcase'],
+        ['name' => 'SpringKleaners',       'line' => 'From "how much" to booked, no phone call.',  'tags' => ['Website', 'Instant quotes'],       'img' => 'springkleaners-hero', 'slug' => 'springkleaners', 'color' => '#1e2f5c', 'scene' => 'springkleaners-showcase'],
+        ['name' => 'Baardy Micro Capital', 'line' => 'Loans made clear, every enquiry followed.',  'tags' => ['Website', 'Lead CRM'],             'img' => 'baardy-site',         'slug' => 'baardy-micro-capital', 'color' => '#5b2a86', 'scene' => 'baardy-showcase'],
     ];
 
     // Testimonials: real and verbatim (same source as welcome.blade.php). No star ratings: none were given.
@@ -71,9 +41,7 @@
         ['logo' => 'raysons', 'name' => 'Ray', 'role' => 'Director, Ray & Sons Plumbers',      'quote' => 'ShiftTech helped us launch a professional website and is now supporting us with Useluminii to streamline our day-to-day operations. The team really understands our business and works with us as partners, not just service providers. Everything feels more organised and easier to manage.'],
     ];
 
-    $formServices = \App\Models\BusinessService::where('is_active', true)
-        ->where('show_on_contact_form', true)
-        ->orderBy('category')->orderBy('name')->pluck('name');
+    $formServices = \App\Http\Controllers\ContactsController::formServices();   // the same topics as the /contact form
 
     $initials = fn ($n) => collect(explode(' ', $n))->map(fn ($p) => mb_substr($p, 0, 1))->take(2)->implode('');
 @endphp
@@ -82,217 +50,549 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>ShiftTech: custom software, web platforms and apps, Cape Town</title>
-    <meta name="description" content="Founder-led software studio in Cape Town and Harare. Custom systems, web platforms, websites and mobile apps, built by the person you actually talk to.">
-    <meta name="robots" content="noindex, nofollow">{{-- prototype: never index --}}
+    <title>Websites, custom software &amp; AI visibility, Cape Town | ShiftTech</title>
+    <meta name="description" content="Founder-led Cape Town studio: get found on Google and in AI answers, websites that turn visits into enquiries, and custom software that runs the work.">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="{{ url('/') }}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" content="#000000">
-    <meta property="og:title" content="ShiftTech: software that runs your business">
-    <meta property="og:description" content="Custom systems, web platforms, websites and mobile apps from a founder-led studio in Cape Town.">
+    <meta name="theme-color" content="#07181a">
+    <meta property="og:title" content="Websites, custom software &amp; AI visibility, Cape Town | ShiftTech">
+    <meta property="og:description" content="Founder-led Cape Town studio: get found on Google and in AI answers, websites that turn visits into enquiries, and custom software that runs the work.">
     <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ url('/') }}">
+    <meta property="og:site_name" content="ShiftTech">
+    <meta property="og:locale" content="en_ZA">
+    <meta property="og:image" content="{{ asset('assets/images/og/shifttech-og.png') }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Websites, custom software &amp; AI visibility, Cape Town | ShiftTech">
+    <meta name="twitter:description" content="Founder-led Cape Town studio: get found on Google and in AI answers, websites that turn visits into enquiries, and custom software that runs the work.">
+    <meta name="twitter:image" content="{{ asset('assets/images/og/shifttech-og.png') }}">
     <link rel="icon" type="image/png" href="{{ asset('assets/favicon.ico') }}">
+    {{-- Google Analytics 4, production only (as in layouts.site) --}}
+    @production
+        <script async src="https://www.googletagmanager.com/gtag/js?id={{ config('services.google_analytics.id') }}"></script>
+        <script>
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+            gtag('config', '{{ config('services.google_analytics.id') }}');
+        </script>
+    @endproduction
     <link rel="preload" href="{{ $v }}/fonts/inter-tight-var.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ $v }}/redesign.css?v={{ substr(md5_file(public_path('redesign/v2/redesign.css')), 0, 10) }}">
     <script>document.documentElement.classList.add('js');</script>
-    <script type="application/ld+json">
-    {!! json_encode([
-        '@context' => 'https://schema.org',
-        '@type' => 'ProfessionalService',
-        'name' => 'ShiftTech',
-        'legalName' => 'ShiftTech Global Solutions',
-        'url' => url('/'),
-        'email' => 'sales@shifttechgs.com',
-        'telephone' => '+27814303023',
-        'address' => ['@type' => 'PostalAddress', 'addressLocality' => 'Milnerton', 'addressRegion' => 'Western Cape', 'postalCode' => '7441', 'addressCountry' => 'ZA'],
-        'areaServed' => ['Cape Town', 'South Africa', 'Zimbabwe'],
-        'founder' => ['@type' => 'Person', 'name' => 'Prosper Tinarwo'],
-        'sameAs' => ['https://www.linkedin.com/company/shifttech-global-solutions/'],
-    ], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
-    </script>
+    @include('redesign.partials.org-schema')
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
 {{-- Loader: Übernatural's white field, black dot and 0→100 counter. JS removes it; no-JS never sees it. --}}
-<div class="ld" aria-hidden="true">
-    <span class="ld__dot"></span>
+<div class="ld" aria-hidden="true" data-stage="0">
+    <span class="ld__mark"></span>
     <span class="ld__count">0</span>
 </div>
 
-{{-- Dock: Übernatural's bottom navigation bar. Dark skin over the hero, Mads light skin after. --}}
-<nav class="dock" data-skin="dark" aria-label="Primary">
-    <a class="dock__brand" href="#top" aria-label="ShiftTech, back to top">
-        <img src="{{ asset('assets/images/logo/shifttech-white.png') }}" alt="" width="780" height="186" class="dock__logo dock__logo--light">
-        <img src="{{ asset('assets/images/logo/shifttech.png') }}" alt="" width="322" height="80" class="dock__logo dock__logo--dark">
-    </a>
-    <ul class="dock__links">
-        <li><a href="#top" data-spy="top">index</a></li>
-        <li><a href="#services" data-spy="services">services</a></li>
-        <li><a href="#work" data-spy="work">work</a></li>
-        <li><a href="#voices" data-spy="voices">clients</a></li>
-        <li><a href="#contact" data-spy="contact">contact</a></li>
-    </ul>
-    <a class="dock__cta" href="#contact" data-track="cta_dock">
-        <span>start a project</span>
-        <span class="dock__arrow" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12"><path d="M4 12 12 4M5.5 4H12v6.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span>
-    </a>
-</nav>
+@include('redesign.partials.dock')
 
 <main id="main">
 
-{{-- ============ 01 HERO (Übernatural) ============ --}}
-<section class="hx" id="top" aria-labelledby="hx-title">
-    <div class="hx__sticky">
-        <div class="hx__panel">
-            <div class="hx__stage" aria-hidden="true">
-                <div class="hx__cyl">
-                    @foreach ($rings as $r => $ring)
-                        <div class="hx__ring" style="--ring: {{ $r }}; --n: {{ count($ring) }}">
-                            @foreach ($ring as $i => $img)
-                                <figure class="hx__face" style="--i: {{ $i }}">
-                                    <img src="{{ $v }}/img/cyl/{{ $img }}.webp" alt="" width="640" height="400" decoding="async" @if($r > 0) loading="lazy" @else fetchpriority="{{ $i < 3 ? 'high' : 'auto' }}" @endif>
-                                    <span class="hx__shade"></span>
-                                </figure>
-                            @endforeach
-                        </div>
-                    @endforeach
-                </div>
+{{-- ============ 01 HERO: the drum of case studies ============
+     Übernatural's hero, with our own work: a ribbon of real project screens wound round
+     a leaning drum (WebGL, resources/js/redesign/drum.js -> public/redesign/v2/drum.js).
+     Pinned for two screens: the drum turns, crosses to the right, and the copy on the
+     right gives way to a line about the work on the left.
+     Without WebGL or JS, or with reduced motion: one still screen with project links. --}}
+@php
+    // 640x400 crops in img/cyl, each tied to its case study (config/case-studies.php)
+    // the drum: the latest work (Downloads/Portfolio, December 2026), sites and the systems
+    // behind them alternating. img = cyl/{img}.webp at 640x400. Keep the count off a multiple
+    // of 5: drum.js steps through the list five at a time.
+    $shots = [
+        ['img' => 'nexa-site',           'slug' => 'nexa-mining',           'name' => 'Nexa'],
+        ['img' => 'arlink28-site',       'slug' => 'arlink28',              'name' => 'ARLink28'],
+        ['img' => 'bsl-dash',            'slug' => 'bsl-auction-services',  'name' => 'BSL Auction Services'],
+        ['img' => 'springkleaners-hero', 'slug' => 'springkleaners',        'name' => 'SpringKleaners'],
+        ['img' => 'baardy-crm',          'slug' => 'baardy-micro-capital',  'name' => 'Baardy Micro Capital'],
+        ['img' => 'luminii-hero',        'slug' => 'luminii-saas-platform', 'name' => 'useLuminii'],
+        ['img' => 'kadoki-site',         'slug' => 'kadoki-slime',          'name' => 'Kadoki Slime'],
+        ['img' => 'bsl-hero',            'slug' => 'bsl-auction-services',  'name' => 'BSL Auction Services'],
+        ['img' => 'baardy-site',         'slug' => 'baardy-micro-capital',  'name' => 'Baardy Micro Capital'],
+        ['img' => 'vision-plus-site',    'slug' => 'vision-plus-wealth-management', 'name' => 'Vision Plus Wealth'],
+        ['img' => 'peekaboo-hero',       'slug' => 'peekaboo-daycare',      'name' => 'Peekaboo Daycare'],
+    ];
+    // a shot links to its case study when there is one, otherwise to the work page (no dead links)
+    $hasStudy = fn ($slug) => array_key_exists($slug, config('case-studies', []));
+    $shotUrl = fn ($slug) => $hasStudy($slug) ? url('/work/' . $slug) : url('/work');
+    $studies = collect($shots)->unique('slug')->values();
+@endphp
+<section class="dr" id="top" aria-labelledby="dr-title">
+    <div class="dr__stage">
+        <canvas class="dr__canvas" aria-hidden="true"></canvas>
+
+        {{-- what the drum is made of: read by drum.js, and the links for keyboards and screen readers --}}
+        <ul class="dr__shots sr-only" aria-label="Case studies">
+            @foreach ($shots as $s)
+                <li><a href="{{ $shotUrl($s['slug']) }}" data-name="{{ $s['name'] }}" data-img="{{ $v }}/img/cyl/{{ $s['img'] }}.webp"
+                       @if (! $loop->first && $shots[$loop->index - 1]['slug'] === $s['slug']) tabindex="-1" @endif>{{ $s['name'] }}</a></li>
+            @endforeach
+        </ul>
+
+        {{-- right-hand column, as on Übernatural: caption, wordmark, call to action --}}
+        <div class="dr__hero">
+            <h1 class="dr__cap" id="dr-title">More customers.<br>Less admin.</h1>
+            <p class="dr__logo"><img src="{{ asset('assets/images/logo/shifttech-white.png') }}" alt="ShiftTech" width="780" height="186"></p>
+            <p class="dr__cta">
+                <a class="dr__pill" href="{{ url('/contact') }}" data-track="cta_hero">start a project</a>
+                <span class="dr__dot" aria-hidden="true"></span>
+            </p>
+        </div>
+
+        {{-- after the first turn: the line about the work, on the left --}}
+        <div class="dr__work">
+            <p class="dr__words"><span class="dr__eyebrow eb"><span class="eb__n">01</span><span class="eb__t">What we fix</span></span><span class="dr__indent"></span>customers can’t find you, enquiries go cold and admin eats your week. we fix all three.</p>
+            <ul class="dr__fixes">
+                <li><span>Hard to find online?</span> <span class="dr__a">Websites that bring in leads.</span></li>
+                <li><span>Missing when people ask AI?</span> <span class="dr__a">AI visibility that gets you recommended.</span></li>
+                <li><span>Buried in admin?</span> <span class="dr__a">Systems that do the busywork for you.</span></li>
+            </ul>
+            <p class="dr__cta">
+                <a class="dr__pill" href="#work" data-track="cta_hero_work">see all work</a>
+                <span class="dr__dot" aria-hidden="true"></span>
+            </p>
+        </div>
+
+        <p class="dr__tip" aria-hidden="true"><span class="dr__tip-name"></span><svg viewBox="0 0 16 16"><path d="M4 12 12 4M5.5 4H12v6.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></p>
+
+        {{-- without the drum: the case studies as plain links --}}
+        <ul class="dr__fallback" aria-hidden="true">
+            @foreach ($studies as $s)
+                <li><a href="{{ $shotUrl($s['slug']) }}" tabindex="-1">{{ $s['name'] }}</a></li>
+            @endforeach
+        </ul>
+    </div>
+</section>
+
+{{-- ============ 01b EARTH: where we are (after hamol.studio's globe) ============
+     The globe beside the headline, Cape Town marked; scroll dives into
+     Cape Town, says what is there, then pulls back out to the world and settles as a
+     band (headline, small globe, calls to action) before the about panel.
+     WebGL: resources/js/redesign/globe.js -> public/redesign/v2/globe.js.
+     Earth textures: Solar System Scope, CC BY 4.0 (credited on the page). --}}
+<section class="gl" aria-labelledby="gl-title" data-earth="{{ $v }}/img/earth">
+    <div class="gl__stage">
+        <canvas class="gl__canvas" aria-hidden="true"></canvas>
+
+        <p class="gl__label gl__label--home" data-place="cpt" aria-hidden="true"><span>Cape Town</span><small>Studio</small></p>
+
+        <div class="gl__copy">
+            <p class="gl__eyebrow eb"><span class="eb__n">02</span><span class="eb__t">From Cape Town</span></p>
+            <h2 class="gl__title gl__title--one" id="gl-title">Close by, <span>wherever you are.</span></h2>
+            <p class="gl__sub">From Cape Town we build websites, custom software and AI visibility for businesses anywhere. You work with one person who learns how your business runs, over video, email or WhatsApp, whatever your time zone.</p>
+            <p class="gl__ctas"><a class="gl__btn" href="{{ url('/contact') }}" data-track="cta_globe">Start a project <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 9 9 3M4 3h5v5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></a>
+            <span class="gl__more gl__continue">Scroll: what you get <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v10M2 7l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></span></p>
+            <p class="gl__credit">Earth imagery · <a href="https://www.solarsystemscope.com/textures/" rel="noopener">Solar System Scope</a> (CC BY 4.0), from NASA</p>
+        </div>
+
+        {{-- back out to the world: the band, as on hamol --}}
+        <div class="gl__band">
+            <div class="gl__band-l">
+                <p class="gl__eyebrow eb"><span class="eb__t">What you get</span></p>
+                <p class="gl__band-title"><b class="gl__l1">More customers. Less admin.</b><span>Room to grow.</span></p>
+                <p class="gl__band-sub">Built in Cape Town, used across borders.</p>
+                <ol class="gl__stops" aria-label="What you get">
+                    <li>Visibility</li>
+                    <li>Efficiency</li>
+                    <li>Scalability</li>
+                </ol>
+                <p class="gl__credit gl__credit--band">Earth imagery · <a href="https://www.solarsystemscope.com/textures/" rel="noopener">Solar System Scope</a> (CC BY 4.0), from NASA</p>
             </div>
-
-            <div class="hx__aside">
-                <h1 class="hx__title" id="hx-title">
-                    <span class="mask"><span>Custom software</span></span>
-                    <span class="mask"><span>for businesses</span></span>
-                    <span class="mask"><span>that run on it</span></span>
-                </h1>
-
-                <div class="hx__mark">
-                    <img src="{{ asset('assets/images/logo/shifttech-white.png') }}" alt="ShiftTech" width="780" height="186">
-                    <p class="hx__sub">Systems, web platforms, websites and mobile apps. Built by the founder you actually talk to, from Cape Town.</p>
-                </div>
-
-                <div class="hx__ctas">
-                    <a class="pill pill--lime" href="#contact" data-track="cta_hero">start a project</a>
-                    <a class="hx__dot" href="#work" aria-label="See the work"></a>
-                </div>
+            <div class="gl__band-r">
+                <ol class="gl__vals">
+                    <li><b>Visibility</b><span>More of the right people find you, here and abroad, and more of them get in touch.</span></li>
+                    <li><b>Efficiency</b><span>Quotes, bookings, invoices and stock in one place, so your week goes back to the work.</span></li>
+                    <li><b>Scalability</b><span>Add customers, staff and new markets without rebuilding what already works.</span></li>
+                </ol>
+                <p class="gl__band-cta">
+                    <a class="gl__btn" href="#work" data-track="cta_globe_band">See it in practice <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v10M2 7l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></a>
+                    <a class="gl__more" href="{{ url('/contact') }}">Start a project <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></a>
+                </p>
             </div>
         </div>
+
+        <div class="gl__rail" aria-hidden="true"><span>Where we work</span><i><b class="gl__rail-fill"></b></i><span>02 / 07</span></div>
+        <button class="gl__explore" type="button">Explore Earth</button>
+        <p class="gl__hint" aria-hidden="true">Drag the Earth to turn it · Scroll to continue</p>
     </div>
 </section>
 
-{{-- ============ 02 MANIFESTO + 03 METRICS (Mads Matters "about" panel) ============ --}}
-<section class="panel panel--ice mf" id="about" aria-label="About ShiftTech">
-    <p class="mf__text" data-words>
-        At ShiftTech, the person you brief is the person who builds it. No account managers, no handoffs, just software that replaces the spreadsheet, the paper trail and the five tools that never talked to each other.
-    </p>
+{{-- ============ 03 SELECTED WORK: a sideways track into Services ============
+     Pinned while the top four projects slide in from the right, each one revealed as it
+     arrives, in the same hand as the service rows below (number, hairline, name and arrow,
+     one line). The last card hands over to Services. Script: public/redesign/v2/journey.js --}}
+@php
+    // the proof: our six latest projects, newest first, told as value, not features.
+    // value: the problem solved. Then two cards: BEFORE THE CLICK (visibility: found on Google
+    // and in AI answers, every site) and AFTER THE CLICK (efficiency: the workflow that now runs
+    // itself, and how it scales; a dashboard screenshot or the client's own words where we have one).
+    // Facts come from the case studies, the client's own site or its admin; no invented numbers.
+    $before = ['label' => 'Visibility', 'sub' => 'Found on Google and in AI answers'];
+    $sel = [
+        ['slug' => 'nexa-mining',
+         'value' => 'Mine buyers in four countries couldn’t find a supplier online. Now they find Nexa, and ask for a quote on the spot.',
+         'tags' => ['Visibility', 'Quote requests'],
+         'cards' => [
+            ['type' => 'note', 'kicker' => 'Before the click', 'text' => 'A page for every service, product and region, so a buyer searching Google, or asking ChatGPT for a mining supplier in Zambia, lands on Nexa.'] + $before,
+            ['type' => 'note', 'kicker' => 'After the click', 'text' => 'Every page ends in a quote request or a WhatsApp chat, so enquiries arrive ready to price, not as a phone call to chase.', 'label' => 'Efficiency', 'sub' => 'Quote requests that arrive complete'],
+        ]],
+        ['slug' => 'arlink28',
+         'value' => 'Travellers booked whoever they found first. Now they find ARLink28, and get a quote without picking up the phone.',
+         'tags' => ['Visibility', 'Online quotes'],
+         'cards' => [
+            ['type' => 'note', 'kicker' => 'Before the click', 'text' => 'Flights, hotels, visas and holidays each get a page of their own, with its 4.8★ Google rating up front, so it shows up when travellers search, and when AI recommends where to book.'] + $before,
+            ['type' => 'note', 'kicker' => 'After the click', 'text' => 'One quote form for all four services: route, dates and travellers, captured in one go. No back-and-forth to get the basics.', 'label' => 'Efficiency', 'sub' => 'Every request arrives complete'],
+        ]],
+        ['slug' => 'springkleaners',
+         'value' => 'Visitors couldn’t see a price or whether their suburb was covered, so they left. Now they go from “how much?” to booked.',
+         'tags' => ['Visibility', 'Instant quotes'],
+         'cards' => [
+            ['type' => 'note', 'kicker' => 'Before the click', 'text' => 'Service, suburb and pricing pages that answer what people ask Google and AI: what a clean costs, and who covers the Northern Suburbs.'] + $before,
+            ['type' => 'note', 'kicker' => 'After the click', 'text' => 'An instant quote and suburb-based booking replace the phone call. The job details arrive captured, ready to schedule.', 'label' => 'Efficiency', 'sub' => 'Booked without a phone call'],
+        ]],
+        ['slug' => 'luminii-saas-platform',
+         'value' => 'Small businesses were losing jobs between five disconnected tools. One platform now runs enquiry to invoice.',
+         'tags' => ['Efficiency', 'Built to scale'],
+         'cards' => [
+            ['type' => 'note', 'kicker' => 'Before the click', 'text' => 'Pages for each industry and feature, so a business owner searching for a CRM, on Google or in an AI answer, finds useLuminii.'] + $before,
+            ['type' => 'shot', 'img' => 'cyl/luminii.webp', 'cap' => 'After the click: efficiency', 'sub' => 'Leads, quotes, jobs and invoices connected, so nothing slips. Multi-tenant, so one platform scales to every business on it.'],
+        ]],
+        ['slug' => 'bsl-auction-services',
+         'value' => 'Auctions ran on paper and phone calls. Now bidders nationwide find them, register and bid online.',
+         'tags' => ['Visibility', 'Efficiency', 'Built to scale'],
+         'cards' => [
+            ['type' => 'note', 'kicker' => 'Before the click', 'text' => 'Verified auctions and lots on pages bidders can find on Google and in AI answers, with registration one click away.'] + $before,
+            ['type' => 'quote', 'kicker' => 'After the click', 'q' => 'A system that simplified operations and reduced manual work.', 'who' => 'Conrad', 'role' => 'Operations Manager, BSL Services'],
+        ]],
+        ['slug' => 'baardy-micro-capital',
+         'value' => 'Loan enquiries went cold between branches. Now people find the loan they qualify for, and every enquiry is followed up.',
+         'tags' => ['Visibility', 'Lead CRM'],
+         'cards' => [
+            ['type' => 'note', 'kicker' => 'Before the click', 'text' => 'A page for each loan, salary-based, SME bridging and agricultural, so people searching, or asking AI, what they qualify for find Baardy.'] + $before,
+            ['type' => 'shot', 'img' => 'cyl/baardy-crm.webp', 'cap' => 'After the click: efficiency', 'sub' => 'Every enquiry lands in the CRM and is tracked to an approved loan, with time to first call, branches and sources on one dashboard.'],
+        ]],
+    ];
+    $bySlug = collect($work)->keyBy('slug');
+    // a project links to its case study only if it has one (no dead links)
+    $caseStudies = config('case-studies', []);
+    $shownOf = count(\App\Http\Controllers\WorkController::all());
+@endphp
+{{-- ============ 03 THE PROOF (layout after lpas.com "A selection of our work"): one row per
+     project, the homepage large and two small cards beside it, sides swapping each row.
+     Script: public/redesign/v2/journey.js (reveal) --}}
+<section class="sel" id="work" aria-labelledby="sel-title">
+    <header class="sel__head">
+        <p class="sel__eyebrow eb"><span class="eb__n">03</span><span class="eb__t">The proof</span></p>
+        <div class="sel__top">
+            <h2 class="sel__title" id="sel-title">A selection of our work</h2>
+            <ul class="sel__vals" aria-label="What each project delivers">
+                <li>Before the click.</li>
+                <li>Found on Google and in AI answers.</li>
+                <li>After the click.</li>
+                <li>Work that runs itself, and scales.</li>
+            </ul>
+        </div>
+        <div class="sel__bar">
+            <a class="sel__all ln ln--on" href="{{ url('/work') }}" data-track="work_all">All case studies</a>
+            <p class="sel__count">{{ count($sel) }} of {{ $shownOf }} shown</p>
+        </div>
+    </header>
 
-    <ul class="stats" aria-label="Results from client work">
-        @foreach ($metrics as $m)
-            <li class="stat reveal">
-                <span class="stat__num" aria-label="{{ $m['value'] }}{{ $m['suffix'] }}">
-                    <span class="roll" data-value="{{ $m['value'] }}" aria-hidden="true">{{ $m['value'] }}</span><span class="stat__suf" aria-hidden="true">{{ $m['suffix'] }}</span>
-                </span>
-                <span class="stat__label">{{ $m['label'] }}</span>
-            </li>
-        @endforeach
-    </ul>
-</section>
-
-{{-- ============ 04 SERVICES (Mads Matters 2x2 service cards) ============ --}}
-<section class="svc" id="services" aria-labelledby="svc-title">
-    {{-- Mads: the title gets a full screen to itself, sticky, and the cards scroll up over it --}}
-    <div class="svc__head">
-        <header class="ttl ttl--center reveal">
-            <h2 class="ttl__main" id="svc-title">Building Systems</h2>
-            <span class="ttl__script" aria-hidden="true">that last</span>
-        </header>
-        {{-- Mads: moving the pointer over this screen leaves a trail of project images --}}
-        <div class="trail" aria-hidden="true"
-             data-trail="{{ json_encode($trail) }}"></div>
-    </div>
-
-    <div class="svc__grid">
-        @foreach ($services as $s)
-            <a class="card card--{{ $s['tone'] }}" href="{{ $s['href'] }}" data-track="service_{{ $loop->index }}" data-cursor="see the service" aria-label="{{ $s['pre'] }} {{ $s['accent'] }}: {{ $s['desc'] }}">
-                <span class="card__ghost" aria-hidden="true">{{ $s['script'] }}</span>
-                <h3 class="card__title">{{ $s['pre'] }}<br><em>{{ $s['accent'] }}</em></h3>
-                <div class="card__media">
-                    <picture class="card__frame">
-                        <source type="image/avif" srcset="{{ $v }}/img/work/{{ $s['img'] }}-720.avif 720w, {{ $v }}/img/work/{{ $s['img'] }}.avif 1200w" sizes="(max-width: 900px) 80vw, 34vw">
-                        <img src="{{ $v }}/img/work/{{ $s['img'] }}-720.webp" srcset="{{ $v }}/img/work/{{ $s['img'] }}-720.webp 720w, {{ $v }}/img/work/{{ $s['img'] }}.webp 1200w" sizes="(max-width: 900px) 80vw, 34vw" width="1200" height="700" alt="{{ $s['alt'] }}" loading="lazy" decoding="async">
-                    </picture>
-                    <ul class="card__tags">
-                        @foreach ($s['tags'] as $t)<li class="tag tag--{{ $loop->index }}">{{ $t }}</li>@endforeach
-                    </ul>
-                </div>
+    @foreach ($sel as $row)
+        @php
+            $w = $bySlug[$row['slug']]; $flip = $loop->even;
+            $hasCase = isset($caseStudies[$w['slug']]);
+            $hasAvif = file_exists(public_path('redesign/v2/img/work/' . $w['img'] . '.avif'));
+        @endphp
+        <div class="sel__row{{ $flip ? ' sel__row--flip' : '' }}" style="--c: {{ $w['color'] }}">
+            @if ($hasCase)
+            <a class="sel__item sel__item--big" data-cursor="View project" href="{{ url('/work/' . $w['slug']) }}" data-track="work_{{ $w['slug'] }}">
+            @else
+            <div class="sel__item sel__item--big">
+            @endif
+                @if (! empty($w['scene']))
+                {{-- a finished showcase scene (img/work/{scene}.webp, 1600 and 800 wide): edge to edge, no plate --}}
+                <figure class="sel__img sel__img--scene">
+                    <img src="{{ $v }}/img/work/{{ $w['scene'] }}-800.webp" srcset="{{ $v }}/img/work/{{ $w['scene'] }}-800.webp 800w, {{ $v }}/img/work/{{ $w['scene'] }}.webp 1600w" sizes="(max-width: 900px) 92vw, 46vw" width="1600" height="900" alt="{{ $w['name'] }}: the website we built" loading="lazy" decoding="async">
+                </figure>
+                @else
+                <figure class="sel__img">
+                    <span class="sel__pane"><picture>
+                        @if ($hasAvif)
+                        <source type="image/avif" srcset="{{ $v }}/img/work/{{ $w['img'] }}-720.avif 720w, {{ $v }}/img/work/{{ $w['img'] }}.avif 1200w" sizes="(max-width: 900px) 92vw, 46vw">
+                        @endif
+                        <img src="{{ $v }}/img/work/{{ $w['img'] }}-720.webp" srcset="{{ $v }}/img/work/{{ $w['img'] }}-720.webp 720w, {{ $v }}/img/work/{{ $w['img'] }}.webp 1200w" sizes="(max-width: 900px) 92vw, 46vw" width="1200" height="750" alt="{{ $w['name'] }} homepage" loading="lazy" decoding="async">
+                    </picture></span>
+                </figure>
+                @endif
+                <p class="sel__name">{{ $w['name'] }} @if ($hasCase)<span class="sel__go"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 11 11 3M5 3h6v6" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></span>@endif</p>
+                <p class="sel__sub sel__value">{{ $row['value'] ?? $w['line'] }} <span>· {{ implode(' · ', $row['tags'] ?? $w['tags']) }}</span></p>
+            @if ($hasCase)
             </a>
-        @endforeach
-    </div>
+            @else
+            </div>
+            @endif
+            @foreach ($row['cards'] as $c)
+                @if ($c['type'] === 'shot')
+                    <div class="sel__item sel__item--sm">
+                        <figure class="sel__img"><img src="{{ $v }}/img/{{ $c['img'] }}" alt="{{ $w['name'] }}: {{ $c['cap'] }}" width="640" height="400" loading="lazy" decoding="async"></figure>
+                        <p class="sel__name">{{ $c['cap'] }}</p>
+                        <p class="sel__sub">{{ $c['sub'] }}</p>
+                    </div>
+                @elseif ($c['type'] === 'quote')
+                    <figure class="sel__item sel__item--sm sel__card">
+                        <div class="sel__face">
+                            <span class="sel__kicker">{{ $c['kicker'] ?? 'In their words' }}</span>
+                            <blockquote>“{{ $c['q'] }}”</blockquote>
+                        </div>
+                        <figcaption><span class="sel__name">{{ $c['who'] }}</span><span class="sel__sub">{{ $c['role'] }}</span></figcaption>
+                    </figure>
+                @elseif ($c['type'] === 'note')
+                    <div class="sel__item sel__item--sm sel__card">
+                        <div class="sel__face">
+                            <span class="sel__kicker">{{ $c['kicker'] }}</span>
+                            <p class="sel__note">{{ $c['text'] }}</p>
+                        </div>
+                        <p class="sel__name">{{ $c['label'] ?? $w['name'] }}</p>
+                        <p class="sel__sub">{{ $c['sub'] ?? implode(' · ', $w['tags']) }}</p>
+                    </div>
+                @else
+                    <div class="sel__item sel__item--sm sel__card">
+                        <div class="sel__face">
+                            <span class="sel__kicker">What we built</span>
+                            <ul>@foreach ($c['items'] as $it)<li>{{ $it }}</li>@endforeach</ul>
+                        </div>
+                        <p class="sel__name">{{ $w['name'] }}</p>
+                        <p class="sel__sub">{{ implode(' · ', $w['tags']) }}</p>
+                    </div>
+                @endif
+            @endforeach
+        </div>
+    @endforeach
+
+    <p class="sel__next">Next: what we can build for you <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v10M2 7l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></p>
 </section>
 
-{{-- ============ 05 SELECTED WORK (Mads Matters sticky "WORKS" + staggered grid) ============ --}}
-<section class="panel panel--night wk" id="work" aria-labelledby="wk-title">
-    <div class="wk__bg" aria-hidden="true">
-        <div class="wk__sticky">
-            <span class="wk__giant">WORK</span>
-            <span class="wk__script">selected projects</span>
+{{-- ============ 04 SERVICES: what we build (after hamol.studio's service rows) ============
+     A plain list on night space: number, a glimpse of real work, the service, a line on
+     what it does, the arrow. Rows draw in as they arrive; on desktop the work shot follows
+     the pointer. --}}
+@php
+    // Our four services, in hamol's row layout. Prices: set 'from' to a number (rand, excl. VAT)
+    // and the row shows "from R 8 500" with the VAT-inclusive figure under it. null = to follow.
+    // in the services' own order (config/service-pages.php): before anything, before the click, after it
+    $svc3 = [
+        ['name' => 'Strategy workshops', 'img' => 'services/strategy-workshops-720.webp', 'href' => url('/services/strategy-workshops'),
+         'desc' => 'Before a new website, SEO or a system: a workshop that finds where you lose customers today, and the one change worth making first.',
+         'pills' => ['Potential workshop', 'Visibility', 'Conversion', 'Strategy day'],
+         'from' => 'spec', 'price' => ['Fixed price', 'agreed before we book'], 'tone' => '#84b63a'],
+        ['name' => 'AI visibility', 'img' => 'services/ai-visibility-720.webp', 'href' => url('/services/ai-visibility'),
+         'desc' => 'Get your business found, quoted and recommended when customers ask ChatGPT, Gemini, Perplexity or Google’s AI answers.',
+         // where AI answers come from: the engines we optimise for
+         'pills' => ['Google AI', 'ChatGPT', 'Perplexity', 'Gemini', 'Bing Copilot', 'Claude'],
+         'from' => 'spec', 'tone' => '#84b63a'],
+        ['name' => 'Websites and web apps', 'img' => 'work/nexa-site-720.webp', 'href' => url('/services/web-design'),
+         'desc' => 'Fast sites and web apps that turn a visit into an enquiry, read well to people and to search, and look like nobody else’s. Every site comes with a CRM: a useLuminii package matched to your type of business, so every enquiry lands somewhere and gets followed up.',
+         'pills' => ['Built to be found', 'Instant quotes', 'CRM included', 'Hosting & care'],
+         'from' => 12000, 'tone' => '#7fd4ff'],
+        ['name' => 'Custom software', 'img' => 'work/luminii-hero-720.webp',
+         'ind' => 'Pictured: useLuminii, our own platform.',
+         'inds' => ['Auctions', 'Lending', 'Finance', 'Childcare', 'Field services', 'Emergency response'], 'href' => url('/services/custom-software-development'),
+         'desc' => 'B2B systems, CRMs and the automations that connect them, built around how your business actually runs, from the first working version to the one your whole team runs on.',
+         'pills' => ['B2B systems', 'CRMs', 'Workflow automation', 'Admin dashboards', 'Client portals', 'Integrations'],
+         'from' => 'spec', 'tone' => '#c9a7ff'],
+    ];
+    $rand = fn ($n) => 'R ' . number_format($n, 0, '.', ' ');
+@endphp
+<section class="sv" id="services" aria-labelledby="sv-title">
+    <header class="sv__head">
+        <p class="sv__eyebrow eb"><span class="eb__n">04</span><span class="eb__t">Services</span></p>
+        <div class="sv__headrow">
+            <h2 class="sv__title" id="sv-title"><span class="mask"><span>What we build for you</span></span></h2>
+            <p class="sv__intro">The studio behind these projects starts with a <a href="{{ url('/services/strategy-workshops') }}">strategy workshop</a> that finds where you lose customers, then fixes it with AI visibility, <a href="{{ url('/services/web-design') }}">websites and web apps</a>, and custom software.</p>
         </div>
-    </div>
-    <h2 class="sr-only" id="wk-title">Selected work</h2>
+    </header>
 
-    <ul class="wk__grid">
-        @foreach ($work as $w)
-            <li class="proj reveal">
-                <a href="{{ url('/work/' . $w['slug']) }}" class="proj__link" data-track="work_{{ $w['slug'] }}">
-                    <div class="proj__media">
-                        <picture>
-                            <source type="image/avif" srcset="{{ $v }}/img/work/{{ $w['img'] }}-720.avif 720w, {{ $v }}/img/work/{{ $w['img'] }}.avif 1200w" sizes="(max-width: 900px) 92vw, 40vw">
-                            <img src="{{ $v }}/img/work/{{ $w['img'] }}-720.webp" srcset="{{ $v }}/img/work/{{ $w['img'] }}-720.webp 720w, {{ $v }}/img/work/{{ $w['img'] }}.webp 1200w" sizes="(max-width: 900px) 92vw, 40vw" width="1200" height="700" alt="{{ $w['name'] }} project screenshot" loading="lazy" decoding="async">
-                        </picture>
-                    </div>
-                    <h3 class="proj__name">{{ $w['name'] }}</h3>
-                    <p class="proj__line">{{ $w['line'] }}</p>
-                    <ul class="proj__tags">@foreach ($w['tags'] as $t)<li>{{ $t }}</li>@endforeach</ul>
+    <ol class="sv__list">
+        @foreach ($svc3 as $s)
+            <li class="sv__row">
+                <a class="sv__link" href="{{ $s['href'] }}" data-track="service_{{ $loop->index }}" @if ($s['img']) data-shot="{{ $v }}/img/{{ $s['img'] }}" @endif @if (!empty($s['set'])) data-shots="{{ collect($s['set'])->map(fn ($p) => $v . '/img/' . $p[0])->implode('|') }}" data-tags="{{ collect($s['set'])->pluck(1)->implode('|') }}" @endif>
+                    <span class="sv__thumb {{ $s['img'] ? '' : 'sv__thumb--ai' }}" aria-hidden="true">
+                        @if (!empty($s['set']))
+                            {{-- custom software spans industries: real systems we built, one after another --}}
+                            @foreach ($s['set'] as [$im, $tag])
+                                <img class="sv__cyc" style="--i: {{ $loop->index }}" src="{{ $v }}/img/{{ $im }}" alt="" width="640" height="400" loading="lazy" decoding="async">
+                            @endforeach
+                            <span class="sv__tags">@foreach ($s['set'] as [$im, $tag])<i style="--i: {{ $loop->index }}">{{ $tag }}</i>@endforeach</span>
+                        @elseif ($s['img'])
+                            <img src="{{ $v }}/img/{{ $s['img'] }}" alt="" width="1200" height="700" loading="lazy" decoding="async">
+                        @else
+                            {{-- AI visibility: no real result to show yet, so a one-pixel line diagram in the house style:
+                                 an answer, with one line (the business) drawn solid and marked --}}
+                            <svg viewBox="0 0 120 70"><path d="M30 20h62M30 30h50" stroke="rgb(244 242 234 / .3)" fill="none"/><path d="M30 40h56" stroke="#f4f2ea" fill="none"/><path d="M30 50h40" stroke="rgb(244 242 234 / .3)" fill="none"/><circle cx="23" cy="40" r="2.6" fill="#f4f2ea"/></svg>
+                        @endif
+                    </span>
+                    <h3 class="sv__name">{{ $s['name'] }}</h3>
+                    <span class="sv__desc">{{ $s['desc'] }}@if (!empty($s['ind']))<small class="sv__ind">{{ $s['ind'] }}</small>@endif@if (!empty($s['pills']))<span class="sv__pills">@foreach ($s['pills'] as $p)<i>{{ $p }}</i>@endforeach</span>@endif@if (!empty($s['inds']))<span class="sv__pills sv__pills--ind">@foreach ($s['inds'] as $p)<i>{{ $p }}</i>@endforeach</span>@endif</span>
+                    <span class="sv__price" style="--tone: {{ $s['tone'] }}">
+                        @if (! empty($s['price']))
+                            <b>{{ $s['price'][0] }}</b>{{ $s['price'][1] }}
+                        @elseif (is_numeric($s['from']))
+                            <b>from {{ $rand($s['from']) }}</b>per website
+                        @else
+                            <b>Priced per spec</b>quoted after a short call
+                        @endif
+                    </span>
+                    <span class="sv__go" aria-hidden="true"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 11 11 3M5 3h6v6" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></span>
                 </a>
             </li>
         @endforeach
-    </ul>
+    </ol>
 
-    <div class="wk__more">
-        <a class="pill pill--ice" href="{{ url('/work') }}" data-track="work_all">see all case studies</a>
+    <a class="sv__all" href="{{ url('/services') }}" data-track="services_all">See all services <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 11 11 3M5 3h6v6" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></a>
+    <div class="sv__float" aria-hidden="true"><img alt=""><span class="sv__ftag"></span></div>
+</section>
+
+{{-- ============ HOW WE WORK: four boxed steps that draw themselves in, left to right, as they arrive ============
+     Script: public/redesign/v2/journey.js --}}
+@php
+    // one-pixel line diagrams on the shared axis (y = 50); "k" marks the single accent shape
+    $apArt = config('redesign-art.sketches');   // config/redesign-art.php, shared with /blog
+    $steps = [
+        ['n' => '01', 't' => 'Listen',     'h' => 'Find the real bottleneck.',
+         'd' => 'We sit with you and the people doing the work, and map where time, money and enquiries slip away.'],
+        ['n' => '02', 't' => 'Plan',       'h' => 'Fix what pays back first.',
+         'd' => 'We rank the fixes by what they give back, and agree the first one worth building.'],
+        ['n' => '03', 't' => 'Build',      'h' => 'Make the complex feel simple.',
+         'd' => 'Working software in short rounds you can see and use, not one big reveal at the end.'],
+        ['n' => '04', 't' => 'Improve',    'h' => 'Keep making it better.',
+         'd' => 'After launch we learn from real use, measure what changed, and keep tuning as you grow.'],
+    ];
+@endphp
+<section class="ap" id="process" aria-labelledby="ap-title">
+    <header class="ap__head">
+        <p class="ap__eyebrow eb"><span class="eb__n">05</span><span class="eb__t">How we work</span></p>
+        <div class="ap__intro">
+            <h2 class="ap__title" id="ap-title">From bottleneck <span>to result.</span></h2>
+            <p class="ap__lead">Every project starts by listening to the owners, staff and customers who will use the system every day. Then we plan around the one bottleneck that costs you most, and build it with you, not for you.</p>
+        </div>
+    </header>
+
+    <ol class="ap__steps">
+        @foreach ($steps as $st)
+            <li class="ap__step" style="--d: {{ $loop->index }}">
+                <div class="ap__meta"><span class="ap__n">{{ $st['n'] }}</span><span class="ap__t">{{ $st['t'] }}</span></div>
+                <div class="ap__box" aria-hidden="true">{!! $apArt[$loop->index] !!}</div>
+                <h3 class="ap__h">{{ $st['h'] }}</h3>
+                <p class="ap__d">{{ $st['d'] }}</p>
+            </li>
+        @endforeach
+    </ol>
+
+    <a class="ap__first" href="#contact" data-track="cta_process">Step one is a free 20-minute call <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v10M2 7l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></a>
+</section>
+
+@php
+    // insights: the studio's own articles, newest first (\App\Models\Post)
+    $posts = \App\Models\Post::published()->latest('published_at')->take(3)->get();
+    $cats = \App\Models\Post::published()->pluck('category')->filter()->unique()->sort()->values();
+    $mins = fn ($p) => max(1, (int) round(str_word_count(strip_tags((string) $p->body)) / 220));
+    // one accent for every category (was a colour per category): the lime, on dots, card tops and the featured panel
+    $tone = fn ($c) => '#84b63a';
+@endphp
+@if ($posts->count())
+{{-- ============ 06 INSIGHTS (layout after eezyinn.de/insights): one featured article,
+     two beside it; the studio's own posts only --}}
+<section class="ins" id="insights" aria-labelledby="ins-title">
+    <header class="ins__head">
+        <p class="ins__eyebrow eb"><span class="eb__n">06</span><span class="eb__t">Insights</span></p>
+        <h2 class="ins__title" id="ins-title">Knowledge that <span>helps you decide.</span></h2>
+        <ul class="ins__cats" aria-label="Topics">
+            @foreach (['Websites' => '#84b63a', 'Conversion' => '#84b63a', 'Custom software' => '#84b63a', 'AI visibility' => '#84b63a'] as $c => $t)<li><a href="{{ url('/blog') }}" style="--tone: {{ $t }}">{{ $c }}</a></li>@endforeach
+        </ul>
+    </header>
+
+    @php $lead = $posts->first(); @endphp
+    <a class="ins__lead" data-cursor="Read" style="--tone: {{ $tone($lead->category) }}" href="{{ url('/blog/' . $lead->slug) }}" data-track="insight_{{ $lead->slug }}">
+        @include('redesign.partials.post-art', ['post' => $lead, 'class' => 'ins__art'])
+        <div class="ins__body">
+            <p class="ins__cat">{{ $lead->category }}</p>
+            <h3 class="ins__h">{{ $lead->title }}</h3>
+            <p class="ins__ex">{{ $lead->excerpt }}</p>
+            <p class="ins__meta">{{ $lead->published_at->format('j F Y') }} · {{ $mins($lead) }} min read</p>
+            <span class="ins__go">Read the article <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span>
+        </div>
+    </a>
+
+    <div class="ins__grid">
+        @foreach ($posts->slice(1) as $p)
+            <a class="ins__card" data-cursor="Read" style="--tone: {{ $tone($p->category) }}" href="{{ url('/blog/' . $p->slug) }}" data-track="insight_{{ $p->slug }}">
+                <p class="ins__cat">{{ $p->category }}</p>
+                <h3 class="ins__h ins__h--sm">{{ $p->title }}</h3>
+                <p class="ins__meta">{{ $p->published_at->format('j F Y') }} · {{ $mins($p) }} min read</p>
+                <span class="ins__go">Read <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span>
+            </a>
+        @endforeach
+        <a class="ins__card ins__card--all" href="{{ url('/blog') }}" data-track="insight_all">
+            <p class="ins__cat">The blog</p>
+            <p class="ins__h ins__h--sm">All {{ \App\Models\Post::published()->count() }} articles</p>
+            <span class="ins__go">Go to the blog <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span>
+        </a>
+    </div>
+</section>
+@endif
+
+{{-- ============ FINAL CALL TO ACTION (after hamol.studio's "Start a conversation") ============
+     Left: the ask. Right: talk to the founder instead. The CRM form opens in a dialog. --}}
+@php
+    $wa = 'https://wa.me/27814303023?text=' . rawurlencode("Hi Prosper, I'd like to talk about a project.");
+@endphp
+<section class="cta" id="contact" aria-labelledby="cta-title">
+    <div class="cta__grid">
+        <div class="cta__ask">
+            <p class="cta__eyebrow eb"><span class="eb__n">07</span><span class="eb__t">Start a conversation</span></p>
+            <h2 class="cta__title" id="cta-title">Let’s fix what’s<br><span>slowing you down.</span></h2>
+            <p class="cta__line">A process that eats your week, a site that doesn’t bring in work, or an idea you keep coming back to. Tell us about it.</p>
+            <div class="cta__acts">
+                <button class="cta__btn" type="button" data-open-form data-track="cta_message">Send us the problem <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 11 11 3M5 3h6v6" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></button>
+                <a class="cta__mail" href="mailto:sales@shifttechgs.com" data-track="cta_email">sales@shifttechgs.com</a>
+            </div>
+            <p class="cta__note">Replies within one working day. No sales team, no obligation.</p>
+        </div>
+
+        <aside class="cta__talk" aria-label="Talk to the founder">
+            <p class="cta__eyebrow eb"><span class="eb__t">Rather talk?</span></p>
+            <div class="cta__who">
+                <img src="{{ asset('assets/images/team/prosper.webp') }}" alt="Prosper Tinarwo" width="72" height="72" loading="lazy" decoding="async">
+                <div>
+                    <p class="cta__name">20 minutes with Prosper</p>
+                    <p class="cta__role">Prosper Tinarwo · Founder &amp; Lead Engineer</p>
+                </div>
+            </div>
+            <p class="cta__line cta__line--sm">A free call, with no obligation. You talk to the person who will build it.</p>
+            <ul class="cta__ways">
+                <li><a href="{{ $wa }}" target="_blank" rel="noopener" data-track="cta_whatsapp"><span>WhatsApp</span><b>Message to book a time</b><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 11 11 3M5 3h6v6" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></a></li>
+                <li><a href="tel:+27814303023" data-track="cta_call"><span>Call</span><b>+27 81 430 3023</b><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 11 11 3M5 3h6v6" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></a></li>
+            </ul>
+            <p class="cta__where">Cape Town · Monday to Friday, 08:00 to 17:00 SAST</p>
+        </aside>
     </div>
 </section>
 
-{{-- ============ 06 TESTIMONIALS + 07 CONTACT (Mads Matters overlapping pair) ============ --}}
-<section class="vc-wrap" aria-label="Clients and contact">
-    <div class="panel panel--ice vc" id="voices">
-        <span class="vc__ghost" aria-hidden="true">Say</span>
-        <header class="ttl ttl--left reveal">
-            <h2 class="ttl__main">Testimonials</h2>
-            <span class="ttl__script" aria-hidden="true">what clients</span>
+<dialog class="ctd" id="ct-dialog" aria-labelledby="ct-title">
+    <div class="ctd__in">
+        <header class="ctd__head">
+            <h2 class="ctd__title" id="ct-title">Tell us the problem</h2>
+            <button class="ctd__x" type="button" data-close-form aria-label="Close">×</button>
         </header>
-
-        <div class="marquee" tabindex="0" aria-label="Client testimonials, scrolling. Hover or focus to pause.">
-            <ul class="marquee__track">
-                @foreach (array_merge($voices, $voices) as $q)
-                    <li class="quote" @if($loop->index >= count($voices)) aria-hidden="true" @endif>
-                        <span class="quote__mark" aria-hidden="true">“</span>
-                        <blockquote><p>{{ $q['quote'] }}</p></blockquote>
-                        <p class="quote__who"><span class="quote__av" aria-hidden="true">{{ $initials($q['name']) }}</span> {{ $q['name'] }}, {{ $q['role'] }}</p>
-                        {{-- Mads: the client's logo badge swings up over the quote on hover --}}
-                        <span class="quote__badge" aria-hidden="true"><img src="{{ $v }}/img/logos/{{ $q['logo'] }}.webp" alt="" loading="lazy" decoding="async"></span>
-                    </li>
-                @endforeach
-            </ul>
-        </div>
-    </div>
-
-    <div class="ct" id="contact">
-        <header class="ttl ttl--ct">
-            <h2 class="ttl__main" id="ct-title">Tell us<br>the problem</h2>
-            <span class="ttl__script" aria-hidden="true">say hello</span>
-        </header>
-
         <form class="form" id="ct-form" novalidate aria-labelledby="ct-title">
             <div class="form__row">
                 <div class="field">
@@ -338,26 +638,18 @@
             <p class="form__status" role="status" aria-live="polite"></p>
         </form>
     </div>
-</section>
+</dialog>
 
 </main>
 
-{{-- ============ 08 FOOTER (Mads Matters wordmark footer) ============ --}}
-{{-- Mads: one centred line, the giant wordmark, a social row. Nothing else. --}}
-<div class="ft-wrap">
-<footer class="panel panel--deep ft">
-    <p class="ft__copy">© {{ date('Y') }} ShiftTech Global Solutions (Pty) Ltd. All rights reserved.</p>
-    <p class="ft__word" aria-hidden="true">ShiftTech</p>
-    <ul class="ft__social">
-        <li><a href="https://www.linkedin.com/company/shifttech-global-solutions/" rel="noopener" target="_blank">LinkedIn</a></li>
-        <li><a href="mailto:sales@shifttechgs.com">Email</a></li>
-        <li><a href="tel:+27814303023">Call</a></li>
-        <li><a href="#top">Back to top ↑</a></li>
-    </ul>
-</footer>
-</div>
+@include('redesign.partials.footer')
 <span class="cursor-pill" aria-hidden="true"></span>
+<div class="cursor" aria-hidden="true"><span class="cursor__dot"></span></div>
+<div class="curtain" aria-hidden="true"></div>
 
 <script src="{{ $v }}/redesign.js?v={{ substr(md5_file(public_path('redesign/v2/redesign.js')), 0, 10) }}" defer></script>
+<script src="{{ $v }}/journey.js?v={{ substr(md5_file(public_path('redesign/v2/journey.js')), 0, 10) }}" defer></script>
+{{-- one module for the 3D sections and smooth scrolling: resources/js/redesign/world.js (npm run build:3d) --}}
+<script type="module" src="{{ $v }}/world.js?v={{ substr(md5_file(public_path('redesign/v2/world.js')), 0, 10) }}"></script>
 </body>
 </html>

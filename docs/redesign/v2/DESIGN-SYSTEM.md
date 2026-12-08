@@ -17,6 +17,7 @@ The prototype is self-contained. It does not load `layouts.site`, `shifttech.css
 1. Build as a separate prototype first. `welcome.blade.php` stays live until the two are compared.
 2. Keep the no-gradient, no-glow, no-grain rule. Übernatural's WebGL drum is rebuilt in CSS 3D with flat shading.
 3. Use the **reference colours**, not the pine and lime brand tokens.
+4. (2026-12-04) The hero is ShiftTech's own scene, not a reference: Cape Town at dusk. Table Mountain, Devil's Peak and Lion's Head stand behind a city of lights; a beam rises from the city and the projects orbit it, each meteor wearing its homepage. The hero uses the **brand** pine (`#123D33`, `#060d09`) and lime (`#74B812`), which overrides decision 3 for the hero only. Source: `resources/js/redesign/orbit.js` (`RIDGE` holds the skyline).
 
 Source hierarchy: the brief names `BUSINESS.md` and `BRAND.md`, which do not exist in this repo. Business facts came from the verified facts already recorded for the project: entity, founder, location, the two citable client results and the verbatim testimonials in `welcome.blade.php`. Brand identity came from the logo files in `public/assets/images/logo/`.
 

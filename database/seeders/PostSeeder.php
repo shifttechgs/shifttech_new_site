@@ -256,7 +256,7 @@ HTML,
                 'author_name'      => 'Prosper Tinarwo',
                 'cover_image'      => 'assets/images/blog/covers/claude-code-builds-ugly-websites.svg',
                 'excerpt'          => 'You can build a website with AI in an afternoon. That does not mean you have built the right one. What to decide before you hand anything to an AI tool, and what to check before you call it finished.',
-                'meta_description' => 'Your AI-built website looks generic because the direction was generic. What to decide before handing a website to Claude Code, and what to check before calling it done.',
+                'meta_description' => 'Your AI-built website looks generic because the direction was. What to decide before handing a site to Claude Code, and what to check before calling it done.',
                 'published_at'     => '2026-08-11 10:27:55',
                 'is_published'     => true,
                 'faqs'             => [
@@ -479,7 +479,7 @@ HTML,
 
 <p>In practice that means giving it the context before asking it to build: what the brand is, who the customer is, what the technical constraints are and what the business is trying to achieve. Every project we run carries that in a project context file (<code>CLAUDE.md</code>, in our case) so nothing has to be rediscovered at the start of every session. It is unglamorous, and it is most of the difference between a good result and a generic one.</p>
 
-<p>The goal is not to produce more code. It is to produce better software, faster. Strategy, design, user experience, engineering, search and performance all get a say, with AI running through the whole of it as a tool rather than sitting at the end of it as the product. We take the same view of <a href="/services/ai">AI inside the systems we build</a> for clients: it <a href="/blog/where-ai-actually-earns-its-place-in-the-systems-we-build">earns its place where it removes real work</a>, and nowhere else.</p>
+<p>The goal is not to produce more code. It is to produce better software, faster. Strategy, design, user experience, engineering, search and performance all get a say, with AI running through the whole of it as a tool rather than sitting at the end of it as the product. We take the same view of <a href="/services/custom-software-development">AI inside the systems we build</a> for clients: it <a href="/blog/where-ai-actually-earns-its-place-in-the-systems-we-build">earns its place where it removes real work</a>, and nowhere else.</p>
 
 <p>Software is not the goal. Business value is.</p>
 
@@ -587,7 +587,7 @@ HTML,
 <div class="mini-case">
 <span class="mini-case__tag">Ribbon Plumbing</span>
 <p>The question worth asking was when their customers have the problem, which is at midnight with water coming through a ceiling. <strong>That answer decided the entire flow.</strong></p>
-<a href="/work/ribbon-plumbing">Read the case study &rarr;</a>
+<a href="/services/custom-software-development">How we build systems like this &rarr;</a>
 </div>
 
 </div>
@@ -622,7 +622,7 @@ HTML,
                 'category'         => 'Process',
                 'author_name'      => 'Prosper Tinarwo',
                 'excerpt'          => 'Buying a subscription is not automatically the cheap option, and building custom is not automatically the expensive one. Here is the actual test we use, and what it looked like for an auction house that outgrew paper and generic tools in the same year.',
-                'meta_description' => 'Off-the-shelf or custom software? The real test we use with clients, the hidden cost of forcing a business into someone else\'s workflow, and how it played out for BSL Auction Services.',
+                'meta_description' => 'Off-the-shelf or custom software? The test we use with clients, the hidden cost of bending your business to someone else\'s workflow, and how it went for BSL.',
                 'published_at'     => '2026-09-17 09:15:00',
                 'is_published'     => true,
                 'faqs'             => [
@@ -700,12 +700,12 @@ HTML,
             ],
             [
                 'title'            => 'What Replacing a Manual Process Actually Looks Like, Start to Finish',
-                'meta_title'       => 'Replacing a Manual Process With Software: The Real Steps | ShiftTech',
+                'meta_title'       => 'Replacing a Manual Process With Software | ShiftTech',
                 'slug'             => 'replacing-a-manual-process-with-software-start-to-finish',
                 'category'         => 'Process',
                 'author_name'      => 'Prosper Tinarwo',
                 'excerpt'          => 'The build is rarely what goes wrong. Migrating the old records, running two systems side by side, and getting staff to actually stop using the spreadsheet are where a manual process replacement is won or lost. Here is the sequence we run, with Peekaboo Daycare\'s twenty years of paper admissions as the example.',
-                'meta_description' => 'What actually happens when you replace a manual process with software: mapping it, migrating the data, running old and new side by side, and getting staff to adopt it.',
+                'meta_description' => 'What happens when you replace a manual process with software: mapping it, moving the data, running old and new side by side, and getting staff to use it.',
                 'published_at'     => '2026-09-24 09:15:00',
                 'is_published'     => true,
                 'faqs'             => [

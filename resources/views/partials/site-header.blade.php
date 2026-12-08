@@ -7,9 +7,9 @@
 
         <nav aria-label="Primary">
             <ul class="nav-links">
-                <li><a href="{{ url('/services/ai') }}">AI</a></li>
-                <li><a href="{{ url('/services/web-design') }}">Design</a></li>
-                <li><a href="{{ url('/services/web-application-development') }}">Engineering</a></li>
+                <li><a href="{{ url('/services/ai-visibility') }}">AI visibility</a></li>
+                <li><a href="{{ url('/services/web-design') }}">Websites</a></li>
+                <li><a href="{{ url('/services/custom-software-development') }}">Custom software</a></li>
                 <li><a href="{{ url('/work') }}">Work</a></li>
                 <li><a href="{{ url('/blog') }}">Blog</a></li>
                 <li><a href="{{ url('/agency') }}">About</a></li>
@@ -23,9 +23,9 @@
     </div>
 
     <div class="mobile-panel" id="mobilePanel">
-        <a href="{{ url('/services/ai') }}">AI</a>
-        <a href="{{ url('/services/web-design') }}">Design</a>
-        <a href="{{ url('/services/web-application-development') }}">Engineering</a>
+        <a href="{{ url('/services/ai-visibility') }}">AI visibility</a>
+        <a href="{{ url('/services/web-design') }}">Websites</a>
+        <a href="{{ url('/services/custom-software-development') }}">Custom software</a>
         <a href="{{ url('/work') }}">Work</a>
         <a href="{{ url('/blog') }}">Blog</a>
         <a href="{{ url('/agency') }}">About</a>

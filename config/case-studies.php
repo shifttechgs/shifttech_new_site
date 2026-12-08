@@ -476,4 +476,168 @@ return [
         ],
     ],
 
+    // --- December 2026: the latest work. Facts come from each client's own site; no invented
+    // numbers. `technologies` is left empty where the stack is not on record yet (the page
+    // hides "Built with" until it is filled in). ---
+
+    'nexa-mining' => [
+        'title'            => 'Nexa',
+        'client_name'      => 'Nexa Mining and Engineering Services',
+        'service_type'     => 'website',
+        'service_label'    => 'Website',
+        'industry'         => 'Mining Supply',
+        'meta_description' => 'A website that puts a mining supplier in front of buyers in four countries, on Google and in AI answers, and turns every page into a quote request.',
+        'summary'          => 'Mines in the DRC, Zambia, Zimbabwe and South Africa looking for explosives, chemicals, equipment, fuel or training had no easy way to find Nexa online. We built a site with a page for every service, product and region, each ending in a quote request.',
+        'challenge'        => 'Mine buyers in four countries searching for a supplier could not find Nexa online, so the work went to whoever they found first.',
+        'approach'         => 'A page for every service, product and region, each one ending in a quote request or a WhatsApp chat.',
+        'results'          => [],
+        'testimonial'      => null,
+        'featured_image'   => 'nexa-site.webp',
+        'technologies'     => [],
+
+        'client_descriptor' => 'Nexa supplies explosives, chemicals, equipment, fuel and training to mines in the DRC, Zambia, Zimbabwe and South Africa, as part of the Nexa Holding Group.',
+
+        'challenge_title' => 'A supplier buyers could not find',
+        'challenge_body'  => [
+            'A procurement manager at a mine starts the same way anyone does: a search, or now a question to an AI assistant. For Nexa’s services, in Nexa’s regions, those searches led somewhere else.',
+            'Being hard to find has a direct cost in this market. A mine that needs supplies before the next shift asks whoever it finds first for a price, and the order is decided before the better supplier is ever considered.',
+        ],
+
+        'solution_title'  => 'Found by region, quoted on the spot',
+        'solution_points' => [
+            ['title' => 'A page per service and product', 'body' => 'Explosives, chemicals, equipment, fuel and training each have a page of their own, written around what a buyer actually searches for.'],
+            ['title' => 'A page per region', 'body' => 'The DRC, Zambia, Zimbabwe and South Africa each get their own page, so a search for a supplier in a country lands on the right one.'],
+            ['title' => 'Structured for AI answers', 'body' => 'Clear, well-structured pages that AI assistants can read and cite, so Nexa is named when a buyer asks one for a mining supplier.'],
+            ['title' => 'A quote from every page', 'body' => 'Every page ends in a quote request or a WhatsApp chat, so the buyer can act at the moment they decide.'],
+        ],
+
+        'value_title' => 'From unfindable to first in line',
+        'value_intro' => 'The site now does the first part of the sale: being found, and making it easy to ask.',
+        'value_points' => [
+            ['title' => 'Found where buyers look', 'body' => 'On Google and in AI answers, by service and by country.'],
+            ['title' => 'Enquiries arrive ready to price', 'body' => 'A quote request carries what is needed and where, instead of starting as a phone call to chase.'],
+            ['title' => 'Room to grow', 'body' => 'A new product, service or region is a new page, not a new website.'],
+        ],
+    ],
+
+    'arlink28' => [
+        'title'            => 'ARLink28',
+        'client_name'      => 'ARLink28',
+        'service_type'     => 'website',
+        'service_label'    => 'Website',
+        'industry'         => 'Travel',
+        'meta_description' => 'A travel website where flights, hotels, visas and holidays are found in search and quoted in one form, without a phone call.',
+        'summary'          => 'Travellers booked with whoever they found first, and getting a quote from ARLink28 meant a call or a message thread. We built a site where flights, hotels, visas and holidays each have their own page, and one form quotes all four.',
+        'challenge'        => 'Travellers booked with whoever they found first, and a quote meant a call or a long message thread.',
+        'approach'         => 'A page for each of flights, hotels, visas and holidays, and one quote form that captures route, dates and travellers in one go.',
+        'results'          => [],
+        'testimonial'      => null,
+        'featured_image'   => 'arlink28-site.webp',
+        'technologies'     => [],
+
+        'client_descriptor' => 'ARLink28 arranges flights, hotels, visas and holidays across Africa and beyond, run by people who know the routes, with a 4.8 rating from 200 Google reviews.',
+
+        'challenge_title' => 'Good service, found too late',
+        'challenge_body'  => [
+            'ARLink28’s customers rate it highly, but a traveller who has never heard of it starts with a search, and the search led to the big booking sites.',
+            'Those who did find it had to call or message to get a price, and a quote that takes a conversation to start loses to one that takes a minute.',
+        ],
+
+        'solution_title'  => 'Every trip, findable and quotable',
+        'solution_points' => [
+            ['title' => 'A page per service', 'body' => 'Flights, hotels, visas and holidays each have their own page, so each shows up for the searches that matter to it.'],
+            ['title' => 'Reviews up front', 'body' => 'The 4.8 Google rating sits in the hero, where a first-time visitor decides whether to trust the site.'],
+            ['title' => 'One form, four services', 'body' => 'Flight, hotel, visa or holiday: the same form captures route, dates and travellers in one go.'],
+            ['title' => 'Built for the phone', 'body' => 'The form works properly on the device most travel searches start on.'],
+        ],
+
+        'value_title' => 'A quote without the back-and-forth',
+        'value_intro' => 'Every request now arrives with the basics already captured.',
+        'value_points' => [
+            ['title' => 'Found when travellers search', 'body' => 'Each service ranks on its own, and AI assistants have clear pages to point to.'],
+            ['title' => 'Requests arrive complete', 'body' => 'Route, dates and travellers come in together, so the team can price straight away.'],
+            ['title' => 'Trust before contact', 'body' => 'Reviews and services are clear before a traveller ever gets in touch.'],
+        ],
+    ],
+
+    'baardy-micro-capital' => [
+        'title'            => 'Baardy Micro Capital',
+        'client_name'      => 'Baardy Micro Capital',
+        'service_type'     => 'web_app',
+        'service_label'    => 'Website & CRM',
+        'industry'         => 'Microfinance',
+        'meta_description' => 'A microfinance website that explains each loan clearly, and a CRM that follows every enquiry through to an approved loan.',
+        'summary'          => 'Loan enquiries went cold between branches, and people could not tell which loan they qualified for. We built a site with a clear page for each loan, and a CRM that tracks every enquiry from first contact to approval.',
+        'challenge'        => 'Loan enquiries went cold between branches, and people could not tell which loan they qualified for.',
+        'approach'         => 'A clear page for each loan, and a CRM that tracks every enquiry from first contact to an approved loan.',
+        'results'          => [],
+        'testimonial'      => null,
+        'featured_image'   => 'baardy-site.webp',
+        'technologies'     => [],
+
+        'client_descriptor' => 'Baardy Micro Capital is a licensed microfinance lender, established in 2015, offering salary-based loans, SME bridging finance and agricultural loans, where every loan is reviewed by a person.',
+
+        'challenge_title' => 'Enquiries that went cold',
+        'challenge_body'  => [
+            'People looking for a loan want to know two things quickly: which loan fits them, and what it will cost. Without clear answers online they asked around, or went elsewhere.',
+            'The enquiries that did come in arrived through different branches and channels, with nothing to show who had been called back and who had not. Some simply went cold.',
+        ],
+
+        'solution_title'  => 'Clear loans, and a CRM behind them',
+        'solution_points' => [
+            ['title' => 'A page for each loan', 'body' => 'Salary-based loans, SME bridging finance and agricultural loans each explained on their own page, in plain language.'],
+            ['title' => 'Costs in writing', 'body' => 'The site leads with Baardy’s promise that every cost is in writing, so trust is built before the first call.'],
+            ['title' => 'Every enquiry in one CRM', 'body' => 'Enquiries from every page and branch land in one place, and are tracked through to an approved loan.'],
+            ['title' => 'Follow-up you can see', 'body' => 'Time to first call, branches and sources sit on one dashboard, so nothing waits unnoticed.'],
+        ],
+
+        'value_title' => 'Every enquiry followed through',
+        'value_intro' => 'The site brings the right people in; the CRM makes sure each one is answered.',
+        'value_points' => [
+            ['title' => 'Found by what people need', 'body' => 'Each loan has its own page for search and AI answers to point to.'],
+            ['title' => 'No enquiry left waiting', 'body' => 'Every lead is visible until it is called back and decided.'],
+            ['title' => 'Branches on one picture', 'body' => 'Management sees where enquiries come from and how quickly they are handled.'],
+        ],
+    ],
+
+    'kadoki-slime' => [
+        'title'            => 'Kadoki Slime',
+        'client_name'      => 'Kadoki Slime',
+        'service_type'     => 'web_app',
+        'service_label'    => 'Online shop & admin',
+        'industry'         => 'Retail',
+        'meta_description' => 'An online shop for a South African hobby brand, with an admin that runs orders, stock, promotions and party kits in one place.',
+        'summary'          => 'A handmade hobby brand needed to sell online across South Africa and keep up with orders. We built the shop and the admin behind it: orders, customers, stock, promotions and party kits in one place.',
+        'challenge'        => 'A growing hobby brand needed to sell online across South Africa without orders and stock getting away from it.',
+        'approach'         => 'An online shop with an admin behind it that runs orders, customers, stock, promotions and party kits in one place.',
+        'results'          => [],
+        'testimonial'      => null,
+        'featured_image'   => 'kadoki-site.webp',
+        'technologies'     => [],
+
+        'client_descriptor' => 'Kadoki Slime makes handmade, hands-on hobbies, slime, bedazzling, painting and party boxes, for grown-ups and kids alike, proudly South African, with new drops every Friday.',
+
+        'challenge_title' => 'Selling more without losing track',
+        'challenge_body'  => [
+            'Kadoki sells products people discover and buy on impulse, with new drops every week. That only works if the shop is easy to browse, and checkout is quick on a phone.',
+            'Behind the shop, every order has to be paid, packed and shipped, and stock has to match what is listed. Done by hand, that falls behind exactly when sales go well.',
+        ],
+
+        'solution_title'  => 'A shop out front, an admin behind it',
+        'solution_points' => [
+            ['title' => 'A shop built to browse', 'body' => 'Slime, bedazzling, party kits and painting, each a clear category, with drops and delivery offers on the first screen.'],
+            ['title' => 'Orders by stage', 'body' => 'Every order moves from awaiting payment to paid, packed and shipped, so nothing is forgotten between steps.'],
+            ['title' => 'Stock that keeps up', 'body' => 'Inventory and low-stock alerts sit in the admin, so a sold-out product is noticed before a customer finds out.'],
+            ['title' => 'Promotions and party kits', 'body' => 'Offers and party kits are managed in the same place as everything else.'],
+        ],
+
+        'value_title' => 'More sales, less admin',
+        'value_intro' => 'The shop sells; the admin keeps up with it.',
+        'value_points' => [
+            ['title' => 'Orders that move', 'body' => 'Each order’s stage is visible, with the next step one click away.'],
+            ['title' => 'Revenue at a glance', 'body' => 'Net revenue, orders and average order value on one overview.'],
+            ['title' => 'Ready for busy weeks', 'body' => 'New drops and promotions do not mean more manual work.'],
+        ],
+    ],
+
 ];

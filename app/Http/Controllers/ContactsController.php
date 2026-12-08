@@ -15,16 +15,21 @@ class ContactsController extends Controller
 {
     public function index()
     {
-        // Active governs the CRM's dropdowns; show_on_contact_form governs what
-        // a first-time prospect is offered here. Hosting, renewals and
-        // maintenance stay quotable internally without cluttering the enquiry.
-        $services = BusinessService::where('is_active', true)
-            ->where('show_on_contact_form', true)
-            ->orderBy('category')
-            ->orderBy('name')
-            ->get(['service_id', 'name', 'category']);
+        // The enquiry form asks "What is it about?" with a short, fixed list of topics (as
+        // eezyinn.de/en/contact does), not the CRM's full services list: business_services stays
+        // for quoting inside the CRM. The chosen topic is saved on the lead as services_interested.
+        $services = self::formServices();
 
-        return view('contact', compact('services'));
+        return view('redesign.contact', compact('services'));
+    }
+
+    /**
+     * The topics the enquiry forms offer (the contact page's pills and the home page's dropdown);
+     * both forms add "Not sure yet" after them.
+     */
+    public static function formServices(): array
+    {
+        return ['Visibility', 'Website', 'Online shop', 'Conversion', 'Strategy', 'Custom software'];
     }
 
     public function submitForm(ContactFormRequest $request): JsonResponse

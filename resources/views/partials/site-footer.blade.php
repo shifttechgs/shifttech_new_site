@@ -21,9 +21,9 @@
             <div>
                 <h4>Services</h4>
                 <ul>
-                    <li><a href="{{ url('/services/ai') }}">AI</a></li>
-                    <li><a href="{{ url('/services/web-design') }}">Design</a></li>
-                    <li><a href="{{ url('/services/web-application-development') }}">Engineering</a></li>
+                    <li><a href="{{ url('/services/ai-visibility') }}">AI visibility</a></li>
+                    <li><a href="{{ url('/services/web-design') }}">Websites</a></li>
+                    <li><a href="{{ url('/services/custom-software-development') }}">Custom software</a></li>
                 </ul>
             </div>
 

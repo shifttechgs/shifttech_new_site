@@ -1,6 +1,6 @@
 # Redesign v2: Motion System
 
-Everything runs in vanilla JS (`public/redesign/v2/redesign.js`) with CSS transitions. There is no GSAP or Lenis. Every motion below fits in CSS transitions plus a single rAF loop, so a library would add weight without adding capability. There is one passive scroll listener, throttled with rAF. The hero loop pauses when the hero leaves the viewport.
+Everything runs in vanilla JS (`public/redesign/v2/redesign.js`) with CSS transitions. There is no GSAP. Lenis smooths page scrolling (wheel only; touch stays native; off for reduced motion), set up in `resources/js/redesign/world.js` with `lerp: 0.1` (the Lenis default, as on lpas.com; lower felt sluggish), and driven by the 3D frame loop (`npm run build:3d`). Every motion below fits in CSS transitions plus a single rAF loop, so a library would add weight without adding capability. There is one passive scroll listener, throttled with rAF. The hero loop pauses when the hero leaves the viewport.
 
 ## Easing and duration tokens (from Übernatural's `:root`)
 | Token | Value | Used for |
@@ -61,3 +61,15 @@ Measured on madsmatters.com and matched by sampling both sites:
 - Each quote carries a hidden **client logo badge**: white, 127×72, radius 12, centred ~64% across and ~49% down the quote. The logos are real ones from `public/assets/images/logo/clients/`, resized to 240px WebP in `public/redesign/v2/img/logos/` (31 KB for all six).
 - Hover: the badge rises 40px and swings **-12° → +12°** while fading in, on the `--spring` curve (~0.9s; ours overshoots to 12.4°, Mads to ~13°). Leave: the same path back with ease-out (~0.45s).
 - The marquee **keeps moving under the pointer**, as on Mads, at ~20px/s (129s per loop of 6 quotes). Keyboard focus still pauses it (WCAG 2.2.2). Reduced motion turns it into a static scroll-snap row.
+
+## Card motion (added 2026-12-07, after lpas.com's homeHero cards)
+Applies to `.sel__item`, `.ins__lead`, `.ins__card`. Code: `journey.js` ("cards"), CSS block "CARD MOTION" at the end of `redesign.css`.
+- **Triggered, as lpas does on phones** (play on arrival, `timeScale(2).reverse()` on leaving): an IntersectionObserver adds `.is-in` once a card is 20% up the screen and removes it only when the card is wholly below the fold again. JS does nothing per frame.
+- On `.is-in`: the card lifts 90px → 0 and fades in (1.3s ease-expo); a paper-coloured cover (`::after`, `scaleY(1 → 0)`, origin top) slides up off the picture or word panel, so it is unmasked from the bottom edge up, inside the static cut-corner `clip-path`; on the big project shot a dark shade (`::before`, .5 → 0) lifts and the photo settles from `scale(1.15)`; then the main words (name, sub line, quote, headline, excerpt) rise 14px, 90ms apart. Cards side by side start 120ms apart, left to right (`--lag`). Leaving: all of it reverses in ~.3–.5s.
+- Everything animated is `transform` or `opacity` (compositor-run). **Measured, don't add back**: a scroll-scrubbed version (per-frame `clip-path`, `filter: brightness`, inline styles), a zoom on every small picture, a stagger on every line of text and `blur()` on text each cost visible dropped frames at 4× CPU throttle. At normal speed the current version drops no more frames than the page with no card motion.
+- Low-end devices (`hardwareConcurrency` ≤ 4 or `deviceMemory` ≤ 4) get `html.no-card-motion`: cards shown, no entrance.
+- Hover zooms stay on the `scale` property; the entrance uses `transform`, so the two compose.
+- Reduced motion: `.is-in` set, no transitions.
+
+## How we work (revised 2026-12-07)
+Before: the four steps faded up 28px together, once, at 20% visibility; nothing else moved (the earlier pinned "light up as you scroll" version was gone, and its `is-lit`/`is-cur` CSS is left inert). Now (`journey.js` "how we work", CSS block "HOW WE WORK MOTION"): `.ap__steps.is-in` is added when the list is 20% up the screen and removed once it is wholly below the fold, so it replays and reverses (quicker) like the cards. In order: top and bottom hairlines draw across (`scaleX`, 1.4s), column dividers draw down (`scaleY`, from .3s), then per column, 120ms apart left to right (`--d`): number and label rise, the line drawing sketches itself (`stroke-dashoffset` from a per-stroke `--len` that `journey.js` sets with `getTotalLength()`, 1.6s), the accent shapes pop in (overshoot), and heading and text rise. Transform and opacity only, apart from the four small drawings' strokes. Reduced motion: shown complete, no transitions.
