@@ -187,7 +187,7 @@
             </p>
         </div>
 
-        <p class="dr__tip" aria-hidden="true"><span class="dr__tip-name"></span><svg viewBox="0 0 16 16"><path d="M4 12 12 4M5.5 4H12v6.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></p>
+        <p class="dr__tip" aria-hidden="true"><span class="dr__tip-name"></span><span class="dr__tip-go">View case study</span><svg viewBox="0 0 16 16"><path d="M4 12 12 4M5.5 4H12v6.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></p>
 
         {{-- without the drum: the case studies as plain links --}}
         <ul class="dr__fallback" aria-hidden="true">
