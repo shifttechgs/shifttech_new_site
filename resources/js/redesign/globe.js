@@ -151,7 +151,7 @@ export function createGlobe(root, { renderer, handoff }) {
     blank.needsUpdate = true;
     const earthMat = new ShaderMaterial({
         uniforms: {
-            uDay: { value: tex(base + '/earth_day_4096.jpg') }, uNight: { value: tex(base + '/earth_night_4096.jpg') },
+            uDay: { value: blank }, uNight: { value: blank },   // filled in by wake() below, when the section is near
             uClouds: { value: blank }, uCloudOn: { value: 0 }, uCloudShift: { value: 0 }, uSun: { value: sun },
         },
         vertexShader: earthVert, fragmentShader: earthFrag,
@@ -166,7 +166,19 @@ export function createGlobe(root, { renderer, handoff }) {
     spin.add(clouds);
     // sharper maps and the cloud layer, once the page has settled (not on small or data-saving screens)
     const big = innerWidth > 900 && !(navigator.connection && navigator.connection.saveData);
-    if (big) {
+    // Nothing of the Earth is fetched with the page (it was 720 KB, plus 3.9 MB of sharper maps on
+    // desktop, competing with the hero): the maps load once the section is within a screen of view.
+    const wake = () => {
+        earthMat.uniforms.uDay.value = tex(base + '/earth_day_4096.jpg');
+        earthMat.uniforms.uNight.value = tex(base + '/earth_night_4096.jpg');
+        if (big) sharpen();
+    };
+    const near = new IntersectionObserver((es) => {
+        if (!es.some((e) => e.isIntersecting)) return;
+        near.disconnect(); wake();
+    }, { rootMargin: '100% 0px' });
+    near.observe(root);
+    function sharpen() {
         const later = window.requestIdleCallback || ((fn) => setTimeout(fn, 1200));
         later(() => {
             const up = (url, fn) => loader.load(url, (t) => { t.colorSpace = SRGBColorSpace; t.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy()); fn(t); });

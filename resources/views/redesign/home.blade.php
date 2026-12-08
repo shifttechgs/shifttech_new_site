@@ -67,20 +67,35 @@
     <meta name="twitter:title" content="Websites, custom software &amp; AI visibility, Cape Town | ShiftTech">
     <meta name="twitter:description" content="Founder-led Cape Town studio: get found on Google and in AI answers, websites that turn visits into enquiries, and custom software that runs the work.">
     <meta name="twitter:image" content="{{ asset('assets/images/og/shifttech-og.png') }}">
-    <link rel="icon" type="image/png" href="{{ asset('assets/favicon.ico') }}">
+    {{-- the ShiftTech ring on a rounded tile: vector for modern browsers, .ico for the rest, a full square for Apple (it rounds its own) --}}
+    <link rel="icon" href="{{ asset('assets/favicon.svg') }}" type="image/svg+xml">
+    <link rel="icon" href="{{ asset('assets/favicon.ico') }}" sizes="48x48">
+    <link rel="apple-touch-icon" href="{{ asset('assets/apple-touch-icon.png') }}">
+    <link rel="manifest" href="{{ asset('site.webmanifest') }}">
     {{-- Google Analytics 4, production only (as in layouts.site) --}}
-    @production
-        <script async src="https://www.googletagmanager.com/gtag/js?id={{ config('services.google_analytics.id') }}"></script>
-        <script>
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', '{{ config('services.google_analytics.id') }}');
-        </script>
-    @endproduction
+    @include('redesign.partials.analytics')
     <link rel="preload" href="{{ $v }}/fonts/inter-tight-var.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ $v }}/redesign.css?v={{ substr(md5_file(public_path('redesign/v2/redesign.css')), 0, 10) }}">
     <script>document.documentElement.classList.add('js');</script>
+    {{-- Can this device draw the 3D? Where WebGL would only run in software (no graphics card) or
+         data saving is on, .no-gl gives a still of the drum instead, and the 3D bundle is skipped
+         (redesign.css: STILL DRUM; the loader at the foot of this page). --}}
+    <script>
+        (function () {
+            var still = !!(navigator.connection && navigator.connection.saveData);
+            try {
+                var c = document.createElement('canvas'), g = c.getContext('webgl2') || c.getContext('webgl');
+                if (!g) still = true;
+                else {
+                    var i = g.getExtension('WEBGL_debug_renderer_info');
+                    var r = i ? String(g.getParameter(i.UNMASKED_RENDERER_WEBGL)) : '';
+                    if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(r)) still = true;
+                    var l = g.getExtension('WEBGL_lose_context'); l && l.loseContext();
+                }
+            } catch (e) { still = true; }
+            if (still) document.documentElement.classList.add('no-gl');
+        })();
+    </script>
     @include('redesign.partials.org-schema')
 </head>
 <body>
@@ -128,6 +143,11 @@
 <section class="dr" id="top" aria-labelledby="dr-title">
     <div class="dr__stage">
         <canvas class="dr__canvas" aria-hidden="true"></canvas>
+        {{-- the still drum, shown only with .no-gl (lazy, so it is never fetched where the 3D runs) --}}
+        <picture class="dr__poster" aria-hidden="true">
+            <source media="(max-width: 900px)" srcset="{{ $v }}/img/drum-poster-m.webp" width="824" height="1646">
+            <img src="{{ $v }}/img/drum-poster.webp" alt="" width="1440" height="900" loading="lazy" decoding="async">
+        </picture>
 
         {{-- what the drum is made of: read by drum.js, and the links for keyboards and screen readers --}}
         <ul class="dr__shots sr-only" aria-label="Case studies">
@@ -140,7 +160,7 @@
         {{-- right-hand column, as on Übernatural: caption, wordmark, call to action --}}
         <div class="dr__hero">
             <h1 class="dr__cap" id="dr-title">More customers.<br>Less admin.</h1>
-            <p class="dr__logo"><img src="{{ asset('assets/images/logo/shifttech-white.png') }}" alt="ShiftTech" width="780" height="186"></p>
+            <p class="dr__logo"><img src="{{ $v }}/img/shifttech-white.webp" alt="ShiftTech" width="460" height="110" fetchpriority="high"></p>
             <p class="dr__cta">
                 <a class="dr__pill" href="{{ url('/contact') }}" data-track="cta_hero">start a project</a>
                 <span class="dr__dot" aria-hidden="true"></span>
@@ -649,7 +669,17 @@
 
 <script src="{{ $v }}/redesign.js?v={{ substr(md5_file(public_path('redesign/v2/redesign.js')), 0, 10) }}" defer></script>
 <script src="{{ $v }}/journey.js?v={{ substr(md5_file(public_path('redesign/v2/journey.js')), 0, 10) }}" defer></script>
-{{-- one module for the 3D sections and smooth scrolling: resources/js/redesign/world.js (npm run build:3d) --}}
-<script type="module" src="{{ $v }}/world.js?v={{ substr(md5_file(public_path('redesign/v2/world.js')), 0, 10) }}"></script>
+{{-- the 3D sections and smooth scrolling: resources/js/redesign/world.js (npm run build:3d). Where the
+     head check found no graphics card (.no-gl), only the smooth scrolling (smooth.js, 23 KB) loads
+     and the loader is told the hero is ready. --}}
+<script type="module">
+    if (document.documentElement.classList.contains('no-gl')) {
+        import('{{ $v }}/smooth.js?v={{ substr(md5_file(public_path('redesign/v2/smooth.js')), 0, 10) }}');
+        window.__drumProgress = 1;
+        dispatchEvent(new CustomEvent('drum:progress', { detail: 1 }));
+    } else {
+        import('{{ $v }}/world.js?v={{ substr(md5_file(public_path('redesign/v2/world.js')), 0, 10) }}');
+    }
+</script>
 </body>
 </html>

@@ -40,16 +40,12 @@
     <meta name="twitter:title" content="{{ $title }}">
     <meta name="twitter:description" content="{{ $desc }}">
     <meta name="twitter:image" content="{{ $image }}">
-    <link rel="icon" type="image/png" href="{{ asset('assets/favicon.ico') }}">
-    @production
-        <script async src="https://www.googletagmanager.com/gtag/js?id={{ config('services.google_analytics.id') }}"></script>
-        <script>
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', '{{ config('services.google_analytics.id') }}');
-        </script>
-    @endproduction
+    {{-- the ShiftTech ring on a rounded tile: vector for modern browsers, .ico for the rest, a full square for Apple (it rounds its own) --}}
+    <link rel="icon" href="{{ asset('assets/favicon.svg') }}" type="image/svg+xml">
+    <link rel="icon" href="{{ asset('assets/favicon.ico') }}" sizes="48x48">
+    <link rel="apple-touch-icon" href="{{ asset('assets/apple-touch-icon.png') }}">
+    <link rel="manifest" href="{{ asset('site.webmanifest') }}">
+    @include('redesign.partials.analytics')
     <link rel="preload" href="{{ $v }}/fonts/inter-tight-var.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ $v }}/redesign.css?v={{ $ver('redesign.css') }}">
     <link rel="stylesheet" href="{{ $v }}/work.css?v={{ $ver('work.css') }}">

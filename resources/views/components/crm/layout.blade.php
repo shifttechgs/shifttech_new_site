@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700&display=swap" rel="stylesheet">
     @vite(['resources/css/crm.css', 'resources/js/crm.js'])
-    <link rel="stylesheet" href="{{ asset('css/crm-design-system.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/crm-design-system.css') }}?v={{ filemtime(public_path('css/crm-design-system.css')) }}">
     <!-- Alpine.js -->
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
     {{ $head ?? '' }}

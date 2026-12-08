@@ -27,7 +27,7 @@
         const count = $('.ld__count', loader);
         requestAnimationFrame(() => loader.classList.add('is-counting'));
         const t0 = performance.now();
-        const MIN = 600, MAX = 7000;    // never quicker than 0.6 s, never stuck past 7 s
+        const MIN = 600, MAX = 2500;    // never quicker than 0.6 s, never held past 2.5 s: the drum fades its screens in as they arrive
         let shown = 0, stage = 0;
         const tick = (now) => {
             const el = now - t0;
