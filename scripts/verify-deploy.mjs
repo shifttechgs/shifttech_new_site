@@ -13,15 +13,18 @@ import { chromium } from 'playwright';
 
 const BASE = (process.argv[2] || 'https://shifttechgs.com').replace(/\/$/, '');
 
-// Markers that only exist in the design-system build.
+// Markers that only exist in the redesign (December 2026). The old design's
+// pages (old home, payhouse case study, retired service pages) must not come back.
 const PAGES = [
-    { path: '/',        expect: ['.say-hello__cta', '.cta-reassure'] },
-    { path: '/work',    expect: ['.is-work .hero-head', '.work-hero-stats'] },
-    { path: '/contact', expect: ['.is-contact', '.cta-reassure--hero'] },
-    { path: '/agency',  expect: ['.is-agency .hero-head'] },
-    { path: '/blog',    expect: ['.is-blog'] },
-    { path: '/services/custom-software-development', expect: ['.is-service .hero-head'] },
-    { path: '/work/payhouse-finance-platform',       expect: ['.cs-hero', '.cs-facts'] },
+    { path: '/',        expect: ['.sel__item', '.sv__row', '.fx__flag'] },
+    { path: '/work',    expect: ['.wg__item'] },
+    { path: '/work/nexa-mining', expect: ['.cs__cover'] },
+    { path: '/services', expect: ['.sp-ix__jump'] },
+    { path: '/services/strategy-workshops', expect: ['.sp-ck__grid'] },
+    { path: '/services/custom-software-development', expect: ['.sp-hero'] },
+    { path: '/blog',    expect: ['.bl-card'] },
+    { path: '/agency',  expect: ['.ab-cl__grid'] },
+    { path: '/contact', expect: ['.choice'] },
 ];
 
 const browser = await chromium.launch();
@@ -51,8 +54,8 @@ for (const { path, expect } of PAGES) {
 // The stylesheet is served straight from disk, so a stale one here means the
 // files never landed — which is a different failure from a missed opcache
 // reload, where the CSS would be current but the PHP output stale.
-const css = await (await fetch(`${BASE}/assets/css/shifttech.min.css`)).text();
-const cssCurrent = css.includes('.is-service') && css.includes('.cs-hero');
+const css = await (await fetch(`${BASE}/redesign/v2/work.css`)).text();
+const cssCurrent = css.includes('.sp-ck__grid') && css.includes('.choice');
 console.log(`\n${cssCurrent ? 'PASS' : 'FAIL'}  stylesheet on disk is ${cssCurrent ? 'current' : 'STALE'}`);
 
 console.log('='.repeat(60));
