@@ -66,16 +66,23 @@ function screenGeometry(a0) {
 // the inside of the ribbon (the back faces) much darker
 function screenMaterial(map) {
     const m = new MeshBasicMaterial({ map, side: DoubleSide });
+    // focus: uFocus lights this screen (0 → 1, eased by the drum) as it rises toward the viewer;
+    // uDim darkens it while another screen is in focus
+    m.userData.focus = { value: 0 };
+    m.userData.dim = { value: 0 };
     m.onBeforeCompile = (sh) => {
+        sh.uniforms.uFocus = m.userData.focus;
+        sh.uniforms.uDim = m.userData.dim;
         sh.vertexShader = sh.vertexShader
             .replace('#include <common>', '#include <common>\nvarying vec3 vWN;\nvarying vec3 vWP;')
             .replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvWN = normalize(mat3(modelMatrix) * normal);');
         sh.fragmentShader = sh.fragmentShader
-            .replace('#include <common>', '#include <common>\nvarying vec3 vWN;\nvarying vec3 vWP;')
+            .replace('#include <common>', '#include <common>\nvarying vec3 vWN;\nvarying vec3 vWP;\nuniform float uFocus;\nuniform float uDim;')
             .replace('#include <map_fragment>', `#include <map_fragment>
                 float f = dot(normalize(vWN), normalize(cameraPosition - vWP));
                 float lit = gl_FrontFacing ? (0.22 + 0.78 * pow(max(f, 0.0), 0.75)) : (0.13 + 0.12 * max(-f, 0.0));
-                diffuseColor.rgb *= lit;`);
+                lit = mix(lit, max(lit, 0.97), uFocus);
+                diffuseColor.rgb *= lit * (1.0 - 0.55 * uDim);`);
     };
     return m;
 }
@@ -137,7 +144,8 @@ export function createDrum(root, { renderer, reduced }) {
     for (let j = 0; j < count; j++) {
         const s = shots[(j * 5) % shots.length];   // stride 5, so neighbours on the ribbon differ
         const mesh = new Mesh(screenGeometry(j * STEP), screenMaterial(tex(s.img)));
-        mesh.userData = s;
+        const a = j * STEP + SPAN / 2;
+        mesh.userData = { ...s, dir: new Vector3(Math.sin(a), 0, Math.cos(a)), f: 0 };
         spin.add(mesh);
         meshes.push(mesh);
     }
@@ -153,11 +161,22 @@ export function createDrum(root, { renderer, reduced }) {
 
     let mx = 0, my = 0, mxs = 0, mys = 0, dragging = false, lastX = 0, moved = 0, dragSpin = 0, dragVel = 0;
     const ndc = new Vector2(), ray = new Raycaster();
-    let hover = null, pointerIn = false;
+    let hover = null, pointerIn = false, tapped = null, lastPX = 0, lastPY = 0;
+    // the screen at a point on the page, counting only the near (outside) face of the ribbon
+    const pick = (x, y) => {
+        const r = canvas.getBoundingClientRect();
+        ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+        ray.setFromCamera(ndc, camera);
+        const hit = ray.intersectObjects(meshes, false)[0];
+        if (!hit) return null;
+        const l = spin.worldToLocal(hit.point.clone());
+        const n = new Vector3(l.x, 0, l.z).transformDirection(spin.matrixWorld);
+        return n.dot(camera.position.clone().sub(hit.point)) > 0 ? hit.object : null;
+    };
     canvas.addEventListener('pointermove', (e) => {
         const r = canvas.getBoundingClientRect();
         ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-        mx = ndc.x; my = ndc.y; pointerIn = true;
+        mx = ndc.x; my = ndc.y; pointerIn = true; lastPX = e.clientX; lastPY = e.clientY;
         if (tip) tip.style.translate = `${e.clientX}px ${e.clientY}px`;
         if (dragging) {
             const dx = e.clientX - lastX;
@@ -175,10 +194,18 @@ export function createDrum(root, { renderer, reduced }) {
     canvas.addEventListener('pointerup', (e) => {
         const wasDrag = moved > 6;
         release();
-        if (!wasDrag && hover && e.button === 0) location.href = hover.userData.href;
+        if (wasDrag || e.button !== 0) return;
+        if (e.pointerType === 'mouse') { if (hover) location.href = hover.userData.href; return; }
+        // touch and pen: a tap lights the screen and shows its name, then opens its case study
+        const hit = pick(e.clientX, e.clientY);
+        if (!hit || tapped) return;
+        tapped = hit;
+        if (tip) tip.style.translate = `${e.clientX}px ${e.clientY}px`;
+        setTimeout(() => { location.href = hit.userData.href; }, reduced ? 0 : 420);
     });
     canvas.addEventListener('pointercancel', release);
 
+    addEventListener('pageshow', () => { tapped = null; });   // back from the case study: nothing held
     let turn = 0, fadeIn = 0, introStart = 0;
     const html = document.documentElement;
     const centre = new Vector3();
@@ -238,17 +265,21 @@ export function createDrum(root, { renderer, reduced }) {
         if (!fadeIn && loaded >= textures.size) { fadeIn = 1; root.classList.add('is-loaded'); }
 
         // the screen under the pointer
-        if (finePointer && pointerIn && !dragging) {
-            ray.setFromCamera(ndc, camera);
-            const hit = ray.intersectObjects(meshes, false)[0];
-            // only the outside of the ribbon counts: the near side of the drum
-            const near = hit && (() => {
-                const l = spin.worldToLocal(hit.point.clone());
-                const n = new Vector3(l.x, 0, l.z).transformDirection(spin.matrixWorld);
-                return n.dot(camera.position.clone().sub(hit.point)) > 0;
-            })();
-            hover = near ? hit.object : null;
-        } else if (!dragging) hover = null;
+        if (tapped) hover = tapped;
+        else if (finePointer && pointerIn && !dragging) hover = pick(lastPX, lastPY);
+        else if (!dragging) hover = null;
+        // the screen in focus rises toward you and lights up; the rest dim
+        const ease = reduced ? 1 : 1 - Math.pow(0.002, Math.min(dt, 64) / 1000);
+        for (const m of meshes) {
+            const d = m.userData, u = m.material.userData;
+            d.f += ((m === hover ? 1 : 0) - d.f) * ease;
+            u.focus.value = d.f;
+            u.dim.value += ((hover && m !== hover ? 1 : 0) - u.dim.value) * ease;
+            // rises out of the ribbon toward you, and a touch upward, like a card lifted off a stack
+            const lift = d.f * d.f * (3 - 2 * d.f);
+            m.position.copy(d.dir).multiplyScalar(lift * 0.85);
+            m.position.y = lift * 0.18;
+        }
         if (tip) {
             tip.classList.toggle('is-on', !!hover);
             if (hover) tipName.textContent = hover.userData.name;
