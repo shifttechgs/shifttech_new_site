@@ -44,7 +44,8 @@ class InvoiceMail extends Mailable
             // over raw SMTP and never files a copy into that mailbox's own
             // Sent folder the way a mail client would, so without this
             // there is no record in the account you can check anywhere.
-            bcc: [config('mail.from.address')],
+            // The addresses in mail.contact_cc get that copy too (bcc, so the client never sees them).
+            bcc: array_values(array_unique([config('mail.from.address'), ...(array) config('mail.contact_cc', [])])),
         );
     }
 

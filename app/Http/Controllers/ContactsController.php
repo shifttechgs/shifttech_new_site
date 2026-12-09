@@ -32,6 +32,20 @@ class ContactsController extends Controller
         return ['Visibility', 'Website', 'Online shop', 'Conversion', 'Strategy', 'Custom software'];
     }
 
+    /**
+     * A lead notification to the sales inbox, with the addresses in mail.contact_cc copied in
+     * (left out when one of them is the sales inbox itself, so it never gets the mail twice).
+     */
+    private static function toSales(string $salesEmail): \Illuminate\Mail\PendingMail
+    {
+        $cc = array_values(array_filter(
+            (array) config('mail.contact_cc', []),
+            fn ($a) => strcasecmp($a, $salesEmail) !== 0
+        ));
+
+        return $cc ? Mail::to($salesEmail)->cc($cc) : Mail::to($salesEmail);
+    }
+
     public function submitForm(ContactFormRequest $request): JsonResponse
     {
         $data      = $request->validated();
@@ -67,7 +81,7 @@ class ContactsController extends Controller
         // 2. Send admin email notification. Non-fatal: the lead is already in
         // the CRM, so a mail outage must not fail the visitor's submission.
         try {
-            Mail::to($adminEmail)->send(new ContactFormNotification($data, true));
+            self::toSales($adminEmail)->send(new ContactFormNotification($data, true));
         } catch (\Throwable $e) {
             Log::error('Contact form email failed', ['error' => $e->getMessage()]);
         }
@@ -117,7 +131,7 @@ class ContactsController extends Controller
         }
 
         try {
-            Mail::to($adminEmail)->send(new ContactFormNotification($formData, true));
+            self::toSales($adminEmail)->send(new ContactFormNotification($formData, true));
         } catch (\Throwable $e) {
             Log::error('Quick-audit email failed', ['error' => $e->getMessage()]);
         }
