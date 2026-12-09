@@ -223,7 +223,7 @@ class Quote extends Model
         NotificationService::success(
             "Job created — {$job->job_id}",
             "Quote {$this->quote_id} converted. Job is ready to be scheduled.",
-            '/useluminii/jobs/' . $job->job_id
+            '/luminii/projects/' . $job->job_id
         );
 
         return $job;

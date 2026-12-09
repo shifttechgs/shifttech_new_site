@@ -81,7 +81,7 @@
                                 {{ $j->job_status }}
                             </span>
                         </div>
-                        <a href="{{ route('crm.jobs.show', $j) }}"
+                        <a href="{{ route('crm.projects.show', $j) }}"
                            style="flex-shrink:0;color:var(--color-ink-3);transition:color 120ms ease;margin-top:2px;"
                            onmouseover="this.style.color='#0a1628'" onmouseout="this.style.color=''">
                             <svg style="width:15px;height:15px;" fill="none" viewBox="0 0 24 24" stroke="currentColor">

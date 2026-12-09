@@ -25,7 +25,6 @@
     $statusPill = fn ($s) => 'lx-pill lx-pill--' . \Illuminate\Support\Str::slug($s);
     $initials = fn ($name) => collect(preg_split('/\s+/', trim((string) $name)))->filter()->take(2)->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('');
     $money = fn ($v) => 'R ' . number_format((float) $v, 0, '.', ' ');
-    $feedTone = ['Lead' => ['#eaf2fb', '#2f6fb3'], 'Invoice' => ['#e8f5ec', '#2f8a4f'], 'Quote' => ['#eef6e2', '#5e8c00'], 'Job' => ['#e7f0ec', '#00302e'], 'RecurringInvoice' => ['#e8f5ec', '#2f8a4f']];
 @endphp
 
 {{-- ── Greeting ── --}}
@@ -137,7 +136,7 @@
             </div>
         </div>
         <div class="lxd-legend">
-            <div class="lxd-legend__row"><i class="lxd-dot--job"></i> Jobs <b x-text="count('job')"></b></div>
+            <div class="lxd-legend__row"><i class="lxd-dot--job"></i> Milestones and launches <b x-text="count('job')"></b></div>
             <div class="lxd-legend__row"><i class="lxd-dot--due"></i> Invoices due <b x-text="count('due')"></b></div>
             <div class="lxd-legend__row"><i class="lxd-dot--lead"></i> New leads <b x-text="count('lead')"></b></div>
             <div class="lxd-day-list" x-show="pick" x-cloak>
@@ -197,77 +196,6 @@
             <h2 class="lxd-next__t" id="nx-h">All caught up.</h2>
             <p class="lxd-next__p" style="margin-top:.75rem">No overdue invoices, open leads or upcoming jobs. A good moment to follow up an old client.</p>
             <div class="lxd-next__foot"><span></span><a href="{{ route('crm.clients.index') }}" class="lx-btn lx-btn--white lx-btn--sm">Clients →</a></div>
-        @endif
-    </section>
-
-    {{-- ── Activity ── --}}
-    <section class="lx-card lxd-span-4 lxd-rise" style="--i: 10" aria-labelledby="ac-h">
-        <div class="lx-card__head"><h2 class="lx-card__title" id="ac-h">Recent activity</h2></div>
-        @if ($activity->isEmpty())
-            <p class="lxd-empty">Nothing yet.</p>
-        @else
-            <ul class="lxd-feed">
-                @foreach ($activity as $a)
-                    @php [$bg, $fg] = $feedTone[$a->entity_type] ?? ['#f6f8f7', 'rgb(16 32 27 / .6)']; @endphp
-                    <li>
-                        <span class="lxd-feed__ico" style="background: {{ $bg }}; color: {{ $fg }}">
-                            @if ($a->user){{ $initials($a->user->name) }}@else<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>@endif
-                        </span>
-                        <p class="lxd-feed__txt">
-                            <b>{{ $a->user->name ?? 'Website' }}</b> {{ \Illuminate\Support\Str::limit(preg_replace('/\s*<[^>]+>/', '', $a->description), 90) }}
-                            <span class="lxd-feed__time">{{ $a->created_at->diffForHumans() }}</span>
-                        </p>
-                    </li>
-                @endforeach
-            </ul>
-        @endif
-    </section>
-
-    {{-- ── Open quotes ── --}}
-    <section class="lx-card lxd-span-4 lxd-rise" style="--i: 11; overflow: hidden" aria-labelledby="qt-h">
-        <div class="lx-card__head">
-            <h2 class="lx-card__title" id="qt-h">Open quotes</h2>
-            <a href="{{ route('crm.quotes.index') }}" class="lx-link">All quotes →</a>
-        </div>
-        @if ($quotes->isEmpty())
-            <p class="lxd-empty">No quotes waiting.</p>
-        @else
-            <table class="lxd-table" style="margin-top:.6rem">
-                <thead><tr><th>Client</th><th>Amount</th><th>Status</th></tr></thead>
-                <tbody>
-                @foreach ($quotes as $q)
-                    <tr onclick="location.href='{{ route('crm.quotes.show', $q) }}'">
-                        <td><div class="who"><span><b>{{ \Illuminate\Support\Str::limit($q->client->full_name ?? '—', 20) }}</b><small>{{ $q->quote_id }}</small></span></div></td>
-                        <td style="font-weight:600;color:var(--lx-ink)">{{ $money($q->grand_total) }}</td>
-                        <td><span class="lx-pill {{ $q->status === 'Sent' ? 'lx-pill--info' : 'lx-pill--gray' }}">{{ $q->status }}</span></td>
-                    </tr>
-                @endforeach
-                </tbody>
-            </table>
-        @endif
-    </section>
-
-    {{-- ── Upcoming jobs ── --}}
-    <section class="lx-card lxd-span-4 lxd-rise" style="--i: 12; overflow: hidden" aria-labelledby="jb-h">
-        <div class="lx-card__head">
-            <h2 class="lx-card__title" id="jb-h">Upcoming jobs</h2>
-            <a href="{{ route('crm.jobs.index') }}" class="lx-link">All jobs →</a>
-        </div>
-        @if ($jobs->isEmpty())
-            <p class="lxd-empty">No jobs booked. Turn an accepted quote into a job to see it here.</p>
-        @else
-            <table class="lxd-table" style="margin-top:.6rem">
-                <thead><tr><th>Job</th><th>When</th><th>Status</th></tr></thead>
-                <tbody>
-                @foreach ($jobs as $j)
-                    <tr onclick="location.href='{{ route('crm.jobs.show', $j) }}'">
-                        <td><div class="who"><span><b>{{ \Illuminate\Support\Str::limit($j->job_title, 22) }}</b><small>{{ $j->client->full_name ?? '—' }}</small></span></div></td>
-                        <td>{{ $j->job_date_time ? $j->job_date_time->tz('Africa/Johannesburg')->format('d M') : 'Not set' }}</td>
-                        <td><span class="lx-pill {{ $j->job_status === 'InProgress' ? 'lx-pill--primary' : 'lx-pill--info' }}">{{ $j->job_status === 'InProgress' ? 'In progress' : $j->job_status }}</span></td>
-                    </tr>
-                @endforeach
-                </tbody>
-            </table>
         @endif
     </section>
 

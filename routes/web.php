@@ -111,7 +111,7 @@ Route::prefix('luminii')->name('crm.')->middleware(['auth'])->group(function () 
 
     // Pipeline
     Route::get('pipeline', [\App\Http\Controllers\Crm\PipelineController::class, 'index'])->name('pipeline');
-    Route::post('pipeline/{clientRequest}/move', [\App\Http\Controllers\Crm\PipelineController::class, 'move'])->name('pipeline.move');
+    Route::post('pipeline/{lead}/move', [\App\Http\Controllers\Crm\PipelineController::class, 'move'])->name('pipeline.move');
 
     // Quotes
     Route::resource('quotes', \App\Http\Controllers\Crm\QuoteController::class)->names('quotes');
@@ -121,12 +121,42 @@ Route::prefix('luminii')->name('crm.')->middleware(['auth'])->group(function () 
     Route::get('quotes/ajax/client-requests', [\App\Http\Controllers\Crm\QuoteController::class, 'clientRequests'])->name('quotes.ajax.requests');
     Route::get('quotes/ajax/services', [\App\Http\Controllers\Crm\QuoteController::class, 'services'])->name('quotes.ajax.services');
 
-    // Jobs — AJAX helpers MUST be before resource to avoid {job} binding conflict
-    Route::get('jobs/ajax/client-requests', [\App\Http\Controllers\Crm\JobController::class, 'clientRequests'])->name('jobs.ajax.requests');
-    Route::get('jobs/ajax/services', [\App\Http\Controllers\Crm\JobController::class, 'servicesCatalogue'])->name('jobs.ajax.services');
-    Route::resource('jobs', \App\Http\Controllers\Crm\JobController::class)->names('jobs');
-    Route::post('jobs/{job}/create-invoice', [\App\Http\Controllers\Crm\JobController::class, 'createInvoice'])->name('jobs.create-invoice');
-    Route::post('jobs/{job}/status', [\App\Http\Controllers\Crm\JobController::class, 'updateStatus'])->name('jobs.status');
+    // Projects (Agency OS phase 1). Stored in crm_jobs; {job} binds by job_id (PRJ-… or older JOB-…).
+    Route::resource('projects', \App\Http\Controllers\Crm\ProjectController::class)->parameters(['projects' => 'job'])->names('projects');
+    Route::prefix('projects/{job}')->name('projects.')->controller(\App\Http\Controllers\Crm\ProjectController::class)->group(function () {
+        Route::post('status', 'status')->name('status');
+        Route::post('milestones', 'storeMilestone')->name('milestones.store');
+        Route::patch('milestones/{milestone}', 'updateMilestone')->name('milestones.update');
+        Route::post('milestones/{milestone}/sign-off', 'signOffMilestone')->name('milestones.sign-off');
+        Route::post('milestones/{milestone}/invoice', 'invoiceMilestone')->name('milestones.invoice');
+        Route::delete('milestones/{milestone}', 'destroyMilestone')->name('milestones.destroy');
+        Route::post('tasks', 'storeTask')->name('tasks.store');
+        Route::patch('tasks/{task}', 'updateTask')->name('tasks.update');
+        Route::post('tasks/{task}/move', 'moveTask')->name('tasks.move');
+        Route::delete('tasks/{task}', 'destroyTask')->name('tasks.destroy');
+        Route::post('members', 'storeMember')->name('members.store');
+        Route::delete('members/{member}', 'destroyMember')->name('members.destroy');
+        Route::post('invoice-hours', 'invoiceHours')->name('invoice-hours');
+    });
+    // Time tracking (Agency OS phase 2)
+    Route::prefix('time')->name('time.')->controller(\App\Http\Controllers\Crm\TimeController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::post('start', 'start')->name('start');
+        Route::post('stop', 'stop')->name('stop');
+        Route::get('team', 'team')->name('team');
+        Route::patch('rates/{user}', 'rates')->name('rates');
+        Route::patch('{entry}', 'update')->name('update');
+        Route::delete('{entry}', 'destroy')->name('destroy');
+    });
+    // invoice the whole scope (the project's line items), as jobs could
+    Route::post('projects/{job}/create-invoice', [\App\Http\Controllers\Crm\JobController::class, 'createInvoice'])->name('projects.create-invoice');
+
+    // old Job links land on the project
+    Route::get('jobs', fn () => redirect()->route('crm.projects.index', request()->query(), 301));
+    Route::get('jobs/create', fn () => redirect()->route('crm.projects.create', request()->query(), 301));
+    Route::get('jobs/{job}', fn (\App\Models\Job $job) => redirect()->route('crm.projects.show', $job, 301));
+    Route::get('jobs/{job}/edit', fn (\App\Models\Job $job) => redirect()->route('crm.projects.edit', $job, 301));
 
     // Job Calendar
     Route::get('calendar', [\App\Http\Controllers\Crm\CalendarController::class, 'index'])->name('calendar');

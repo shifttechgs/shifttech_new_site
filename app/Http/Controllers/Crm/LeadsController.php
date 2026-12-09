@@ -141,8 +141,21 @@ class LeadsController extends Controller
 
     public function convert(Lead $lead)
     {
+        [$client, $created] = self::convertToClient($lead);
+
+        return redirect()->route('crm.clients.show', $client)
+            ->with('success', $created ? 'Lead converted to client.' : 'This lead is already a client.');
+    }
+
+    /**
+     * Makes the lead a client (once) and marks it Converted. Used by the lead page and the
+     * pipeline board. Returns [client, whether it was created now].
+     */
+    public static function convertToClient(Lead $lead): array
+    {
         if ($lead->converted_client_id && $lead->convertedClient) {
-            return redirect()->route('crm.clients.show', $lead->convertedClient);
+            if ($lead->status !== 'Converted') $lead->update(['status' => 'Converted']);
+            return [$lead->convertedClient, false];
         }
 
         $parts = preg_split('/\s+/', trim($lead->name));
@@ -161,7 +174,7 @@ class LeadsController extends Controller
         $lead->update(['status' => 'Converted', 'converted_client_id' => $client->getKey()]);
         ActivityLog::record('converted', 'Lead', $lead->lead_id, "Lead {$lead->name} converted to client {$client->client_id}");
 
-        return redirect()->route('crm.clients.show', $client)->with('success', 'Lead converted to client.');
+        return [$client, true];
     }
 
     public function destroy(Lead $lead)

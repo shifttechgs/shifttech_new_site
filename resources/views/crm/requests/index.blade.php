@@ -2,7 +2,6 @@
 <div class="crm-page-header">
     <div><h1 class="crm-page-title">Client Requests</h1><p class="crm-page-subtitle">Service requests and enquiries</p></div>
     <div style="display:flex;gap:0.5rem;">
-        <a href="{{ route('crm.pipeline') }}" class="crm-btn crm-btn-secondary">Pipeline View</a>
         <a href="{{ route('crm.requests.create') }}" class="crm-btn crm-btn-primary">New Request</a>
     </div>
 </div>
