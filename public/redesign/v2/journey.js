@@ -269,8 +269,9 @@
     if (dlg && dlg.showModal) {
         document.querySelectorAll('[data-open-form]').forEach((b) => b.addEventListener('click', () => {
             dlg.showModal();
+            dlg.scrollTop = 0;   // the form is long enough to scroll: always open at its title
             const first = dlg.querySelector('input:not([type=hidden]):not(.hp)');
-            first && first.focus();
+            first && first.focus({ preventScroll: true });
         }));
         dlg.querySelector('[data-close-form]').addEventListener('click', () => dlg.close());
         dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });   // click outside the panel
@@ -465,14 +466,22 @@
     const pill = document.querySelector('.cursor-pill');
     if (!pill || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
     const tip = document.querySelector('.dr__tip');
-    let x = 0, y = 0, raf = 0, zone = null;
+    const FOLLOW = 0.16;   // share of the gap closed per 60 Hz frame: lower glides more (was 0.28)
+    // the pill eases after the pointer (same follow as the cursor circle below), one write per frame
+    let x = 0, y = 0, px = 0, py = 0, raf = 0, last = 0, zone = null, shown = false;
     const light = (el) => !!el.closest('.sel, .sv, .ins, .cta');
-    const paint = () => {
-        raf = 0;
-        pill.style.setProperty('--cx', x + 'px');
-        pill.style.setProperty('--cy', y + 'px');
-        const show = zone && !(zone.classList.contains('dr__canvas') && tip && tip.classList.contains('is-on'));
-        pill.classList.toggle('on', !!show);
+    const paint = (t) => {
+        const show = !!zone && !(zone.classList.contains('dr__canvas') && tip && tip.classList.contains('is-on'));
+        if (show && !shown) { px = x; py = y; }          // appear at the pointer, not sliding in from where it last was
+        shown = show;
+        // a soft follow, timed by the clock (not per frame), so it glides the same at 60 and 120 Hz
+        const k = 1 - Math.pow(1 - FOLLOW, Math.min(64, last ? t - last : 16.7) / 16.7);
+        last = t;
+        px += (x - px) * k; py += (y - py) * k;
+        pill.style.translate = `${px.toFixed(1)}px ${py.toFixed(1)}px`;
+        pill.classList.toggle('on', show);
+        raf = (Math.abs(x - px) > 0.1 || Math.abs(y - py) > 0.1) ? requestAnimationFrame(paint) : 0;
+        if (!raf) last = 0;
     };
     addEventListener('pointermove', (e) => {
         x = e.clientX; y = e.clientY;
@@ -513,11 +522,15 @@
     const cur = document.querySelector('.cursor');
     if (!cur || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
     const LINK = 'a, button, [role="button"], input, textarea, select, label, [data-cursor], .dr__canvas, .gl__canvas';
-    let x = -100, y = -100, dx = x, dy = y, raf = 0;
-    const tick = () => {
-        dx += (x - dx) * 0.28; dy += (y - dy) * 0.28;
-        cur.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+    const FOLLOW = 0.16;   // the same glide as the "View project" pill
+    let x = -100, y = -100, dx = x, dy = y, raf = 0, last = 0;
+    const tick = (t) => {
+        const k = 1 - Math.pow(1 - FOLLOW, Math.min(64, last ? t - last : 16.7) / 16.7);   // same glide as the pill
+        last = t;
+        dx += (x - dx) * k; dy += (y - dy) * k;
+        cur.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
         raf = (Math.abs(x - dx) > 0.1 || Math.abs(y - dy) > 0.1) ? requestAnimationFrame(tick) : 0;
+        if (!raf) last = 0;
     };
     addEventListener('pointermove', (e) => {
         if (e.pointerType !== 'mouse') return;

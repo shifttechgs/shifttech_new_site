@@ -468,7 +468,7 @@
             y0 = null; panel.style.translate = '';
             if (dy > 70) close(true);
         });
-        // in-page links (Home on the home page, Start to #contact) close the sheet first
+        // in-page links (Home on the home page) close the sheet first
         tb.addEventListener('click', (e) => { if (e.target.closest('a')) close(false); });
 
         // reading down a page tucks the bar away; any scroll up (or the page's end) brings it back
