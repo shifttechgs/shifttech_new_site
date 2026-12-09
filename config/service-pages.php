@@ -201,7 +201,8 @@ return [
                  ['t' => 'Enquiry', 'd' => 'They ask, book or buy', 'v' => .24, 'lever' => true],
                  ['t' => 'Customer', 'd' => 'They pay, and come back', 'v' => .18],
              ],
-             'note' => 'An illustration of the shape we look for, not a statistic.'],
+             'note' => 'An illustration of the shape we look for, not a statistic.',
+             'cta' => ['p' => 'Where is yours? Seven questions, about two minutes.', 'l' => 'Take the free potential check', 'href' => '/potential-check']],
             ['type' => 'statement', 'h' => 'One lever, not a list.',
              'p' => 'A forty-point audit looks thorough and changes little. We rank what we find by what it is worth, and you start with the one change that moves the most.'],
             // the deck deals a real project, not generic labels

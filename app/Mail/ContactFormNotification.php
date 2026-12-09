@@ -32,7 +32,7 @@ class ContactFormNotification extends Mailable
         public array $formData,
         public bool $savedToApi = false,
         public ?Lead $lead = null,
-        public string $kind = 'enquiry',      // 'enquiry' (contact form, pop-up) or 'audit' (quick audit)
+        public string $kind = 'enquiry',      // 'enquiry' (contact form, pop-up), 'audit' (quick audit) or 'check' (potential check)
     ) {}
 
     public function envelope(): Envelope
@@ -44,7 +44,7 @@ class ContactFormNotification extends Mailable
             from: new Address(config('mail.from.address'), config('mail.from.name')),
             // Reply in the mail client answers the visitor, not the sales inbox
             replyTo: [new Address($this->formData['email'], $this->formData['name'])],
-            subject: ($this->kind === 'audit' ? 'Audit request: ' : 'New enquiry: ')
+            subject: match ($this->kind) { 'audit' => 'Audit request: ', 'check' => 'Potential check: ', default => 'New enquiry: ' }
                 . $this->formData['name'] . ($bits ? ' · ' . implode(' · ', $bits) : ''),
         );
     }
@@ -80,12 +80,12 @@ class ContactFormNotification extends Mailable
         $digits = $phone ? preg_replace('/\D+/', '', $phone) : '';
         if ($digits !== '' && str_starts_with($digits, '0')) $digits = '27' . substr($digits, 1);   // local SA number -> international
 
-        $replySubject = $this->kind === 'audit' ? 'Your free audit from ShiftTech' : 'Re: your enquiry to ShiftTech';
+        $replySubject = match ($this->kind) { 'audit' => 'Your free audit from ShiftTech', 'check' => 'Your potential check from ShiftTech', default => 'Re: your enquiry to ShiftTech' };
         $replyBody = "Hi {$first},\n\nThanks for getting in touch with ShiftTech.\n\n";
 
         return [
             'kind'      => $this->kind,
-            'label'     => $this->kind === 'audit' ? 'Free audit request' : 'New enquiry',
+            'label'     => match ($this->kind) { 'audit' => 'Free audit request', 'check' => 'Potential check', default => 'New enquiry' },
             'name'      => $name,
             'first'     => $first,
             'initials'  => Str::of($name)->explode(' ')->filter()->take(2)->map(fn ($p) => Str::upper(Str::substr($p, 0, 1)))->implode(''),
@@ -97,7 +97,7 @@ class ContactFormNotification extends Mailable
             'topic'     => $topic,
             'budget'    => $budget,
             'message'   => trim($f['message']),
-            'source'    => $this->kind === 'audit' ? 'Website, quick audit form' : 'Website, contact form',
+            'source'    => match ($this->kind) { 'audit' => 'Website, quick audit form', 'check' => 'Website, potential check', default => 'Website, contact form' },
             'received'  => $received->format('D j M Y, H:i'),
             'replyBy'   => $this->nextWorkingDay($received)->format('D j M, H:i'),
             'leadId'    => $this->lead?->lead_id,

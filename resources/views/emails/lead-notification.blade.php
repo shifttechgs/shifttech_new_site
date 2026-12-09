@@ -104,7 +104,7 @@
     {{-- their words: the centrepiece --}}
     <tr>
         <td class="px" style="padding:32px 40px 0;">
-            <p style="{{ $cap }}">{{ $d['kind'] === 'audit' ? 'What they asked for' : 'The problem, in their words' }}</p>
+            <p style="{{ $cap }}">{{ match ($d['kind']) { 'audit' => 'What they asked for', 'check' => 'Their answers', default => 'The problem, in their words' } }}</p>
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:12px;">
                 <tr>
                     <td style="background:{{ $limeL }};border-left:3px solid {{ $lime }};padding:20px 24px;font-family:{{ $font }};font-size:16px;line-height:26px;color:{{ $ink }};">{!! nl2br(e($d['message'])) !!}</td>

@@ -110,6 +110,14 @@
                 <p class="ctp__hours">Monday to Friday, 08:00 to 17:00 SAST</p>
             </div>
 
+            {{-- for anyone not sure what to ask for: the free potential check --}}
+            <a class="ctp__check sp-up" href="{{ url('/potential-check') }}" data-track="contact_check">
+                <p class="sp-k">Not sure what you need?</p>
+                <p class="ctp__check-h">Take the free potential check</p>
+                <p class="ctp__check-p">Seven questions, about two minutes. See where you’re losing customers before you ask us anything.</p>
+                <span class="ctp__check-go">Start the check <span aria-hidden="true">→</span></span>
+            </a>
+
             <figure class="ctp__quote sp-up">
                 <blockquote>“For twenty years we ran on paper and phone calls, with almost no way for parents to find us online. ShiftTech built us a website that actually gets found and an admissions dashboard that replaced the paperwork. Our team can finally keep up.”</blockquote>
                 <figcaption><img src="{{ asset('assets/images/logo/clients/peekaboo_daycare.png') }}" alt="" width="36" height="36" loading="lazy"> Peekaboo Daycare</figcaption>

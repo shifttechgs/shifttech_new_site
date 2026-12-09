@@ -241,6 +241,9 @@
                     </ol>
                     @if (! empty($b['note']))<p class="sp-lk__note">{{ $b['note'] }}</p>@endif
                     </div>
+                    @if (! empty($b['cta']))
+                        <p class="sp-lk__cta sp-up"><span>{{ $b['cta']['p'] }}</span> <a class="pc-start" href="{{ url($b['cta']['href']) }}" data-track="strategy_check">{{ $b['cta']['l'] }} <span aria-hidden="true">→</span></a></p>
+                    @endif
                 </section>
                 @break
 
