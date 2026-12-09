@@ -7,6 +7,8 @@ use App\Models\RecurringInvoice;
 use App\Models\BusinessClient;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Forms\Get;
+use Filament\Forms\Set;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -66,10 +68,18 @@ class RecurringInvoiceResource extends Resource
                     ->relationship()
                     ->schema([
                         Forms\Components\TextInput::make('description')->required()->columnSpan(2),
-                        Forms\Components\TextInput::make('quantity')->numeric()->default(1)->required(),
-                        Forms\Components\TextInput::make('unit_price')->numeric()->required()->label('Unit Price (R)'),
-                        Forms\Components\TextInput::make('total')->numeric()->required()->label('Line Total (R)'),
+                        // the line total is the column line_total (the form used to write total, which
+                        // does not exist, so every edit failed on "Line Total is required"); it is worked
+                        // out from quantity x unit price, and the schedule total follows the lines
+                        Forms\Components\TextInput::make('quantity')->numeric()->default(1)->required()
+                            ->live(onBlur: true)->afterStateUpdated(fn (Get $get, Set $set) => static::recalcLine($get, $set)),
+                        Forms\Components\TextInput::make('unit_price')->numeric()->required()->label('Unit Price (R)')
+                            ->live(onBlur: true)->afterStateUpdated(fn (Get $get, Set $set) => static::recalcLine($get, $set)),
+                        Forms\Components\TextInput::make('line_total')->numeric()->readOnly()->label('Line Total (R)')
+                            ->dehydrateStateUsing(fn ($state, Get $get) => round((float) $get('quantity') * (float) $get('unit_price'), 2)),
                     ])
+                    ->live()
+                    ->afterStateUpdated(fn (Get $get, Set $set) => $set('total_amount', static::sumLines($get('items'))))
                     ->columns(5)
                     ->defaultItems(1)
                     ->addActionLabel('Add Item')
@@ -152,6 +162,7 @@ class RecurringInvoiceResource extends Resource
                     ->options(['Active'=>'Active','Paused'=>'Paused','Cancelled'=>'Cancelled','Completed'=>'Completed']),
             ])
             ->actions([
+                Tables\Actions\ViewAction::make()->iconButton()->tooltip('View'),
                 Tables\Actions\EditAction::make()->iconButton()->tooltip('Edit'),
 
                 Tables\Actions\ActionGroup::make([
@@ -178,11 +189,24 @@ class RecurringInvoiceResource extends Resource
             ->defaultSort('created_at', 'desc');
     }
 
+    /** One line: line_total = quantity x unit price; then the schedule total from every line. */
+    protected static function recalcLine(Get $get, Set $set): void
+    {
+        $set('line_total', round((float) $get('quantity') * (float) $get('unit_price'), 2));
+        $set('../../total_amount', static::sumLines($get('../../items')));
+    }
+
+    protected static function sumLines(?array $items): float
+    {
+        return round(collect($items ?? [])->sum(fn ($i) => (float) ($i['quantity'] ?? 0) * (float) ($i['unit_price'] ?? 0)), 2);
+    }
+
     public static function getPages(): array
     {
         return [
             'index'  => Pages\ListRecurringInvoices::route('/'),
             'create' => Pages\CreateRecurringInvoice::route('/create'),
+            'view'   => Pages\ViewRecurringInvoice::route('/{record}'),
             'edit'   => Pages\EditRecurringInvoice::route('/{record}/edit'),
         ];
     }
