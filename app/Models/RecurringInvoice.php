@@ -46,5 +46,62 @@ class RecurringInvoice extends Model
     {
         return $this->hasMany(RecurringInvoiceItem::class);
     }
-}
 
+    /**
+     * Makes one invoice from this schedule: a new invoice number, today's date, due in 14 days,
+     * with this schedule's lines. Used by the daily run (crm:recurring-invoices) and by
+     * "Generate invoice now" in the CRM. When the schedule was due (next invoice date today or
+     * earlier, or not set), it moves on to the next date so the daily run does not invoice twice;
+     * an early, extra invoice leaves the schedule where it is. Sends nothing.
+     */
+    public function generateInvoice(): Invoice
+    {
+        $today = \Carbon\Carbon::today();
+        $this->loadMissing('items');
+
+        $invoice = \Illuminate\Support\Facades\DB::transaction(function () use ($today) {
+            $invoice = Invoice::create([
+                'business_id'          => $this->business_id,
+                'client_id'            => $this->client_id,
+                'job_id'               => $this->job_id,
+                'recurring_invoice_id' => $this->recurring_invoice_id,
+                'invoice_type'         => 'recurring',
+                'invoice_date'         => $today,
+                'due_date'             => $today->copy()->addDays(14),
+                'status'               => 'Draft',
+                'sub_total'            => $this->total_amount,
+                'total_tax'            => 0,
+                'total_amount'         => $this->total_amount,
+                'balance'              => $this->total_amount,
+                'internal_notes'       => "Generated from recurring schedule {$this->recurring_invoice_id}",
+                'client_message'       => $this->client_message,
+            ]);
+
+            foreach ($this->items as $i => $item) {
+                InvoiceItem::create([
+                    'invoice_id'  => $invoice->invoice_id,
+                    'description' => $item->description,
+                    'quantity'    => $item->quantity,
+                    'unit_price'  => $item->unit_price,
+                    'line_total'  => round($item->quantity * $item->unit_price, 2),
+                    'sort_order'  => $i,
+                ]);
+            }
+
+            $due = ! $this->next_invoice_date || $this->next_invoice_date->lte($today);
+            $this->update(array_filter([
+                'next_invoice_date'  => $due ? match ($this->frequency) {
+                    'Weekly'    => $today->copy()->addWeek(),
+                    'Quarterly' => $today->copy()->addMonths(3),
+                    'Annually'  => $today->copy()->addYear(),
+                    default     => $today->copy()->addMonth(),
+                } : null,
+                'invoices_generated' => $this->invoices_generated + 1,
+            ], fn ($v) => $v !== null));
+
+            return $invoice;
+        });
+
+        return $invoice;
+    }
+}

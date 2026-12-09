@@ -9,7 +9,10 @@
         </div>
     </div>
     <div style="display:flex;gap:0.5rem;" x-data="{ deleteOpen: false }">
-        <a href="{{ route('crm.recurring.edit', $recurringInvoice) }}" class="crm-btn crm-btn-primary">Edit</a>
+        <form method="POST" action="{{ route('crm.recurring.generate', $recurringInvoice) }}">@csrf
+            <button type="submit" class="crm-btn crm-btn-primary" title="Make an invoice from this schedule now, with a new number">Generate invoice now</button>
+        </form>
+        <a href="{{ route('crm.recurring.edit', $recurringInvoice) }}" class="crm-btn crm-btn-secondary">Edit</a>
         <button type="button" @click="deleteOpen = true" class="crm-btn crm-btn-secondary">Delete</button>
         <div x-show="deleteOpen" class="crm-modal-overlay" @click.self="deleteOpen = false">
             <div class="crm-modal" @click.stop style="max-width:420px;">

@@ -143,6 +143,7 @@ Route::prefix('luminii')->name('crm.')->middleware(['auth'])->group(function () 
     // empty record and show/edit/update/delete all fail
     Route::resource('recurring', \App\Http\Controllers\Crm\RecurringInvoiceController::class)->names('recurring')
         ->parameters(['recurring' => 'recurringInvoice']);
+    Route::post('recurring/{recurringInvoice}/generate', [\App\Http\Controllers\Crm\RecurringInvoiceController::class, 'generate'])->name('recurring.generate');
 
     // Reports
     Route::get('reports', [\App\Http\Controllers\Crm\ReportsController::class, 'index'])->name('reports');
