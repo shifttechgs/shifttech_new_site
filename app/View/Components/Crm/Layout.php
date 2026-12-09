@@ -20,6 +20,7 @@ class Layout extends Component
     public int $draftQuotesCount;
     public int $activeJobsCount;
     public int $unreadNotifications;
+    public ?\App\Models\TimeEntry $runningTimer = null;
 
     public function __construct(
         public string $title = 'Dashboard',
@@ -29,7 +30,10 @@ class Layout extends Component
         $this->newLeadsCount        = Lead::whereIn('status', ['New', 'Contacted'])->count();
         $this->overdueInvoicesCount = Invoice::where('status', 'Overdue')->count();
         $this->draftQuotesCount     = Quote::where('status', 'Draft')->count();
-        $this->activeJobsCount      = Job::whereIn('job_status', ['New', 'InProgress'])->count();
+        $this->activeJobsCount      = Job::whereIn('job_status', ['Scheduled', 'InProgress', 'UAT'])->count();
+        $this->runningTimer = auth()->check()
+            ? \App\Models\TimeEntry::with(['project', 'task'])->where('user_id', auth()->id())->whereNotNull('running_since')->first()
+            : null;
         $this->unreadNotifications  = auth()->check()
             ? Notification::where('user_id', auth()->id())->where('is_read', false)->count()
             : 0;

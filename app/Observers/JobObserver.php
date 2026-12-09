@@ -12,7 +12,7 @@ class JobObserver
     public function created(Job $job): void
     {
         ActivityLog::record('created', 'Job', $job->job_id,
-            "Job {$job->job_id} created: {$job->job_title}");
+            "Project {$job->job_id} created: {$job->job_title}");
     }
 
     public function updated(Job $job): void
@@ -22,24 +22,24 @@ class JobObserver
             $new = $job->job_status;
 
             ActivityLog::record('updated', 'Job', $job->job_id,
-                "Job {$job->job_id} status: {$old} → {$new}");
+                "Project status: " . (Job::STATUSES[$old] ?? $old) . " → " . (Job::STATUSES[$new] ?? $new));
 
             if ($new === 'Completed') {
                 NotificationService::success(
-                    "Job Completed ✅ {$job->job_id}",
-                    "{$job->job_title} has been marked as completed.",
-                    '/useluminii/jobs'
+                    "Project launched ✅ {$job->job_id}",
+                    "{$job->job_title} is live.",
+                    '/luminii/projects/' . $job->job_id
                 );
 
-                // Auto-create a draft invoice if one doesn't already exist
-                if (!Invoice::where('job_id', $job->job_id)->exists()) {
+                // Auto-create a draft invoice if none exists, unless the project bills by milestone
+                if (!Invoice::where('job_id', $job->job_id)->exists() && !$job->milestones()->where('amount', '>', 0)->exists()) {
                     Invoice::autoCreateFromJob($job);
                 }
             } elseif ($new === 'Cancelled') {
                 NotificationService::warning(
-                    "Job Cancelled: {$job->job_id}",
+                    "Project cancelled: {$job->job_id}",
                     "{$job->job_title}",
-                    '/useluminii/jobs'
+                    '/luminii/projects/' . $job->job_id
                 );
             }
         }

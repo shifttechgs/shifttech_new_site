@@ -306,7 +306,13 @@ class QuoteController extends Controller
             'job_status'       => 'New',
             'scheduled_status' => 'Unscheduled',
             'assigned_status'  => 'Unassigned',
+            'project_type'     => 'Build',
+            'pricing_model'    => 'Fixed',
+            'budget_amount'    => $quote->grand_total,
+            'start_date'       => now('Africa/Johannesburg')->toDateString(),
+            'project_lead_id'  => auth()->id(),
         ]);
+        \App\Models\ProjectMember::firstOrCreate(['job_id' => $job->job_id, 'user_id' => auth()->id()], ['role' => 'Project lead']);
 
         foreach ($quote->items as $item) {
             $job->items()->create([
@@ -319,9 +325,9 @@ class QuoteController extends Controller
             ]);
         }
 
-        ActivityLog::record('converted', 'Quote', $quote->quote_id, "Quote converted to job {$job->job_id}");
+        ActivityLog::record('converted', 'Quote', $quote->quote_id, "Quote converted to project {$job->job_id}");
 
-        return redirect()->route('crm.jobs.show', $job)->with('success', 'Job created from quote.');
+        return redirect()->route('crm.projects.show', [$job, 'tab' => 'milestones'])->with('success', 'Project created from the quote. Add its milestones next.');
     }
 }
 

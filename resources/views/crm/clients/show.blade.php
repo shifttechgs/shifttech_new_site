@@ -107,21 +107,21 @@
             </table>
         </div>
 
-        {{-- Jobs --}}
+        {{-- Projects --}}
         <div class="crm-card">
             <div class="crm-card-header">
-                <span class="crm-card-title">Jobs ({{ $client->jobs->count() }})</span>
-                <a href="{{ route('crm.jobs.create', ['client_id' => $client->client_id]) }}" class="crm-btn crm-btn-secondary crm-btn-sm">New Job</a>
+                <span class="crm-card-title">Projects ({{ $client->jobs->count() }})</span>
+                <a href="{{ route('crm.projects.create', ['client_id' => $client->client_id]) }}" class="crm-btn crm-btn-secondary crm-btn-sm">New project</a>
             </div>
             <table class="crm-table">
-                <thead><tr><th>Job</th><th>Title</th><th>Status</th><th>Date</th></tr></thead>
+                <thead><tr><th>Project</th><th>Name</th><th>Status</th><th>Target launch</th></tr></thead>
                 <tbody>
                 @forelse($client->jobs->sortByDesc('created_at')->take(5) as $j)
-                <tr onclick="window.location='{{ route('crm.jobs.show', $j) }}'">
+                <tr onclick="window.location='{{ route('crm.projects.show', $j) }}'">
                     <td class="crm-mono">{{ $j->job_id }}</td>
                     <td>{{ $j->job_title }}</td>
                     <td>@include('crm.partials.job-badge', ['status' => $j->job_status])</td>
-                    <td style="color:var(--color-ink-3);">{{ $j->job_date_time ? $j->job_date_time->format('d M Y') : '—' }}</td>
+                    <td style="color:var(--color-ink-3);">{{ $j->target_date ? $j->target_date->format('d M Y') : '—' }}</td>
                 </tr>
                 @empty
                 <tr><td colspan="4"><div class="crm-empty" style="padding:1rem;"><p class="crm-empty-text">No jobs yet</p></div></td></tr>

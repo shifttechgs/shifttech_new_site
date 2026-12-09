@@ -22,6 +22,7 @@ class User extends Authenticatable implements FilamentUser
     protected $fillable = [
         'name', 'email', 'password',
         'role', 'phone', 'avatar', 'business_id', 'is_active', 'last_login_at',
+        'cost_rate', 'bill_rate', 'capacity_hours',
     ];
 
     /**

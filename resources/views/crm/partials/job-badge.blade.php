@@ -1,12 +1,9 @@
 @php
-$map = [
-    'New'        => 'crm-badge-info',
-    'Scheduled'  => 'crm-badge-info',
-    'InProgress' => 'crm-badge-warning',
-    'Completed'  => 'crm-badge-success',
-    'Cancelled'  => 'crm-badge-danger',
-];
-$cls = $map[$status] ?? 'crm-badge-neutral';
+// project status (stored in job_status) with its on-screen wording
+$label = \App\Models\Job::STATUSES[$status] ?? $status;
+$tone = [
+    'New' => 'gray', 'Scheduled' => 'info', 'InProgress' => 'primary', 'UAT' => 'warning',
+    'OnHold' => 'warning', 'Completed' => 'success', 'Cancelled' => 'danger',
+][$status] ?? 'gray';
 @endphp
-<span class="crm-badge {{ $cls }}"><span class="crm-badge-dot"></span>{{ $status }}</span>
-
+<span class="lx-pill lx-pill--{{ $tone }}">{{ $label }}</span>

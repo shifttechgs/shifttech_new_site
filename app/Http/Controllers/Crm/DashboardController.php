@@ -14,7 +14,7 @@ use Illuminate\Support\Collection;
 /**
  * The CRM dashboard (/luminii). Four KPI cards with trend lines, invoiced-by-month bars, a
  * collected-revenue area chart (week / month / year), a calendar of jobs, due invoices and new
- * leads, the most urgent open leads, a "next up" card, activity, open quotes and upcoming jobs.
+ * leads, the most urgent open leads and a "next up" card.
  * Sums are done in PHP over small result sets, so it reads the same on SQLite and MySQL.
  */
 class DashboardController extends Controller
@@ -44,14 +44,11 @@ class DashboardController extends Controller
 
         $leadStatus = Lead::selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
 
-        $activity = ActivityLog::with('user')->latest()->limit(7)->get();
-
-        $quotes = Quote::with('client')->whereIn('status', ['Draft', 'Sent'])->latest()->limit(5)->get();
-
-        $jobs = Job::with('client')
-            ->whereIn('job_status', ['New', 'Scheduled', 'InProgress'])
-            ->orderByRaw('job_date_time is null, job_date_time asc')
-            ->limit(5)->get();
+        // the next open milestone on a live project (for the Next up card)
+        $jobs = \App\Models\ProjectMilestone::with('project.client')
+            ->whereNotIn('status', ['Done', 'SignedOff'])->whereNotNull('due_date')
+            ->whereHas('project', fn ($q) => $q->whereIn('job_status', Job::OPEN_STATUSES))
+            ->orderBy('due_date')->limit(5)->get();
 
         return view('crm.dashboard.index', [
             'now'        => $now,
@@ -63,9 +60,6 @@ class DashboardController extends Controller
             'openLeads'  => $openLeads,
             'leadStatus' => $leadStatus,
             'next'       => $this->nextUp($now, $invoices, $openLeads, $jobs),
-            'activity'   => $activity,
-            'quotes'     => $quotes,
-            'jobs'       => $jobs,
         ]);
     }
 
@@ -202,9 +196,12 @@ class DashboardController extends Controller
             $items[Carbon::parse($date)->tz(self::TZ)->toDateString()][] = ['t' => $type, 'l' => $label, 'u' => $url];
         };
 
-        Job::with('client')->whereBetween('job_date_time', [$from->copy()->utc(), $to->copy()->utc()])
-            ->whereNotIn('job_status', ['Cancelled'])->get()
-            ->each(fn ($j) => $add($j->job_date_time, 'job', $j->job_title . ($j->client ? ' · ' . $j->client->full_name : ''), route('crm.jobs.show', $j)));
+        \App\Models\ProjectMilestone::with('project')->whereBetween('due_date', [$from->toDateString(), $to->toDateString()])
+            ->whereHas('project', fn ($q) => $q->where('job_status', '!=', 'Cancelled'))->get()
+            ->each(fn ($m) => $add($m->due_date->toDateString() . ' 12:00', 'job', $m->title . ' · ' . $m->project->job_title, route('crm.projects.show', [$m->project, 'tab' => 'milestones'])));
+
+        Job::whereBetween('target_date', [$from->toDateString(), $to->toDateString()])->whereIn('job_status', Job::OPEN_STATUSES)->get()
+            ->each(fn ($p) => $add($p->target_date->toDateString() . ' 12:00', 'job', 'Launch · ' . $p->job_title, route('crm.projects.show', $p)));
 
         Invoice::with('client')->whereBetween('due_date', [$from->copy()->utc(), $to->copy()->utc()])
             ->whereNotIn('status', ['Paid', 'Cancelled'])->get()
@@ -244,14 +241,15 @@ class DashboardController extends Controller
             ];
         }
 
-        $job = $jobs->first(fn ($j) => $j->job_date_time);
-        if ($job) {
+        $m = $jobs->first();
+        if ($m) {
+            $late = $m->due_date->lt($now->copy()->startOfDay());
             return [
-                'kicker' => 'Next job', 'title' => $job->job_title,
-                'a' => ['Client', $job->client->full_name ?? '—'], 'b' => ['Status', $job->job_status],
-                'p' => \Illuminate\Support\Str::limit((string) $job->instructions, 140) ?: 'No instructions yet.',
-                'due' => $job->job_date_time->tz(self::TZ)->format('H:i'), 'dueL' => $job->job_date_time->tz(self::TZ)->format('D d M'),
-                'url' => route('crm.jobs.show', $job), 'cta' => 'Open job',
+                'kicker' => $late ? 'Milestone overdue' : 'Next milestone', 'title' => $m->title,
+                'a' => ['Project', $m->project->job_title], 'b' => ['Client', $m->project->client->full_name ?? '—'],
+                'p' => $m->description ? \Illuminate\Support\Str::limit($m->description, 140) : ($m->amount > 0 ? 'Bills R ' . number_format((float) $m->amount, 0, '.', ' ') . ' when delivered.' : 'No description yet.'),
+                'due' => $m->due_date->format('d M'), 'dueL' => $late ? 'Was due' : 'Due',
+                'url' => route('crm.projects.show', [$m->project, 'tab' => 'milestones']), 'cta' => 'Open project',
             ];
         }
 
