@@ -128,4 +128,18 @@ return [
 
     'contact_to' => env('CONTACT_EMAIL', env('MAIL_FROM_ADDRESS', 'hello@example.com')),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Copy Of Sales Mail
+    |--------------------------------------------------------------------------
+    |
+    | Every email the app sends to the sales inbox also goes to these
+    | addresses: cc on the website lead notifications, bcc on the copy of
+    | each invoice (bcc there, so the client never sees it). Comma-separated
+    | in CONTACT_CC; set CONTACT_CC= (empty) to stop copying.
+    |
+    */
+
+    'contact_cc' => array_values(array_filter(array_map('trim', explode(',', (string) env('CONTACT_CC', 'shifttechgs1@gmail.com'))))),
+
 ];
