@@ -84,5 +84,6 @@
 <script src="{{ $v }}/journey.js?v={{ $ver('journey.js') }}" defer></script>
 <script src="{{ $v }}/work.js?v={{ $ver('work.js') }}" defer></script>
 <script type="module" src="{{ $v }}/smooth.js?v={{ $ver('smooth.js') }}"></script>
+@stack('scripts')
 </body>
 </html>

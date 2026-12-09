@@ -32,6 +32,11 @@ Route::post('/contact/submit',[ContactsController::class, 'submitForm'])
 Route::post('/contact/quick-audit',[ContactsController::class, 'submitQuickAudit'])
     ->middleware(\App\Http\Middleware\ThrottleContactForm::class)
     ->name('contact.quick-audit');
+// the free potential check: a few questions, a first read, an optional free review (same rate limit as the forms)
+Route::get('/potential-check',[\App\Http\Controllers\PotentialCheckController::class, 'index'])->name('potential-check');
+Route::post('/potential-check/submit',[\App\Http\Controllers\PotentialCheckController::class, 'submit'])
+    ->middleware(\App\Http\Middleware\ThrottleContactForm::class)
+    ->name('potential-check.submit');
 Route::get('/agency',[AgencyController::class, 'index'])->name('agency.page');
 // The previous site had /about, and it is still indexed. 301 rather than 404
 // so whatever equity it holds lands on the page that replaced it.

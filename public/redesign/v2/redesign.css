@@ -2397,3 +2397,10 @@ html:not(.js) .fx__flag i { opacity: 1; translate: 0 0; }
 }
 /* the pill-shaped buttons in the contact form and pop-up stay pills */
 .ctd .btn-submit, .ctp .btn-submit { border-radius: 999px; }
+
+/* the free potential check in the dock (a small lime dot marks it) and in the phone services sheet */
+.dock__links a.dock__check { gap: 8px; white-space: nowrap; }
+.dock__links a.dock__check::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: #84b63a; }
+@media (max-width: 900px) {
+    .tb-sheet__check { margin-top: 0; border-top: 0; color: #84b63a; }
+}

@@ -64,5 +64,7 @@
             @endforeach
         </ul>
         <a class="tb-sheet__all" href="{{ url('/services') }}" style="--i: {{ $tbServicePages->count() }}">All services <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5"/></svg></a>
+        {{-- the free potential check, for anyone not sure which service they need --}}
+        <a class="tb-sheet__all tb-sheet__check" href="{{ url('/potential-check') }}" style="--i: {{ $tbServicePages->count() + 1 }}" data-track="tab_check">Not sure? Free potential check <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5"/></svg></a>
     </div>
 </div>

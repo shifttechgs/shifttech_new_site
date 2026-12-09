@@ -43,6 +43,7 @@ class SiteUrls
             ['url' => $url('/work'), 'priority' => '0.8', 'changefreq' => 'weekly', 'lastmod' => self::viewLastmod('work')],
             ['url' => $url('/blog'), 'priority' => '0.8', 'changefreq' => 'daily', 'lastmod' => $newestPost ?: self::viewLastmod('redesign.blog')],
             ['url' => $url('/contact'), 'priority' => '0.9', 'changefreq' => 'monthly', 'lastmod' => self::viewLastmod('redesign.contact')],
+            ['url' => $url('/potential-check'), 'priority' => '0.8', 'changefreq' => 'monthly', 'lastmod' => self::viewLastmod('redesign.potential-check')],
             ['url' => $url('/services'), 'priority' => '0.9', 'changefreq' => 'monthly', 'lastmod' => self::viewLastmod('redesign.services')],
             ['url' => $url('/services/ai-visibility'), 'priority' => '0.9', 'changefreq' => 'monthly', 'lastmod' => self::viewLastmod('redesign.service')],
             ['url' => $url('/services/strategy-workshops'), 'priority' => '0.8', 'changefreq' => 'monthly', 'lastmod' => self::viewLastmod('redesign.service')],
