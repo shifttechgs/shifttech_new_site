@@ -10,14 +10,7 @@
 @php
     $lines = fn (array $ls) => collect($ls)->map(fn ($l, $i) => '<span class="sp-ln"><span style="--i: ' . $i . '">' . e($l) . '</span></span>')->implode(' ');
     $wa = 'https://wa.me/27814303023?text=' . rawurlencode("Hi ShiftTech, I'd like to talk about a project.");
-    $budgets = [
-        '' => 'Not sure yet',
-        '15000' => 'Under R 25 000',
-        '50000' => 'R 25 000 to R 75 000',
-        '150000' => 'R 75 000 to R 250 000',
-        '400000' => 'R 250 000 to R 550 000',
-        '550000' => 'R 550 000 or more',
-    ];
+    $budgets = \App\Http\Controllers\ContactsController::budgetOptions();   // shared with the home page form and the lead email
     $faqs = [
         ['q' => 'How quickly can you start on my project?', 'a' => 'We typically begin discovery within 48 hours of signing. For MVPs we can have a working prototype in 1 to 2 weeks. Larger projects follow a phased approach with clear milestones, so you see progress from the first week.'],
         ['q' => "What's included in your pricing?", 'a' => 'Our quotes include design, development, testing, deployment, and 30 days of post-launch support. Transparent pricing, no hidden fees. You will know the full cost before we start.'],
