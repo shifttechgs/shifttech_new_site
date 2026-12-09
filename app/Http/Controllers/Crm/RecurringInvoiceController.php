@@ -121,6 +121,20 @@ class RecurringInvoiceController extends Controller
         return redirect()->route('crm.recurring.index')->with('success', 'Recurring invoice deleted.');
     }
 
+    /** Generate invoice now: makes the invoice and opens it, to download or send from there. */
+    public function generate(RecurringInvoice $recurringInvoice)
+    {
+        if ($recurringInvoice->items()->doesntExist()) {
+            return back()->with('error', 'Add at least one line item before generating an invoice.');
+        }
+
+        $invoice = $recurringInvoice->generateInvoice();
+        ActivityLog::record('created', 'Invoice', $invoice->invoice_id, "Invoice {$invoice->invoice_id} generated from recurring {$recurringInvoice->recurring_invoice_id}");
+
+        return redirect()->route('crm.invoices.show', $invoice)
+            ->with('success', "Invoice {$invoice->invoice_id} created. Download it or send it below.");
+    }
+
     public function show(RecurringInvoice $recurringInvoice)
     {
         $recurringInvoice->load(['client', 'items']);
