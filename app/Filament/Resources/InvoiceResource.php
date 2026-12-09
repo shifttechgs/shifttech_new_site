@@ -91,7 +91,8 @@ class InvoiceResource extends Resource
                         ->label('Invoice Date')
                         ->default(today())
                         ->required(),
-                    Forms\Components\DatePicker::make('due_date')->label('Due Date'),
+                    Forms\Components\DatePicker::make('due_date')->label('Due Date')
+                        ->default(fn () => \App\Models\Invoice::dueDateFrom()),
                     Forms\Components\TextInput::make('deposit_paid')
                         ->label('Deposit Paid')
                         ->numeric()->default(0)->prefix(\App\Models\BusinessSetup::currencySymbol())

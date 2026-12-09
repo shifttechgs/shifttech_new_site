@@ -32,6 +32,14 @@ class Invoice extends Model
         'balance'      => 'decimal:2',
     ];
 
+    /** Payment terms: an invoice is due 3 working days (Monday to Friday) after it is issued. */
+    public const DUE_WORKING_DAYS = 3;
+
+    public static function dueDateFrom($issued = null): \Carbon\Carbon
+    {
+        return \Carbon\Carbon::parse($issued ?? today())->startOfDay()->addWeekdays(self::DUE_WORKING_DAYS);
+    }
+
     protected static function booted(): void
     {
         static::creating(function (self $model) {
@@ -131,7 +139,7 @@ class Invoice extends Model
             'client_id'      => $job->client_id,
             'invoice_type'   => 'project',
             'invoice_date'   => now(),
-            'due_date'       => now()->addDays(14),
+            'due_date'       => self::dueDateFrom(),
             'sub_total'      => $subTotal,
             'total_tax'      => 0,
             'total_amount'   => $total,

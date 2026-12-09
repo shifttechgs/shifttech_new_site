@@ -137,7 +137,7 @@
                 </div>
                 <div>
                     <label class="crm-label">Due Date <span style="color:var(--color-danger);">*</span></label>
-                    <input type="date" name="due_date" value="{{ now()->addDays(14)->format('Y-m-d') }}" class="crm-input" required>
+                    <input type="date" name="due_date" value="{{ \App\Models\Invoice::dueDateFrom()->format('Y-m-d') }}" class="crm-input" required>
                 </div>
                 <div>
                     <label class="crm-label">Currency</label>

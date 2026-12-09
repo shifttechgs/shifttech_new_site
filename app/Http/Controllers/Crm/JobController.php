@@ -264,7 +264,7 @@ class JobController extends Controller
             'invoice_type'   => 'project',
             'created_by'     => auth()->id(),
             'invoice_date'   => now(),
-            'due_date'       => now()->addDays(14),
+            'due_date'       => Invoice::dueDateFrom(),
             'status'         => 'Draft',
             'sub_total'      => 0,
             'total_tax'      => 0,
