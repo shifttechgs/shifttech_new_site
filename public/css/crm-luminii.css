@@ -427,11 +427,14 @@ body.lx :focus-visible { outline: 2px solid var(--lx-lime); outline-offset: 2px;
     @keyframes lxd-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 }
 
-@media (max-width: 1280px) {
+/* below 1280px: KPIs two across, charts and calendar full width, leads and Next up side by side */
+@media (max-width: 1279.98px) {
     .lxd-span-3 { grid-column: span 6; }
-    .lxd-span-5, .lxd-span-7 { grid-column: span 12; }
-    .lxd-span-4, .lxd-span-8 { grid-column: span 12; }
+    .lxd-span-5, .lxd-span-7, .lxd-span-8 { grid-column: span 12; }
+    .lxd-span-4 { grid-column: span 6; }
 }
+@media (max-width: 1023.98px) { .lxd-span-4, .lxd-grid > .lxd-next { grid-column: span 12; } }
+.lxd-kpi { overflow: hidden; }
 @media (max-width: 760px) {
     .lxd-grid { gap: .9rem; }
     .lxd-span-3 { grid-column: span 12; }
@@ -739,9 +742,9 @@ body.lx :focus-visible { outline: 2px solid var(--lx-lime); outline-offset: 2px;
    The page becomes a column the height of the window: greeting, KPI row, then two rows
    that share what is left. Smaller or very short screens keep the normal scrolling layout. */
 @media (min-width: 1280px) and (min-height: 740px) {
-    .lx-main:has(.lxd-grid) { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+    .lx-main:has(.lxd-grid) { min-height: 100dvh; display: flex; flex-direction: column; }
     .lx-main:has(.lxd-grid) .lx-top { flex: none; }
-    .lx-content:has(.lxd-grid) { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: .5rem 2rem 1.25rem; }
+    .lx-content:has(.lxd-grid) { flex: 1; display: flex; flex-direction: column; padding: .5rem 2rem 1.25rem; }
 
     .lxd-hello { margin: 0 0 .8rem; flex: none; align-items: center; }
     .lxd-hello > div { display: flex; align-items: baseline; gap: .9rem; flex-wrap: wrap; }
@@ -749,8 +752,9 @@ body.lx :focus-visible { outline: 2px solid var(--lx-lime); outline-offset: 2px;
     .lxd-hello h1 { font-size: clamp(1.35rem, 1.8vw, 1.75rem); }
     .lxd-hello .lx-btn { padding-block: .5rem; }
 
-    .lxd-grid { flex: 1; min-height: 0; gap: .9rem; grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr); }
-    .lxd-grid > * { min-height: 0; }
+    /* rows fill the window when there is room, and never squeeze below what their content needs:
+       on a short window or with more data the page simply scrolls instead of cutting cards off */
+    .lxd-grid { flex: 1; gap: .9rem; grid-template-rows: auto minmax(290px, 1fr) minmax(310px, 1fr); }
 
     /* KPI row: shorter */
     .lxd-kpi { min-height: 0; padding: .85rem 1.1rem 0; }
@@ -759,17 +763,17 @@ body.lx :focus-visible { outline: 2px solid var(--lx-lime); outline-offset: 2px;
     .lxd-kpi__spark { height: 34px; margin-top: .35rem; }
 
     /* income + chart row */
-    .lxd-income { padding: 1.1rem 1.2rem; gap: 1.1rem; overflow: hidden; }
+    .lxd-income { padding: 1.1rem 1.2rem; gap: 1.1rem; }
     .lxd-income__big { margin: .35rem 0 .25rem; }
     .lxd-income__big strong { font-size: 2rem; }
     .lxd-target { margin-top: .8rem; padding: .75rem .9rem; }
     .lxd-bars { height: 100%; min-height: 0; }
-    .lxd-trend { padding: 1rem 1.2rem .8rem; overflow: hidden; }
+    .lxd-trend { padding: 1rem 1.2rem .8rem; }
     .lxd-trend__big strong { font-size: 1.7rem; }
     .lxd-trend__chart { min-height: 0; margin-top: .4rem; }
 
     /* calendar + leads + next row */
-    .lxd-cal { padding: 1rem 1.2rem; gap: 1rem; overflow: hidden; }
+    .lxd-cal { padding: 1rem 1.2rem; gap: 1rem; }
     .lxd-cal__head { margin-bottom: .35rem; }
     .lxd-cal__grid { gap: 0; }
     .lxd-cal__dow { padding: .15rem 0; }
@@ -780,14 +784,14 @@ body.lx :focus-visible { outline: 2px solid var(--lx-lime); outline-offset: 2px;
 
     .lxd-grid > .lx-card.lxd-span-4 { display: flex; flex-direction: column; }
     .lxd-grid > .lx-card.lxd-span-4 > .lx-card__head { flex: none; padding-top: 1rem; }
-    .lxd-grid > .lx-card.lxd-span-4 > .lxd-table { display: block; flex: 1; min-height: 0; overflow-y: auto; margin-top: .3rem !important; }
+    .lxd-grid > .lx-card.lxd-span-4 > .lxd-table { display: block; flex: 1 1 0; min-height: 200px; overflow-y: auto; margin-top: .3rem !important; }
     .lxd-grid > .lx-card.lxd-span-4 > .lxd-table thead, .lxd-grid > .lx-card.lxd-span-4 > .lxd-table tbody { display: table; width: 100%; table-layout: fixed; }
     .lxd-grid > .lx-card.lxd-span-4 > .lxd-table th:last-child, .lxd-grid > .lx-card.lxd-span-4 > .lxd-table td:last-child { width: 8.5rem; }
     .lxd-table th { padding: .4rem 1.2rem .35rem; }
     .lxd-table td { padding: .45rem 1.2rem; }
     .lxd-table .who .lx-initials { width: 28px; height: 28px; font-size: .625rem; }
 
-    .lxd-next { padding: 1.15rem 1.2rem; overflow: hidden; }
+    .lxd-next { padding: 1.15rem 1.2rem; }
     .lxd-next__t { font-size: 1.2rem; margin-top: .4rem; }
     .lxd-next__meta { margin-top: .8rem; padding: .75rem; gap: .5rem .75rem; }
     .lxd-next__p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
