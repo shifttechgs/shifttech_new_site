@@ -33,6 +33,23 @@ class ContactsController extends Controller
     }
 
     /**
+     * The budget choices both enquiry forms offer, value => label. The value is what is stored on
+     * the lead (a point inside the range); the label is what the visitor picked, which the lead
+     * email shows back. '' is "Not sure yet".
+     */
+    public static function budgetOptions(): array
+    {
+        return [
+            ''       => 'Not sure yet',
+            '15000'  => 'Under R 25 000',
+            '50000'  => 'R 25 000 to R 75 000',
+            '150000' => 'R 75 000 to R 250 000',
+            '400000' => 'R 250 000 to R 550 000',
+            '550000' => 'R 550 000 or more',
+        ];
+    }
+
+    /**
      * A lead notification to the sales inbox, with the addresses in mail.contact_cc copied in
      * (left out when one of them is the sales inbox itself, so it never gets the mail twice).
      */
@@ -81,7 +98,7 @@ class ContactsController extends Controller
         // 2. Send admin email notification. Non-fatal: the lead is already in
         // the CRM, so a mail outage must not fail the visitor's submission.
         try {
-            self::toSales($adminEmail)->send(new ContactFormNotification($data, true));
+            self::toSales($adminEmail)->send(new ContactFormNotification($data, true, $submission));
         } catch (\Throwable $e) {
             Log::error('Contact form email failed', ['error' => $e->getMessage()]);
         }
@@ -131,7 +148,7 @@ class ContactsController extends Controller
         }
 
         try {
-            self::toSales($adminEmail)->send(new ContactFormNotification($formData, true));
+            self::toSales($adminEmail)->send(new ContactFormNotification($formData, true, $submission, 'audit'));
         } catch (\Throwable $e) {
             Log::error('Quick-audit email failed', ['error' => $e->getMessage()]);
         }

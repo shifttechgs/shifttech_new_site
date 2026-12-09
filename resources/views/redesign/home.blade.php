@@ -634,7 +634,7 @@
             <fieldset class="choice">
                 <legend>Budget <small>(optional)</small></legend>
                 <div class="choice__opts">
-                    @foreach (['' => 'Not sure yet', '15000' => 'Under R 25 000', '50000' => 'R 25 000 to R 75 000', '150000' => 'R 75 000 to R 250 000', '400000' => 'R 250 000 to R 550 000', '550000' => 'R 550 000 or more'] as $val => $label)
+                    @foreach (\App\Http\Controllers\ContactsController::budgetOptions() as $val => $label)
                         <label class="choice__opt"><input type="radio" name="budget" value="{{ $val }}" @if ($val === '') checked @endif><span class="choice__box"><span class="choice__mark" aria-hidden="true"></span>{{ $label }}</span></label>
                     @endforeach
                 </div>
