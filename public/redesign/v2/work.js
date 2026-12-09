@@ -144,8 +144,15 @@
     const shot = sp.querySelector('.sp-hero__shot');
     const flows = [...sp.querySelectorAll('.sp-flow__steps, .sp-lk__cols')].map((ol) => ({ ol, items: [...ol.children] }));
     const statements = [...sp.querySelectorAll('.sp-st__p')];
-    // the deck: cards dealt from a fanned, face-down stack and turned over, one after another
-    const decks = [...sp.querySelectorAll('.sp-deck')].map((el) => ({ el, cards: [...el.querySelectorAll('.sp-dc')] }));
+    // the stack: each card eases back as the next one slides over it (--depth)
+    const stacks = [...sp.querySelectorAll('.sp-stack')].map((el) => ({ el, cards: [...el.querySelectorAll('.sp-sc')] }));
+    // a panel taller than the screen (phones) pins by its foot instead of its head, so all of
+    // it has been on screen before the next one covers it
+    const pinStacks = () => stacks.forEach(({ el, cards }) => {
+        const top = parseFloat(getComputedStyle(el).getPropertyValue('--top')) || 88;
+        cards.forEach((c) => { c.style.top = `${Math.min(top, innerHeight - c.offsetHeight - 12)}px`; });
+    });
+    if (stacks.length) { pinStacks(); addEventListener('resize', pinStacks); }
     // the workshop staircase: its steps open up from flat as it arrives
     const stairs = [...sp.querySelectorAll('.sp-stg__steps')];
     const ease = (t) => t * t * (3 - 2 * t);
@@ -190,21 +197,20 @@
             if (r.bottom < -100 || r.top > vh + 100) return;
             el.style.setProperty('--p', clamp((vh * 0.88 - r.top) / (vh * 0.55 + r.height * 0.6)).toFixed(3));
         });
-        decks.forEach(({ el, cards }) => {
-            if (!wide.matches) return;   // phones: the faces show in a grid (CSS)
+        stacks.forEach(({ el, cards }) => {
             const r = el.getBoundingClientRect();
-            if (r.bottom < -vh || r.top > vh * 2) return;
-            const p = clamp(-r.top / (r.height - vh));   // 0 when the pin starts, 1 when it ends
-            const n = cards.length;
-            cards.forEach((c, i) => {
-                // each card gets a slice of the pin; they overlap a little, as a dealer's hands do
-                const start = 0.1 + i * (0.62 / n), dur = 0.28;
-                const t = ease(clamp((p - start) / dur));
-                c.style.setProperty('--t', t.toFixed(4));
-                c.style.setProperty('--lift', (4 * t * (1 - t)).toFixed(4));
-                c.classList.toggle('is-moving', t > 0 && t < 1);
-                c.classList.toggle('is-dealt', t >= 1);   // a dealt card slides under the ones still in the stack
-            });
+            if (r.bottom < -100 || r.top > vh + 100) return;
+            // how far the next card has slid over each one: 0 while it is a card's height away,
+            // 1 once it has stuck in place a step below; a card's depth adds up everything above it
+            const rects = cards.map((c) => c.getBoundingClientRect());
+            let below = 0;
+            for (let i = cards.length - 1; i >= 0; i--) {
+                const next = rects[i + 1];
+                const cover = next ? clamp((rects[i].height - (next.top - rects[i].top)) / Math.max(1, rects[i].height - 24)) : 0;
+                const depth = next ? ease(cover) + (cover > 0 ? below : 0) : 0;
+                cards[i].style.setProperty('--depth', depth.toFixed(3));
+                below = depth;
+            }
         });
         stairs.forEach((ol) => {
             const r = ol.getBoundingClientRect();

@@ -208,10 +208,19 @@ return [
             ['type' => 'deck', 'k' => 'What you leave with', 'h' => ['Problem. Priority.', 'Fix. Next step.'],
              'note' => 'Dealt from a real project: SpringKleaners, a Cape Town cleaning service.', 'note_href' => '/work/springkleaners',
              'items' => [
-                 ['k' => 'Problem', 't' => 'Visitors couldn’t see a price.', 'p' => 'Everyone wanted to know what a clean costs and whether their suburb was covered. The site answered neither, so most left instead of phoning.'],
-                 ['k' => 'Priority', 't' => 'Price first, then coverage.', 'p' => 'Answering the cost on the page keeps the most visitors. Coverage next, so nobody books their way into a dead end.'],
-                 ['k' => 'Fix', 't' => 'A quote that runs into a booking.', 'p' => 'A price from the details of the job, a suburb check, and the quote and the booking as one flow, built for the phone.'],
-                 ['k' => 'Next step', 't' => 'One flow, not a redesign.', 'p' => 'Ship the quote flow first. The booking that needed a phone call now completes on the page.'],
+                 // foot: the line at the card's foot; cards: the two small cards on the backdrop (t title, s line under it, tag)
+                 ['k' => 'Problem', 't' => 'Visitors couldn’t see a price.', 'p' => 'Everyone wanted to know what a clean costs and whether their suburb was covered. The site answered neither, so most left instead of phoning.',
+                  'foot' => 'Two questions the site never answered.',
+                  'cards' => [['t' => 'Price on the page', 's' => 'What does a clean cost?', 'tag' => 'Missing'], ['t' => 'Suburb check', 's' => 'Do you cover my area?', 'tag' => 'Missing']]],
+                 ['k' => 'Priority', 't' => 'Price first, then coverage.', 'p' => 'Answering the cost on the page keeps the most visitors. Coverage next, so nobody books their way into a dead end.',
+                  'foot' => 'Ranked by what each change keeps.',
+                  'cards' => [['t' => 'Show the price', 's' => 'Keeps the most visitors', 'tag' => 'First'], ['t' => 'Check the suburb', 's' => 'No dead-end bookings', 'tag' => 'Next']]],
+                 ['k' => 'Fix', 't' => 'A quote that runs into a booking.', 'p' => 'A price from the details of the job, a suburb check, and the quote and the booking as one flow, built for the phone.',
+                  'foot' => 'Built for the phone first.',
+                  'cards' => [['t' => 'Instant quote', 's' => 'Step 1 of 4', 'bar' => 1, 'of' => 4], ['t' => 'Booking', 's' => 'Same flow as the quote', 'tag' => 'On the page']]],
+                 ['k' => 'Next step', 't' => 'One flow, not a redesign.', 'p' => 'Ship the quote flow first. The booking that needed a phone call now completes on the page.',
+                  'foot' => 'One change shipped before anything else.',
+                  'cards' => [['t' => 'Quote flow', 's' => 'Price and booking', 'tag' => 'Ship first'], ['t' => 'Full redesign', 's' => 'Only if it pays', 'tag' => 'Later']]],
              ]],
             // the workshops, split around the click: find which side it is, go deep on that side, then plan
             ['type' => 'click', 'k' => 'The workshops', 'h' => ['Before the click,', 'or after it.'],
