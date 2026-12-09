@@ -139,7 +139,10 @@ Route::prefix('luminii')->name('crm.')->middleware(['auth'])->group(function () 
     Route::resource('expenses', \App\Http\Controllers\Crm\ExpenseController::class)->names('expenses');
 
     // Recurring Invoices
-    Route::resource('recurring', \App\Http\Controllers\Crm\RecurringInvoiceController::class)->names('recurring');
+    // the controller takes $recurringInvoice: name the URL parameter to match, or Laravel hands it an
+    // empty record and show/edit/update/delete all fail
+    Route::resource('recurring', \App\Http\Controllers\Crm\RecurringInvoiceController::class)->names('recurring')
+        ->parameters(['recurring' => 'recurringInvoice']);
 
     // Reports
     Route::get('reports', [\App\Http\Controllers\Crm\ReportsController::class, 'index'])->name('reports');

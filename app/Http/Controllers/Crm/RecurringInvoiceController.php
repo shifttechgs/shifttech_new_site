@@ -69,16 +69,7 @@ class RecurringInvoiceController extends Controller
             'client_message'  => $data['client_message'] ?? null,
         ]);
 
-        foreach (($data['items'] ?? []) as $i => $item) {
-            RecurringInvoiceItem::create([
-                'recurring_invoice_id' => $rec->recurring_invoice_id,
-                'description'          => $item['description'],
-                'quantity'             => $item['quantity'],
-                'unit_price'           => $item['unit_price'],
-                'total'                => $item['quantity'] * $item['unit_price'],
-                'sort_order'           => $i,
-            ]);
-        }
+        $this->saveItems($rec, $data['items'] ?? []);
 
         ActivityLog::record('created', 'RecurringInvoice', $rec->recurring_invoice_id, "Recurring invoice created");
 
@@ -119,17 +110,7 @@ class RecurringInvoiceController extends Controller
             'client_message'  => $data['client_message'] ?? null,
         ]);
 
-        $recurringInvoice->items()->delete();
-        foreach (($data['items'] ?? []) as $i => $item) {
-            RecurringInvoiceItem::create([
-                'recurring_invoice_id' => $recurringInvoice->recurring_invoice_id,
-                'description'          => $item['description'],
-                'quantity'             => $item['quantity'],
-                'unit_price'           => $item['unit_price'],
-                'total'                => $item['quantity'] * $item['unit_price'],
-                'sort_order'           => $i,
-            ]);
-        }
+        $this->saveItems($recurringInvoice, $data['items'] ?? []);
 
         return redirect()->route('crm.recurring.index')->with('success', 'Recurring invoice updated.');
     }
@@ -145,5 +126,21 @@ class RecurringInvoiceController extends Controller
         $recurringInvoice->load(['client', 'items']);
         return view('crm.recurring.show', compact('recurringInvoice'));
     }
-}
 
+    /**
+     * Replaces the schedule's line items. Items hang off the record's numeric id (the
+     * recurring_invoice_items foreign key), and the line total column is line_total.
+     */
+    private function saveItems(RecurringInvoice $rec, array $items): void
+    {
+        $rec->items()->delete();
+        foreach ($items as $item) {
+            $rec->items()->create([
+                'description' => $item['description'],
+                'quantity'    => $item['quantity'],
+                'unit_price'  => $item['unit_price'],
+                'line_total'  => round($item['quantity'] * $item['unit_price'], 2),
+            ]);
+        }
+    }
+}

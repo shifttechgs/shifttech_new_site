@@ -38,7 +38,7 @@
             <thead><tr><th>Description</th><th>Qty</th><th>Unit Price</th><th>Total</th></tr></thead>
             <tbody>
             @forelse($recurringInvoice->items as $item)
-            <tr><td>{{ $item->description }}</td><td>{{ $item->quantity }}</td><td>R {{ number_format($item->unit_price, 2) }}</td><td style="font-weight:600;">R {{ number_format($item->total, 2) }}</td></tr>
+            <tr><td>{{ $item->description }}</td><td>{{ $item->quantity }}</td><td>R {{ number_format($item->unit_price, 2) }}</td><td style="font-weight:600;">R {{ number_format($item->line_total, 2) }}</td></tr>
             @empty
             <tr><td colspan="4"><div class="crm-empty" style="padding:1rem;"><p class="crm-empty-text">No items</p></div></td></tr>
             @endforelse
