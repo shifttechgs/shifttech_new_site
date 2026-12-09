@@ -973,22 +973,94 @@ html:not(.js) .hw__rule, .hw--still .hw__rule { display: none; }
 .cta__ways a:hover svg { color: #84b63a; }
 .cta__where { margin-top: 18px; font-size: 12px; color: rgb(244 242 234 / .4); }
 
-/* the form, in a dialog, on night space */
-.ctd { width: min(620px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 0; border: 1px solid rgb(244 242 234 / .14); border-radius: 14px; background: #0f141a; color: #f4f2ea; }
-.ctd::backdrop { background: rgb(5 7 10 / .72); }
-.ctd__in { padding: 30px; }
-.ctd__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
-.ctd__title { font-size: 30px; font-weight: 300; letter-spacing: -.045em; }
-.ctd__x { width: 40px; height: 40px; border: 1px solid rgb(244 242 234 / .2); border-radius: 50%; background: none; color: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
-.ctd .field label { color: rgb(244 242 234 / .55); font-weight: 500; }
-.ctd .field input, .ctd .field select, .ctd .field textarea { background: rgb(244 242 234 / .06); color: #f4f2ea; font-weight: 400; }
-.ctd .field input::placeholder, .ctd .field textarea::placeholder, .ctd .field select:invalid { color: rgb(244 242 234 / .35); }
-.ctd .field select option { color: #07181a; }
-.ctd .field input:focus, .ctd .field select:focus, .ctd .field textarea:focus { box-shadow: 0 0 0 1px #f4f2ea; }
-.ctd .select::after { border-color: rgb(244 242 234 / .6); }
-.ctd .btn-submit { background: #f4f2ea; color: #07181a; border-radius: 100px; height: 46px; }
-.ctd .form.is-complete .btn-submit:hover { background: #84b63a; }
-.ctd .form__status.ok { background: rgb(132 182 58 / .12); color: #f4f2ea; }
+/* the form, in a dialog: the /contact form card's look (work.css: CONTACT, .choice), the same
+   pills, shapes, colours and type, in a tighter vertical rhythm so it fits a laptop screen
+   without scrolling: about 775px tall on desktop, stepping down on shorter screens (below).
+   Additions of its own: a close button pinned in the corner, and a full-screen sheet on phones. */
+.ctd {
+    --paper: #eff4f7; --ink: #10201b; --ink-2: rgb(16 32 27 / .58); --ink-3: rgb(16 32 27 / .4); --line: rgb(16 32 27 / .14);
+    --pad: clamp(24px, 2.4vw, 32px);
+    width: min(720px, calc(100vw - 32px)); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); padding: 0; overflow-y: auto; overscroll-behavior: contain;
+    border: 0; border-radius: 0; background: #fff; color: var(--ink); box-shadow: 0 30px 80px rgb(5 7 10 / .35);
+}
+.ctd::backdrop { background: rgb(5 7 10 / .6); }
+.ctd__in { padding: 0 var(--pad) var(--pad); }
+/* the close button stays pinned in the corner while the form scrolls (a zero-height sticky bar) */
+.ctd__bar { position: sticky; top: 0; z-index: 3; height: 0; display: flex; justify-content: flex-end; }
+.ctd__head { padding: var(--pad) 44px 0 0; }
+.ctd__title { color: var(--deep); font-size: clamp(28px, 2.4vw, 34px); line-height: 1; font-weight: 300; letter-spacing: -.05em; }   /* .ctp__title */
+.ctd__sub { margin: 8px 0 22px; font-size: 15px; color: var(--ink-2); }                                                               /* .ctp__sub */
+.ctd__x { flex: none; width: 40px; height: 40px; margin: 14px 14px 0 0; border: 1px solid var(--line); border-radius: 50%; background: #fff; color: var(--ink); font-size: 22px; line-height: 1; cursor: pointer; transition: border-color .25s, background-color .25s; }
+@media (hover: hover) { .ctd__x:hover { border-color: var(--ink); background: var(--paper); } }
+
+/* the fields: .ctp, tighter */
+.ctd .form { gap: 16px; }
+.ctd .field { gap: 8px; }
+.ctd .form__row--3 { grid-template-columns: 1fr 1fr 1fr; }   /* first, last, company on one line: saves a whole row */
+.ctd .field input, .ctd .field select, .ctd .field textarea { height: 46px; background: var(--paper); font-size: 15px; }
+.ctd .field textarea { height: 100px; }
+.ctd .field label { color: var(--ink-2); }
+.ctd .field label small { font-weight: 400; color: var(--ink-3); }
+.ctd .btn-submit { height: 50px; border-radius: 999px; background: var(--ink); color: var(--paper); font-size: 16px; opacity: .45; transition: opacity .25s var(--ease-out), background-color .3s, color .3s; }
+.ctd .form.is-complete .btn-submit { opacity: 1; }
+.ctd .form.is-complete .btn-submit:hover { background: var(--lime); color: var(--ink); }
+.ctd .form__status.ok { background: var(--deep); color: var(--white); }
+
+/* pill choices (topic, budget): work.css .choice */
+.ctd .choice { margin: 0; padding: 0; border: 0; min-width: 0; }
+.ctd .choice legend { padding: 0 0 8px 12px; font-size: 14px; line-height: 1.2; font-weight: 600; letter-spacing: -.03em; color: var(--ink-2); }
+.ctd .choice legend small { font-weight: 400; color: var(--ink-3); }
+.ctd .choice__opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.ctd .choice__opt { position: relative; cursor: pointer; }
+.ctd .choice__opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.ctd .choice__box { display: inline-flex; align-items: center; gap: 10px; height: 42px; padding: 0 16px 0 12px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--deep); font-size: 14px; font-weight: 500; letter-spacing: -.02em; transition: background-color .25s var(--ease-out), border-color .25s var(--ease-out), color .25s var(--ease-out); }
+.ctd .choice__mark { position: relative; flex: none; width: 18px; height: 18px; border: 1px solid var(--ink-3); border-radius: 50%; transition: border-color .25s var(--ease-out); }
+.ctd .choice__mark::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--lime); scale: 0; transition: scale .3s var(--ease-expo); }
+@media (hover: hover) { .ctd .choice__opt:hover .choice__box { border-color: var(--deep); } }
+.ctd .choice__opt input:checked + .choice__box { background: var(--deep); border-color: var(--deep); color: var(--white); }
+.ctd .choice__opt input:checked + .choice__box .choice__mark { border-color: var(--lime); }
+.ctd .choice__opt input:checked + .choice__box .choice__mark::after { scale: 1; }
+.ctd .choice__opt input:focus-visible + .choice__box { outline: 2px solid var(--lime); outline-offset: 2px; }
+.ctd .choice[aria-invalid="true"] .choice__box { border-color: #c4314b; }
+.ctd .choice .field__err { display: block; margin-top: 10px; }
+.ctd .choice .field__err:empty { display: none; }
+
+/* shorter screens: the same look, smaller steps, so it still fits without scrolling */
+@media (max-height: 820px) {
+    .ctd { --pad: 24px; }
+    .ctd__title { font-size: 28px; }
+    .ctd__sub { margin: 6px 0 16px; font-size: 14px; }
+    .ctd .form { gap: 12px; }
+    .ctd .field { gap: 6px; }
+    .ctd .choice legend { padding-bottom: 6px; }
+    .ctd .choice__opts { gap: 6px; }
+    .ctd .choice__box { height: 36px; }
+    .ctd .field input { height: 42px; }
+    .ctd .field textarea { height: 72px; }
+    .ctd .btn-submit { height: 46px; }
+}
+@media (max-height: 700px) {
+    .ctd__sub { display: none; }
+    .ctd__head { padding-bottom: 14px; }
+    .ctd .choice__box { height: 34px; }
+    .ctd .field textarea { height: 60px; }
+}
+
+/* phones: a full-screen sheet; first and last name side by side, company on its own line */
+@media (max-width: 560px) {
+    .ctd { width: 100%; max-width: 100%; height: 100%; max-height: 100%; height: 100dvh; max-height: 100dvh; margin: 0; }
+    .ctd .form__row { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .ctd .form__row--3 > :last-child { grid-column: 1 / -1; }
+    .ctd .choice__box { height: 36px; padding: 0 13px 0 10px; font-size: 13px; }
+    .ctd .choice__mark { width: 16px; height: 16px; }
+    .ctd .field textarea { height: 88px; }
+    .ctd__bar { top: env(safe-area-inset-top); }
+    .ctd__head { padding-top: calc(var(--pad) + env(safe-area-inset-top)); }
+    .ctd__in { padding-bottom: calc(var(--pad) + env(safe-area-inset-bottom)); }
+    .ctd .field label small { font-size: 12px; }
+    .ctd .field input, .ctd .field textarea { font-size: 16px; }   /* under 16px, iOS zooms in on focus */
+}
+@media (max-width: 360px) { .ctd .form__row { grid-template-columns: 1fr; } }
 
 /* ==========================================================================
    FOOTER (after lpas.com): image panel with big links, then a calm base
@@ -1158,7 +1230,7 @@ body { background: transparent; padding-bottom: 0; }
 .sel__sub span { color: rgb(244 242 234 / .35); }
 .sel__go { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgb(244 242 234 / .25); transition: background-color .3s, border-color .3s, color .3s; }
 .sel__go svg { width: 10px; height: 10px; }
-.sel__item--big:hover .sel__img img { scale: 1.035; }
+@media (hover: hover) { .sel__item--big:hover .sel__img img { scale: 1.04; } }
 .sel__item--big:hover .sel__go { background: #84b63a; border-color: #84b63a; color: #07181a; }
 .sel__item--big .sel__name { font-size: 20px; }
 
@@ -1372,7 +1444,17 @@ body { background: transparent; padding-bottom: 0; }
 .ins__card--all { background: #fff; color: var(--ink); }
 .ins__card--all .ins__cat { color: var(--ink-2); }
 .ins__card--all .ins__go { color: var(--ink); }
-.ins__card--all:hover { background: #eff4f7; }
+/* hover: the card stays white and flat (no lift, no drop shadow). It used to turn #eff4f7, the
+   section's own paper, so the card melted into the page and looked like it vanished. Now a fine
+   ink hairline draws round it, the title goes deep green, and the arrow slides (above). */
+.ins__card { border-radius: 0; transition: background-color .35s, box-shadow .5s cubic-bezier(.22, 1, .36, 1); }
+.ins__card:focus-visible, .ins__lead:focus-visible { border-radius: 0; }   /* square corners, focus ring included */
+.ins__card .ins__h { transition: color .5s cubic-bezier(.22, 1, .36, 1); }
+.ins__card:hover, .ins__card--all:hover { background: #fff; }
+@media (hover: hover) {
+    .ins__card:hover, .ins__card--all:hover { box-shadow: inset 0 0 0 1px rgb(16 32 27 / .22); }
+    .ins__card:hover .ins__h { color: var(--deep, #00302e); }
+}
 
 /* ==========================================================================
    05 HOW WE WORK (after hamol.studio "Our approach"): four columns, hairline
@@ -1501,12 +1583,16 @@ body { background: transparent; padding-bottom: 0; }
     position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none;
     padding: 9px 15px; border-radius: 100px; background: #f4f2ea; color: #10201b;
     font: 500 13px/1 var(--f-sans); letter-spacing: -.01em; white-space: nowrap;
-    opacity: 0; transform: translate3d(var(--cx, 0), var(--cy, 0), 0) translate(14px, 14px) scale(.7);
-    transition: opacity .3s cubic-bezier(.16, 1, .3, 1), transform .35s cubic-bezier(.16, 1, .3, 1), background-color .3s, color .3s;
+    /* position on `translate` (journey.js eases it after the pointer every frame, untransitioned);
+       only the pop in/out on `transform` is transitioned. Sharing one transitioned transform made
+       every mouse move restart a .35s animation, so the pill swam and stuttered behind the pointer. */
+    translate: -200px -200px; will-change: translate, transform;
+    opacity: 0; transform: translate(14px, 14px) scale(.7); transform-origin: 0 0;
+    transition: opacity .45s cubic-bezier(.22, 1, .36, 1), transform .55s cubic-bezier(.22, 1, .36, 1), background-color .4s, color .4s;
 }
-.cursor-pill.on { opacity: 1; transform: translate3d(var(--cx, 0), var(--cy, 0), 0) translate(14px, 14px) scale(1); }
+.cursor-pill.on { opacity: 1; transform: translate(14px, 14px) scale(1); }
 .cursor-pill.is-light { background: #10201b; color: #f4f2ea; }
-.cursor-pill.is-down { transform: translate3d(var(--cx, 0), var(--cy, 0), 0) translate(14px, 14px) scale(.9); }
+.cursor-pill.is-down { transform: translate(14px, 14px) scale(.9); }
 @media (hover: none), (max-width: 900px) { .cursor-pill { display: none; } }
 
 /* ==========================================================================
@@ -1633,13 +1719,16 @@ body { background: transparent; padding-bottom: 0; }
 /* pointer, plain: no glow, trail or pulse. Only over clickable things does a circle ease in
    beneath the arrow, inverting what it covers (difference blend), and shrink on press. */
 .cursor { z-index: 1001; mix-blend-mode: difference; }
+/* one 46px circle that grows and shrinks by scale (compositor only), not by width/height,
+   which re-laid-out and repainted it on every frame of the ease */
 .cursor__dot {
-    width: 0; height: 0; background: #f4f2ea; box-shadow: none; animation: none; opacity: 0;
-    transition: width .45s cubic-bezier(.16, 1, .3, 1), height .45s cubic-bezier(.16, 1, .3, 1), opacity .3s;
+    width: 46px; height: 46px; background: #f4f2ea; box-shadow: none; animation: none; opacity: 0;
+    transform: translate(-50%, -50%) scale(0); will-change: transform;
+    transition: transform .6s cubic-bezier(.22, 1, .36, 1), opacity .4s, background-color .4s, box-shadow .4s;
 }
-.cursor.is-link .cursor__dot { width: 46px; height: 46px; background: #f4f2ea; box-shadow: none; opacity: 1; }
-.cursor.is-down .cursor__dot { width: 0; height: 0; }
-.cursor.is-down.is-link .cursor__dot { width: 34px; height: 34px; }
+.cursor.is-link .cursor__dot { width: 46px; height: 46px; transform: translate(-50%, -50%) scale(1); background: #f4f2ea; box-shadow: none; opacity: 1; }
+.cursor.is-down .cursor__dot { width: 46px; height: 46px; transform: translate(-50%, -50%) scale(0); }
+.cursor.is-down.is-link .cursor__dot { width: 46px; height: 46px; transform: translate(-50%, -50%) scale(.74); }
 .cursor-trail { display: none; }
 
 /* featured insight: the same one-pixel line diagram as How we work, in dark ink on cream */
@@ -1696,7 +1785,7 @@ body { background: transparent; padding-bottom: 0; }
         box-shadow: 0 0 0 1px rgb(16 32 27 / .3), 0 6px 16px rgb(16 32 27 / .12);
     }
 }
-.sv__go, .sel__go { transition: background-color .35s, box-shadow .35s, color .35s, rotate .45s cubic-bezier(.16, 1, .3, 1); }
+.sv__go, .sel__go { transition: background-color .5s cubic-bezier(.22, 1, .36, 1), box-shadow .5s cubic-bezier(.22, 1, .36, 1), color .5s cubic-bezier(.22, 1, .36, 1), rotate .6s cubic-bezier(.22, 1, .36, 1); }
 
 /* the spiral dissolves into the night at every edge instead of being cut by the screen.
    It is drawn on the shared 3D layer behind the page, so the fade is a night vignette laid
@@ -1726,11 +1815,12 @@ body { background: transparent; padding-bottom: 0; }
    ========================================================================== */
 .js :is(.sel__item, .ins__lead, .ins__card) {
     opacity: 0; translate: 0 90px;
-    transition: opacity .4s var(--ease-out), translate .5s var(--ease-out), background-color .35s;
+    transition: opacity .4s var(--ease-out), translate .5s var(--ease-out), background-color .35s, box-shadow .5s cubic-bezier(.22, 1, .36, 1);
 }
+/* box-shadow stays in these lists (undelayed) for the blog cards' hover hairline */
 .js :is(.sel__item, .ins__lead, .ins__card).is-in {
     opacity: 1; translate: 0 0;
-    transition: opacity .9s var(--ease-out) var(--lag, 0s), translate 1.3s var(--ease-expo) var(--lag, 0s), background-color .35s;
+    transition: opacity .9s var(--ease-out) var(--lag, 0s), translate 1.3s var(--ease-expo) var(--lag, 0s), background-color .35s, box-shadow .5s cubic-bezier(.22, 1, .36, 1);
 }
 .sel__face { position: relative; overflow: hidden; }
 /* the cover (page paper) and the shade */
@@ -1748,21 +1838,27 @@ body { background: transparent; padding-bottom: 0; }
     background: #07181a; opacity: .5; transition: opacity .4s var(--ease-out);
 }
 .js .sel__item.is-in .sel__img::before { opacity: 0; transition: opacity 1.4s var(--ease-out) calc(var(--lag, 0s) + .3s); }
-/* the big shot settles (hover zooms stay on `scale`, so they compose with this) */
-.js .sel__item--big .sel__img img { transform: scale(1.15); transition: transform .5s var(--ease-out); }
+/* the big shot settles (hover zooms stay on `scale`, so they compose with this). Both lists
+   keep `scale` in them: a transition list replaces the base one, and without it the hover
+   zoom snapped instead of easing. The scale transition has no delay, so hover answers at once. */
+.js .sel__item--big .sel__img img { transform: scale(1.15); transition: transform .5s var(--ease-out), scale 1.4s cubic-bezier(.22, 1, .36, 1); }
 .js .sel__item--big.is-in .sel__img img {
-    transform: none; transition: transform 1.8s var(--ease-expo) calc(var(--lag, 0s) + .05s);
+    transform: none; transition: transform 1.8s var(--ease-expo) calc(var(--lag, 0s) + .05s), scale 1.4s cubic-bezier(.22, 1, .36, 1);
 }
+/* each big shot keeps its own GPU layer on mouse devices, so the zoom never stalls on its first
+   frame while the browser promotes and re-rasters the picture */
+@media (hover: hover) and (pointer: fine) { .sel__item--big .sel__img img { will-change: transform, scale; backface-visibility: hidden; } }
 /* the words: leaving, quick and together */
 .js :is(.sel__item, .ins__lead, .ins__card) :is(.sel__face blockquote, .sel__note, .sel__name, .sel__sub, .ins__h, .ins__ex) {
     opacity: 0; translate: 0 14px;
-    transition: opacity .3s var(--ease-out), translate .35s var(--ease-out);
+    transition: opacity .3s var(--ease-out), translate .35s var(--ease-out), color .5s cubic-bezier(.22, 1, .36, 1);
 }
 /* arriving: one after another */
 .js :is(.sel__item, .ins__lead, .ins__card).is-in :is(.sel__face blockquote, .sel__note, .sel__name, .sel__sub, .ins__h, .ins__ex) {
     opacity: 1; translate: 0 0;
-    transition: opacity .7s var(--ease-out), translate 1s var(--ease-expo);
-    transition-delay: calc(var(--lag, 0s) + .35s + var(--s, 0) * .09s);
+    transition: opacity .7s var(--ease-out), translate 1s var(--ease-expo), color .5s cubic-bezier(.22, 1, .36, 1);
+    /* the entrance waits its turn; the hover colour (blog card titles) answers at once */
+    transition-delay: calc(var(--lag, 0s) + .35s + var(--s, 0) * .09s), calc(var(--lag, 0s) + .35s + var(--s, 0) * .09s), 0s;
 }
 .no-card-motion :is(.sel__item, .ins__lead, .ins__card),
 .no-card-motion :is(.sel__item, .ins__lead, .ins__card) *,

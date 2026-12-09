@@ -182,7 +182,7 @@
                 <li><span>Buried in admin?</span> <span class="dr__a">Systems that do the busywork for you.</span></li>
             </ul>
             <p class="dr__cta">
-                <a class="dr__pill" href="#work" data-track="cta_hero_work">see all work</a>
+                <a class="dr__pill" href="{{ url('/work') }}" data-track="cta_hero_work">see all work</a>
                 <span class="dr__dot" aria-hidden="true"></span>
             </p>
         </div>
@@ -523,7 +523,7 @@
         @endforeach
     </ol>
 
-    <a class="ap__first" href="#contact" data-track="cta_process">Step one is a free 20-minute call <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v10M2 7l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></a>
+    <a class="ap__first" href="{{ url('/contact') }}" data-track="cta_process">Step one is a free 20-minute call <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v10M2 7l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></a>
 </section>
 
 @php
@@ -614,53 +614,65 @@
 </section>
 
 <dialog class="ctd" id="ct-dialog" aria-labelledby="ct-title">
+    <div class="ctd__bar"><button class="ctd__x" type="button" data-close-form aria-label="Close">×</button></div>
     <div class="ctd__in">
         <header class="ctd__head">
             <h2 class="ctd__title" id="ct-title">Tell us the problem</h2>
-            <button class="ctd__x" type="button" data-close-form aria-label="Close">×</button>
+            <p class="ctd__sub">Replies within one working day. No sales team, no obligation.</p>
         </header>
+        {{-- the same form as /contact (redesign/contact.blade.php): pill choices for topic and budget, plus company --}}
         <form class="form" id="ct-form" novalidate aria-labelledby="ct-title">
-            <div class="form__row">
+            <fieldset class="choice" id="f-service" aria-describedby="e-service">
+                <legend>What is it about?</legend>
+                <div class="choice__opts">
+                    @foreach ([...$formServices, 'Not sure yet'] as $name)
+                        <label class="choice__opt"><input type="radio" name="service" value="{{ $name }}" required><span class="choice__box"><span class="choice__mark" aria-hidden="true"></span>{{ $name }}</span></label>
+                    @endforeach
+                </div>
+                <span class="field__err" id="e-service"></span>
+            </fieldset>
+            <fieldset class="choice">
+                <legend>Budget <small>(optional)</small></legend>
+                <div class="choice__opts">
+                    @foreach (['' => 'Not sure yet', '15000' => 'Under R 25 000', '50000' => 'R 25 000 to R 75 000', '150000' => 'R 75 000 to R 250 000', '400000' => 'R 250 000 to R 550 000', '550000' => 'R 550 000 or more'] as $val => $label)
+                        <label class="choice__opt"><input type="radio" name="budget" value="{{ $val }}" @if ($val === '') checked @endif><span class="choice__box"><span class="choice__mark" aria-hidden="true"></span>{{ $label }}</span></label>
+                    @endforeach
+                </div>
+            </fieldset>
+            <div class="form__row form__row--3">
                 <div class="field">
-                    <label for="f-first">First Name</label>
-                    <input id="f-first" name="first" autocomplete="given-name" required maxlength="50" placeholder="Enter first name">
+                    <label for="f-first">First name</label>
+                    <input id="f-first" name="first" autocomplete="given-name" required maxlength="50" placeholder="Peter">
                     <span class="field__err" id="e-first"></span>
                 </div>
                 <div class="field">
-                    <label for="f-last">Last Name</label>
-                    <input id="f-last" name="last" autocomplete="family-name" maxlength="50" placeholder="Enter last name">
+                    <label for="f-last">Last name</label>
+                    <input id="f-last" name="last" autocomplete="family-name" maxlength="50" placeholder="Harris">
+                </div>
+                <div class="field">
+                    <label for="f-company">Company <small>(optional)</small></label>
+                    <input id="f-company" name="company" autocomplete="organization" maxlength="100" placeholder="Your company">
                 </div>
             </div>
             <div class="form__row">
                 <div class="field">
                     <label for="f-email">Email</label>
-                    <input id="f-email" name="email" type="email" autocomplete="email" required maxlength="150" placeholder="Your Email">
+                    <input id="f-email" name="email" type="email" autocomplete="email" required maxlength="150" placeholder="peter@company.com">
                     <span class="field__err" id="e-email"></span>
                 </div>
                 <div class="field">
-                    <label for="f-phone">Phone Number</label>
-                    <input id="f-phone" name="phone" type="tel" autocomplete="tel" maxlength="20" placeholder="Enter your number">
+                    <label for="f-phone">Phone <small>(optional)</small></label>
+                    <input id="f-phone" name="phone" type="tel" autocomplete="tel" maxlength="20" placeholder="+27 81 234 5678">
                 </div>
             </div>
             <div class="field">
-                <label for="f-service">Service</label>
-                <div class="select">
-                    <select id="f-service" name="service" required>
-                        <option value="">Select...</option>
-                        @foreach ($formServices as $name)<option>{{ $name }}</option>@endforeach
-                        <option>Not sure yet</option>
-                    </select>
-                </div>
-                <span class="field__err" id="e-service"></span>
-            </div>
-            <div class="field">
-                <label for="f-msg">Your Message</label>
-                <textarea id="f-msg" name="message" rows="4" required maxlength="2000" placeholder="Your Message"></textarea>
+                <label for="f-msg">The problem</label>
+                <textarea id="f-msg" name="message" rows="5" required maxlength="2000" placeholder="What's slowing you down, or what you want built. A few sentences is plenty."></textarea>
                 <span class="field__err" id="e-message"></span>
             </div>
             <input type="text" name="honeypot" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
             <input type="hidden" name="form_start_time" value="">
-            <button class="btn-submit" type="submit"><span class="btn-submit__label">Submit</span></button>
+            <button class="btn-submit" type="submit"><span class="btn-submit__label">Send it</span></button>
             <p class="form__status" role="status" aria-live="polite"></p>
         </form>
     </div>

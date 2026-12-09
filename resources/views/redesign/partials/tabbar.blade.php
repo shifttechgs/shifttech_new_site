@@ -30,7 +30,7 @@
         <svg class="tb__ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.6"/></svg>
         <span class="tb__lbl">Work</span>
     </a>
-    <a class="tb__start" href="{{ $tbHome ? '#contact' : url('/contact') }}" @if ($tbContact) aria-current="page" @endif data-track="tab_start">
+    <a class="tb__start" href="{{ url('/contact') }}" @if ($tbContact) aria-current="page" @endif data-track="tab_start">
         <span class="tb__disc" aria-hidden="true"><span class="tb__start-ring"></span><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8.5 7H17v8.5"/></svg></span>
         <span class="tb__lbl">Start</span>
     </a>

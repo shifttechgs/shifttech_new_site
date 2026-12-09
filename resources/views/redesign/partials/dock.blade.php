@@ -35,11 +35,12 @@
                 </ul>
             </div>
         </li>
-        {{-- on the home page insights and contact are its own sections; elsewhere their pages --}}
-        <li><a href="{{ $onHome ? '#insights' : url('/blog') }}" @if ($onHome) data-spy="insights" @endif @if ($onBlog) aria-current="page" @endif>insights</a></li>
-        <li><a href="{{ $onHome ? '#contact' : url('/contact') }}" @if ($onHome) data-spy="contact" @endif @if ($onContact) aria-current="page" @endif>contact</a></li>
+        {{-- insights, contact and "start a project" open their pages from every page, the home page
+             included (on the home page they used to jump to its own sections, which read as broken links) --}}
+        <li><a href="{{ url('/blog') }}" @if ($onBlog) aria-current="page" @endif>insights</a></li>
+        <li><a href="{{ url('/contact') }}" @if ($onContact) aria-current="page" @endif>contact</a></li>
     </ul>
-    <a class="dock__cta" href="{{ $onHome ? '#contact' : url('/contact') }}" data-track="cta_dock">
+    <a class="dock__cta" href="{{ url('/contact') }}" data-track="cta_dock">
         <span>start a project</span>
         <span class="dock__arrow" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12"><path d="M4 12 12 4M5.5 4H12v6.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span>
     </a>
