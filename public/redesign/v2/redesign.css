@@ -51,8 +51,8 @@
     --gap: 16px;              /* Mads service grid gutter */
     --r-panel: 0;             /* sections: square corners (no rounded panels) */
     --r-hero: 0;              /* the hero and globe folds: square too */
-    --r-card: 12px;           /* stat cards + project images (Mads 24, tightened) */
-    --r-tile: 20px;           /* service cards (Mads 48, tightened) */
+    --r-card: 6px;            /* every card: one small radius, site-wide (was 12px; inner pages were square) */
+    --r-tile: 10px;           /* large tiles and panels (was 20px) */
     --r-field: 8px;
     --pad: 32px;              /* Mads panel inner padding */
     --dock-h: 40px;
@@ -67,7 +67,7 @@
 }
 
 @media (max-width: 760px) {
-    :root { --inset: 0px; --r-panel: 0; --r-hero: 0; --r-card: 10px; --r-tile: 16px; --pad: 20px; --gap: 8px; }
+    :root { --inset: 0px; --r-panel: 0; --r-hero: 0; --r-card: 6px; --r-tile: 10px; --pad: 20px; --gap: 8px; }
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -981,7 +981,7 @@ html:not(.js) .hw__rule, .hw--still .hw__rule { display: none; }
     --paper: #eff4f7; --ink: #10201b; --ink-2: rgb(16 32 27 / .58); --ink-3: rgb(16 32 27 / .4); --line: rgb(16 32 27 / .14);
     --pad: clamp(24px, 2.4vw, 32px);
     width: min(720px, calc(100vw - 32px)); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); padding: 0; overflow-y: auto; overscroll-behavior: contain;
-    border: 0; border-radius: 0; background: #fff; color: var(--ink); box-shadow: 0 30px 80px rgb(5 7 10 / .35);
+    border: 0; border-radius: var(--r-tile); background: #fff; color: var(--ink); box-shadow: 0 30px 80px rgb(5 7 10 / .35);
 }
 .ctd::backdrop { background: rgb(5 7 10 / .6); }
 .ctd__in { padding: 0 var(--pad) var(--pad); }
@@ -1447,8 +1447,9 @@ body { background: transparent; padding-bottom: 0; }
 /* hover: the card stays white and flat (no lift, no drop shadow). It used to turn #eff4f7, the
    section's own paper, so the card melted into the page and looked like it vanished. Now a fine
    ink hairline draws round it, the title goes deep green, and the arrow slides (above). */
-.ins__card { border-radius: 0; transition: background-color .35s, box-shadow .5s cubic-bezier(.22, 1, .36, 1); }
-.ins__card:focus-visible, .ins__lead:focus-visible { border-radius: 0; }   /* square corners, focus ring included */
+.ins__card { border-radius: var(--r-card); transition: background-color .35s, box-shadow .5s cubic-bezier(.22, 1, .36, 1); }
+.ins__card:focus-visible, .ins__lead:focus-visible { border-radius: var(--r-card); }   /* the card radius, focus ring included */
+.ins__art { border-radius: var(--r-card); }
 .ins__card .ins__h { transition: color .5s cubic-bezier(.22, 1, .36, 1); }
 .ins__card:hover, .ins__card--all:hover { background: #fff; }
 @media (hover: hover) {
@@ -2378,3 +2379,21 @@ html:not(.js) .fx__flag i { opacity: 1; translate: 0 0; }
 .dr__tip, .dr__tip-go { border-radius: 0; }
 .dr__tip { padding: 0 0 0 14px; gap: 14px; height: 38px; }
 .dr__tip-go { display: flex; align-items: center; align-self: stretch; padding: 0 14px; font-size: 12px; letter-spacing: .02em; }
+
+/* ---- ONE RADIUS, WHOLE SITE ----
+   Everything box-shaped takes the shared corners: --r-card (6px) for cards, fields, images and
+   small boxes; --r-tile (10px) for large panels and menus. Buttons, tags and the dock stay
+   fully round (that is their shape, not a card corner); circles stay circles. The home page's
+   project images drop their cut corner for the same rounded corner. */
+.skip, .form__status.ok, .btn-submit, .field input, .field select, .field textarea,
+.sv__thumb, .sel__face, .dock .dock__sub a { border-radius: var(--r-card); }
+.dock__sub ul { border-radius: var(--r-tile); }
+.sel__img, .sel__item--big .sel__img, .sel__row--flip .sel__item--big .sel__img { border-radius: var(--r-card); clip-path: none; }
+.sel__item--big .sel__img picture,
+.sel__row--flip .sel__item--big .sel__img picture { clip-path: none; border-radius: var(--r-card); overflow: hidden; }
+@media (max-width: 900px) {
+    .tb-sheet__panel { border-radius: var(--r-tile); }
+    .tb-sheet__list a, .tb-sheet__all { border-radius: var(--r-card); }
+}
+/* the pill-shaped buttons in the contact form and pop-up stay pills */
+.ctd .btn-submit, .ctp .btn-submit { border-radius: 999px; }

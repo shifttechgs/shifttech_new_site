@@ -200,7 +200,7 @@
    bottom-left (the top-left is where every site keeps its logo), bottom-right on flipped rows.
    The plate is 16:10; the image's frame is centred on it in the same shape, sized from the
    image's own proportions (--ar, read in cover.blade.php) so the whole page shows, uncropped. */
-.pg { --r-card: 0; }
+/* cards take the site-wide --r-card (6px) here too; the covers keep their cut corner, below */
 .cv { --cut: polygon(0 0, 100% 0, 100% 100%, 9% 100%, 0 86%); clip-path: var(--cut); border-radius: 0; container-type: size; }
 .wl__item--flip .cv { --cut: polygon(0 0, 100% 0, 100% 86%, 91% 100%, 0 100%); }
 :is(.wl__img, .cs__cover, .wg__img).cv { aspect-ratio: 16 / 10; }
@@ -984,53 +984,83 @@ html:not(.js) .wt { display: none; }
     .sp-stg__step:nth-child(2) { grid-column: auto; }
 }
 
-/* ---- the deck (after eezyinn.de's "The result") ----
-   The section is tall and its inside pins to the screen. The cards start stacked in the
-   middle, fanned and face down (solid ShiftTech green, a lime number and ring); as you
-   scroll, one after another they deal out to their place in the row and turn over to their
-   white face. work.js sets --t (0 = in the stack, 1 = dealt and face up) and --lift (the
-   little rise mid-turn) per card. Default --t: 1, so without JS the faces simply show. */
-.sp-deck { --n: 4; position: relative; height: calc(100vh + var(--n) * 55vh); }
-.sp-deck__pin { position: sticky; top: 0; height: 100vh; width: min(1280px, 100%); margin: 0 auto; padding: 0 var(--sp-x); box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: clamp(36px, 5vh, 64px); }
-.sp-deck__head .sp-h { max-width: none; }
-.sp-deck__stage { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 14px; perspective: 1600px; }
-.sp-dc {
-    --t: 1; --lift: 0;
-    position: relative; z-index: calc(10 - var(--i));
-    /* from the stack (each card pulled towards the middle, fanned) to its place */
-    translate: calc((1 - var(--t)) * var(--c) * -62%) calc((1 - var(--t)) * (var(--c) * var(--c)) * 10px - var(--lift) * 26px);
-    rotate: calc((1 - var(--t)) * var(--c) * 4deg);
-    scale: calc(1 + var(--lift) * .04);
+/* ---- THE STACK: stacked panels that reveal as you scroll (after getfluent.co.za's "What we do") ----
+   A centred heading, then one panel per step. The panel is a soft, out-of-focus backdrop in
+   muted brand tones (three blurred shapes and a fine grain, so it reads as a photo out of
+   focus, not a gradient); a white card holds the words on one half, 8px in from the edge, and
+   two small white cards float on the other half, the sides swapping each step. Every panel
+   pins at the same height below the dock, so each slides up over the last; the covered one
+   eases back a little (--depth from work.js, scale only, so it runs on the compositor). */
+.sp-stack { --top: 92px; padding: clamp(90px, 14vh, 170px) 0; }
+.sp-stack__in { width: min(1280px, 100%); margin: 0 auto; padding: 0 var(--sp-x); box-sizing: border-box; }
+.sp-stack__head { max-width: 880px; margin: 0 auto clamp(48px, 7vh, 80px); text-align: center; }
+.sp-stack__head .sp-h { max-width: none; }
+.sp-stack__note { margin-top: 18px; font-size: 15px; color: var(--ink-2); }
+.sp-stack__note a { color: var(--deep); text-decoration: underline; text-decoration-color: var(--lime); text-underline-offset: 4px; }
+.sp-stack__list { margin: 0; padding: 0; list-style: none; }
+.sp-sc { --depth: 0; position: sticky; top: var(--top); margin-bottom: 16px; }
+.sp-sc:last-child { margin-bottom: 0; }
+.sp-sc__panel {
+    position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 8px; box-sizing: border-box;
+    height: min(680px, calc(100vh - var(--top) - 24px)); min-height: 500px;
+    border-radius: var(--r-tile); overflow: hidden; isolation: isolate;
+    transform-origin: 50% 0; scale: calc(1 - min(var(--depth), 2) * .03); will-change: scale;
 }
-.sp-dc.is-moving { z-index: 20; }
-.sp-dc.is-dealt { z-index: 1; }   /* landed cards lie under the ones still in the stack, as on eezyinn */
-.sp-dc__inner { display: grid; height: 100%; transform-style: preserve-3d; transform: rotateY(calc((1 - var(--t)) * 180deg)); }
-.sp-dc__face { grid-area: 1 / 1; min-height: clamp(300px, 38vh, 380px); border-radius: var(--r-card); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.sp-dc__front { display: flex; flex-direction: column; padding: clamp(24px, 2.6vw, 44px); background: #fff; }
-.sp-dc__back { position: relative; display: flex; flex-direction: column; padding: clamp(24px, 2.6vw, 44px); background: var(--space); color: var(--white); transform: rotateY(180deg); }
-/* the back in the home page's dark (--space, its dark sections and buttons) and set in type like
-   the front: a big light number in lime, the word in off-white, the real logo, as "How we work" */
-.sp-dc__num { font-size: clamp(56px, 5.4vw, 96px); line-height: .8; font-weight: 300; letter-spacing: -.06em; color: var(--lime); }
-.sp-dc__word { margin-top: auto; font-size: clamp(26px, 2.4vw, 40px); line-height: 1; font-weight: 300; letter-spacing: -.045em; }
-.sp-dc__logo { width: 96px; height: auto; margin-top: 22px; opacity: .55; }
-.sp-dc__front .sp-lev__n { font-size: clamp(56px, 5.4vw, 96px); line-height: .8; font-weight: 300; letter-spacing: -.06em; color: var(--deep); }
-.sp-dc__front .sp-lev__k { margin-top: 36px; display: flex; align-items: center; gap: 8px; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-2); }
-.sp-dc__front .sp-lev__k::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--lime); }
-.sp-dc__front .sp-lev__t { margin-top: 12px; color: var(--deep); font-size: clamp(22px, 1.9vw, 30px); line-height: 1.06; font-weight: 300; letter-spacing: -.045em; }
-.sp-dc__front .sp-lev__p { margin-top: 12px; font-size: 15px; line-height: 1.55; color: var(--ink-body); }
-/* phones and tablets: no pin, the four cards face up in a grid */
+
+/* the backdrop: a base tone, three soft shapes, a fine grain */
+.sp-sc__bg { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: var(--b0, #d3dbd6); }
+.sp-sc__bg i { position: absolute; border-radius: 50%; filter: blur(70px); }
+.sp-sc__bg i:nth-child(1) { width: 70%; height: 80%; left: var(--x1, -10%); top: var(--y1, -20%); background: var(--b1, #e4e6ea); }
+.sp-sc__bg i:nth-child(2) { width: 60%; height: 70%; left: var(--x2, 50%); top: var(--y2, 40%); background: var(--b2, #b9a58c); opacity: .75; }
+.sp-sc__bg i:nth-child(3) { width: 45%; height: 55%; left: var(--x3, 10%); top: var(--y3, 60%); background: var(--b3, #2d4a44); opacity: .7; }
+.sp-sc__bg::after { content: ""; position: absolute; inset: 0; opacity: .22; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+/* four quiet moods, one per step: mist and sand, sage, stone, deep green */
+.sp-sc--v0 { --b0: #d6dbe0; --b1: #eceef1; --b2: #c9ad8f; --b3: #3f5e58; --x1: -15%; --y1: -25%; --x2: 45%; --y2: 45%; --x3: -5%; --y3: 62%; }
+.sp-sc--v1 { --b0: #cdd8cf; --b1: #e9eee8; --b2: #9fb6a3; --b3: #6d5a48; --x1: 40%; --y1: -30%; --x2: -10%; --y2: 35%; --x3: 60%; --y3: 60%; }
+.sp-sc--v2 { --b0: #d9d5cf; --b1: #f0ede8; --b2: #b8c4c9; --b3: #00302e; --x1: -20%; --y1: 20%; --x2: 55%; --y2: -20%; --x3: 30%; --y3: 70%; }
+.sp-sc--v3 { --b0: #2c4741; --b1: #4f6b63; --b2: #a8b98f; --b3: #00201f; --x1: 30%; --y1: -30%; --x2: -15%; --y2: 50%; --x3: 60%; --y3: 55%; }
+
+/* the white card with the words */
+.sp-sc__card { position: relative; grid-column: 1; grid-row: 1; display: flex; flex-direction: column; min-width: 0; padding: clamp(28px, 3.4vw, 48px); background: #fff; border-radius: var(--r-card); }
+.sp-sc--flip .sp-sc__card { grid-column: 2; }
+.sp-sc__tag { align-self: flex-start; display: inline-flex; align-items: center; gap: 10px; padding: 3px 16px 3px 3px; border-radius: 999px; background: #e9eee9; font-size: 16px; color: var(--ink); }
+.sp-sc__tag span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #fff; font-size: 14px; }
+.sp-sc__t { margin-top: clamp(28px, 5vh, 52px); max-width: 17ch; color: var(--ink); font-size: clamp(28px, 2.6vw, 40px); line-height: 1.12; font-weight: 400; letter-spacing: -.035em; }
+.sp-sc__p { margin-top: 20px; max-width: 38ch; font-size: 15px; line-height: 1.6; color: var(--ink-2); }
+.sp-sc__foot { margin-top: auto; padding-top: 24px; display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--ink-2); }
+.sp-sc__foot svg { flex: none; color: var(--ink-3); }
+
+/* the two small cards on the backdrop, the second overlapping the first */
+.sp-sc__float { position: absolute; top: 50%; left: 75%; translate: -50% -50%; width: min(390px, 36%); height: 150px; }
+.sp-sc--flip .sp-sc__float { left: 25%; }
+.sp-sc__mini { position: absolute; width: 230px; box-sizing: border-box; padding: 18px 20px 20px; background: #fff; border-radius: var(--r-card); }
+.sp-sc__mini:first-child { left: 0; top: 0; background: rgb(255 255 255 / .82); }
+.sp-sc__mini:last-child { right: 0; bottom: 0; }
+.sp-sc__mini-t { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 16px; font-weight: 500; letter-spacing: -.01em; color: var(--ink); }
+.sp-sc__mini-t em { flex: none; padding: 3px 9px; border-radius: 999px; background: #e6eee3; font-style: normal; font-size: 12px; font-weight: 500; color: #3f6a3a; }
+.sp-sc__mini-s { margin-top: 4px; font-size: 13px; color: var(--ink-3); }
+.sp-sc__bar { display: flex; gap: 4px; margin-top: 16px; }
+.sp-sc__bar b { flex: 1; height: 4px; border-radius: 2px; background: #e3e8e5; }
+.sp-sc__bar b.is-on { background: var(--deep); }
+
+/* tablets and phones: the card on top, a short backdrop band with the small cards under it */
 @media (max-width: 900px) {
-    .sp-deck { height: auto; padding-top: clamp(90px, 14vh, 170px); }
-    .sp-deck__pin { position: static; height: auto; }
-    .sp-deck__stage { grid-template-columns: 1fr 1fr; }
-    .sp-dc { --t: 1 !important; --lift: 0 !important; }
+    .sp-stack { --top: 76px; }
+    .sp-stack__head { text-align: left; }
+    .sp-sc__panel { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 230px; height: auto; min-height: 0; }
+    .sp-sc__card, .sp-sc--flip .sp-sc__card { grid-column: 1; grid-row: 1; padding: 24px 22px; }
+    .sp-sc__t { margin-top: 24px; font-size: clamp(24px, 6.6vw, 30px); }
+    .sp-sc__foot { padding-top: 20px; }
+    .sp-sc__float, .sp-sc--flip .sp-sc__float { top: auto; bottom: 16px; left: 50%; translate: -50% 0; width: min(330px, 88%); height: 140px; }
+    .sp-sc__mini { width: 200px; padding: 14px 16px 16px; }
+    .sp-sc__mini-t { font-size: 14px; }
 }
-@media (max-width: 520px) { .sp-deck__stage { grid-template-columns: 1fr; } }
+/* reduced motion: a plain list, nothing pins or scales */
 @media (prefers-reduced-motion: reduce) {
-    .sp-deck { height: auto; padding-top: clamp(90px, 14vh, 170px); }
-    .sp-deck__pin { position: static; height: auto; }
-    .sp-dc { --t: 1 !important; --lift: 0 !important; }
-    .sp-stg__step { translate: none; }
+    .sp-sc { position: static; }
+    .sp-sc__panel { scale: none; }
+    .sp-stg__step { translate: none; }   /* the workshop staircase (kept from the old deck block) */
 }
 .sp-lev:has(.sp-lev__grid > :nth-child(3)) .sp-h { max-width: none; }   /* the four-word heading on one line */
 
@@ -1075,9 +1105,6 @@ html:not(.js) .wt { display: none; }
     .sp-lk__n { margin-top: 12px; }
 }
 
-/* the deck names the real project it deals */
-.sp-deck__note { margin-top: 18px; font-size: 15px; color: var(--ink-2); }
-.sp-deck__note a { color: var(--deep); text-decoration: underline; text-decoration-color: var(--lime); text-underline-offset: 4px; }
 
 /* The click: four workshops either side of a lime cursor. The rail draws out from the click,
    the line drops from it, and the columns rise outward from it, nearest first. */
@@ -1167,3 +1194,17 @@ html:not(.js) .wt { display: none; }
 @media (prefers-reduced-motion: reduce) {
     .js :is(.sp-hero, .sp-ix__head, .bp__head, .ctp, .ctp__side) :is(.sp-up, .sp-lines .sp-ln > span) { animation: none; opacity: 1; transform: none; }
 }
+
+/* ---- ONE CARD RADIUS ----
+   Every card on the inner pages takes the site-wide --r-card (6px, set in redesign.css); large
+   panels take --r-tile (10px). These blocks had no radius of their own, so they were square.
+   Image frames inside cards are clipped to the same corner. Project covers (.cv) keep their cut
+   corner on purpose. */
+:is(.ab-pb__card, .ab-cl__grid li, .ab-st__i, .ctp__card, .ctp__talk, .ctp__quote, .ctp__offices,
+    .bp__next-link, .bp__body .qa-steps, .bp__body .mini-case, .bp__body .section-cta,
+    .bl-feat__img, .bl-card__img, .bp__cover, .ab-proof__img) { border-radius: var(--r-card); }
+.sp-lk__panel { border-radius: var(--r-tile); }
+/* project plates and the page shot on them, and the two left-ruled boxes, take the same corner */
+.cv, .wl__item--flip .cv, :is(.wl__img, .cs__cover, .wg__img).cv { border-radius: var(--r-card); }
+.cv__pane, :is(.wl__img, .cs__cover, .wg__img) .cv__pane { border-radius: var(--r-card); }
+.ab-fd__pull, .sp-wc__res { border-radius: var(--r-card); }

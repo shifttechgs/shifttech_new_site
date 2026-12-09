@@ -157,46 +157,55 @@
 
 
             @case('deck')
-                {{-- after eezyinn.de's "The result" deck: the section pins; the cards start stacked and
-                     fanned face down (ShiftTech green, a lime number), then one by one deal out to their
-                     place in the row and turn over to their white face. work.js sets --t (0 to 1) per
-                     card from the scroll; with no JS, on phones or with reduced motion, the faces show. --}}
+                {{-- stacked panels that reveal as you scroll (after getfluent.co.za's "What we do"):
+                     a centred heading, then one panel per step. A soft, out-of-focus backdrop in the
+                     brand's tones fills the panel; a white card holds the words on one half, two small
+                     cards float on the other, the sides swapping each step. The panels pin a little
+                     below the dock and each slides up over the last; the covered one eases back
+                     (work.js sets --depth). Phones: the card above a short backdrop band.
+                     Reduced motion: a plain list. Styles: work.css, THE STACK. --}}
                 @php $n = count($b['items']); @endphp
-                <section class="sp-deck" style="--n: {{ $n }}" aria-labelledby="deck-h">
-                    <div class="sp-deck__pin">
-                        <div class="sp-deck__head">
+                <section class="sp-stack" style="--n: {{ $n }}" aria-labelledby="stack-h">
+                    <div class="sp-stack__in">
+                        <header class="sp-stack__head">
                             <p class="sp-k sp-up">{{ $b['k'] }}</p>
-                            <h2 class="sp-h sp-lines" id="deck-h">{!! $lines((array) $b['h']) !!}</h2>
+                            <h2 class="sp-h sp-lines" id="stack-h">{!! $lines((array) $b['h']) !!}</h2>
                             @if (! empty($b['note']))
-                                <p class="sp-deck__note sp-up">
-                                    @if (! empty($b['note_href']))<a href="{{ url($b['note_href']) }}">{{ $b['note'] }} <span aria-hidden="true">↗</span></a>@else{{ $b['note'] }}@endif
+                                <p class="sp-stack__note sp-up">
+                                    @if (! empty($b['note_href']))<a href="{{ url($b['note_href']) }}">{{ $b['note'] }}&nbsp;<span aria-hidden="true">↗</span></a>@else{{ $b['note'] }}@endif
                                 </p>
                             @endif
-                        </div>
-                        <div class="sp-deck__stage">
+                        </header>
+                        <ol class="sp-stack__list">
                             @foreach ($b['items'] as $it)
-                                @php
-                                    $c = $loop->index - ($n - 1) / 2;   // -1.5, -0.5, 0.5, 1.5 for four cards
-                                    $num = str_pad($loop->iteration, 2, '0', STR_PAD_LEFT);
-                                @endphp
-                                <div class="sp-dc" style="--i: {{ $loop->index }}; --c: {{ $c }}">
-                                    <div class="sp-dc__inner">
-                                        {{-- the back: set like the rest of the site, in type: the number, the word, the logo --}}
-                                        <div class="sp-dc__face sp-dc__back" aria-hidden="true">
-                                            <span class="sp-dc__num">{{ $num }}</span>
-                                            <span class="sp-dc__word">{{ $it['k'] }}</span>
-                                            <img class="sp-dc__logo" src="{{ asset('assets/images/logo/shifttech-white.png') }}" alt="" width="780" height="186" loading="lazy">
+                                <li class="sp-sc sp-sc--v{{ $loop->index % 4 }}{{ $loop->even ? ' sp-sc--flip' : '' }}" style="--i: {{ $loop->index }}">
+                                    <article class="sp-sc__panel">
+                                        <div class="sp-sc__bg" aria-hidden="true"><i></i><i></i><i></i></div>
+                                        <div class="sp-sc__card">
+                                            <p class="sp-sc__tag"><span>{{ $loop->iteration }}</span>{{ $it['k'] }}</p>
+                                            <h3 class="sp-sc__t">{{ $it['t'] }}</h3>
+                                            <p class="sp-sc__p">{{ $it['p'] }}</p>
+                                            @if (! empty($it['foot']))
+                                                <p class="sp-sc__foot"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="7.25" fill="none" stroke="currentColor" stroke-width="1"/><path d="M5 8.2l2 2 4-4.4" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg>{{ $it['foot'] }}</p>
+                                            @endif
                                         </div>
-                                        <article class="sp-dc__face sp-dc__front">
-                                            <span class="sp-lev__n">{{ $num }}</span>
-                                            <p class="sp-lev__k">{{ $it['k'] }}</p>
-                                            <h3 class="sp-lev__t">{{ $it['t'] }}</h3>
-                                            <p class="sp-lev__p">{{ $it['p'] }}</p>
-                                        </article>
-                                    </div>
-                                </div>
+                                        @if (! empty($it['cards']))
+                                            <div class="sp-sc__float" aria-hidden="true">
+                                                @foreach ($it['cards'] as $c)
+                                                    <div class="sp-sc__mini">
+                                                        <p class="sp-sc__mini-t">{{ $c['t'] }}@if (! empty($c['tag']))<em>{{ $c['tag'] }}</em>@endif</p>
+                                                        <p class="sp-sc__mini-s">{{ $c['s'] }}</p>
+                                                        @if (! empty($c['bar']))
+                                                            <span class="sp-sc__bar">@for ($k = 1; $k <= $c['of']; $k++)<b class="{{ $k <= $c['bar'] ? 'is-on' : '' }}"></b>@endfor</span>
+                                                        @endif
+                                                    </div>
+                                                @endforeach
+                                            </div>
+                                        @endif
+                                    </article>
+                                </li>
                             @endforeach
-                        </div>
+                        </ol>
                     </div>
                 </section>
                 @break
