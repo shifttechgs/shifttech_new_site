@@ -6,72 +6,188 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Crm\Concerns\HasPerPageSelector;
 use App\Models\ActivityLog;
 use App\Models\BusinessClient;
-use App\Models\ContactFormSubmission;
+use App\Models\BusinessService;
+use App\Models\Lead;
 use Illuminate\Http\Request;
 
+/**
+ * Leads: every prospect, from the website (contact form, pop-up, potential check) or added by
+ * hand (call, referral, email, social). One model, App\Models\Lead (see CLAUDE.md). This page used
+ * to read the old contact_form_submissions table, so website leads never showed here.
+ */
 class LeadsController extends Controller
 {
     use HasPerPageSelector;
 
+    /** The funnel, in order. Converted and Closed are done. */
+    public const FUNNEL = ['New', 'Contacted', 'Qualified', 'Proposal Sent', 'Converted', 'Closed'];
+
     public function index(Request $request)
     {
-        $query = ContactFormSubmission::orderBy('created_at', 'desc');
+        $query = Lead::query();
 
-        if ($search = $request->get('q')) {
+        if ($search = trim((string) $request->get('q'))) {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%$search%")
                   ->orWhere('email', 'like', "%$search%")
-                  ->orWhere('phone', 'like', "%$search%");
+                  ->orWhere('phone', 'like', "%$search%")
+                  ->orWhere('company', 'like', "%$search%")
+                  ->orWhere('lead_id', 'like', "%$search%");
             });
         }
-        if ($status = $request->get('status')) {
+        $status = $request->get('status');
+        if ($status === 'open' || $status === null) {
+            // the default view: everything still being worked
+            $query->whereNotIn('status', ['Converted', 'Closed']);
+        } elseif ($status !== 'all') {
             $query->where('status', $status);
         }
+        if ($source = $request->get('source')) {
+            $query->where('source', $source);
+        }
 
-        $leads = $query->paginate($this->perPage($request))->withQueryString();
+        // most urgent first: Urgent -> High -> Normal -> Low, then the oldest (most at risk)
+        $leads = $query
+            ->orderByRaw("CASE priority WHEN 'Urgent' THEN 0 WHEN 'High' THEN 1 WHEN 'Normal' THEN 2 WHEN 'Low' THEN 3 ELSE 4 END")
+            ->orderBy('created_at', 'asc')
+            ->paginate($this->perPage($request))
+            ->withQueryString();
 
+        $counts = Lead::selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
         $stats = [
-            'total'    => ContactFormSubmission::count(),
-            'new'      => ContactFormSubmission::where('status', 'New')->count(),
-            'reviewed' => ContactFormSubmission::where('status', 'Reviewed')->count(),
-            'converted'=> ContactFormSubmission::where('status', 'Converted')->count(),
+            'open'      => Lead::whereNotIn('status', ['Converted', 'Closed'])->count(),
+            'new'       => (int) ($counts['New'] ?? 0),
+            'overdue'   => Lead::where('status', 'New')->where('created_at', '<', now()->subDays(2))->count(),
+            'this_month'=> Lead::where('created_at', '>=', now()->startOfMonth())->count(),
+            'converted' => (int) ($counts['Converted'] ?? 0),
+            'rate'      => ($t = Lead::count()) ? round(($counts['Converted'] ?? 0) / $t * 100) : 0,
         ];
 
-        return view('crm.leads.index', compact('leads', 'stats'));
+        return view('crm.leads.index', [
+            'leads'   => $leads,
+            'stats'   => $stats,
+            'counts'  => $counts,
+            'funnel'  => self::FUNNEL,
+            'sources' => Lead::sourceOptions(),
+            'status'  => $status ?? 'open',
+        ]);
     }
 
-    public function show(ContactFormSubmission $lead)
+    public function create()
     {
-        return view('crm.leads.show', compact('lead'));
+        return view('crm.leads.create', [
+            'sources'  => Lead::sourceOptions(),
+            'services' => BusinessService::orderBy('name')->pluck('name'),
+        ]);
     }
 
-    public function convert(ContactFormSubmission $lead)
+    public function store(Request $request)
     {
-        $client = BusinessClient::create([
-            'firstname'   => explode(' ', $lead->name)[0],
-            'lastname'    => implode(' ', array_slice(explode(' ', $lead->name), 1)) ?: '-',
-            'email'       => $lead->email,
-            'phone_number'=> $lead->phone,
-            'company'     => $lead->company,
-            'client_type' => 'Lead',
-            'lead_source' => 'Website',
-            'notes'       => $lead->message,
-            'user_id'     => auth()->id(),
+        $data = $request->validate([
+            'name'                  => 'required|string|max:255',
+            'email'                 => 'nullable|email|max:255',
+            'phone'                 => 'nullable|string|max:50',
+            'company'               => 'nullable|string|max:255',
+            'source'                => 'required|in:' . implode(',', array_keys(Lead::sourceOptions())),
+            'priority'              => 'required|in:Urgent,High,Normal,Low',
+            'services_interested'   => 'nullable|array',
+            'services_interested.*' => 'string|max:100',
+            'message'               => 'nullable|string|max:5000',
         ]);
 
-        $lead->update(['status' => 'Converted']);
+        $lead = Lead::create($data + ['status' => 'New']);
+        ActivityLog::record('created', 'Lead', $lead->lead_id, "Lead added: {$lead->name}");
 
-        ActivityLog::record('converted', 'ContactFormSubmission', $lead->id, "Lead converted to client {$client->client_id}");
-
-        return redirect()->route('crm.clients.show', $client)
-            ->with('success', 'Lead converted to client.');
+        return redirect()->route('crm.leads.show', $lead)->with('success', 'Lead added.');
     }
 
-    public function destroy(ContactFormSubmission $lead)
+    public function show(Lead $lead)
     {
-        $lead->delete();
+        $lead->load('convertedClient', 'assignedTo');
+
+        $history = ActivityLog::with('user')
+            ->where('entity_type', 'Lead')->where('entity_id', $lead->lead_id)
+            ->latest()->limit(12)->get();
+
+        return view('crm.leads.show', [
+            'lead'    => $lead,
+            'history' => $history,
+            'funnel'  => self::FUNNEL,
+            'sources' => Lead::sourceOptions(),
+        ]);
+    }
+
+    /** Status, priority and notes, from the lead page. */
+    public function update(Request $request, Lead $lead)
+    {
+        $data = $request->validate([
+            'status'      => 'required|in:' . implode(',', self::FUNNEL),
+            'priority'    => 'required|in:Urgent,High,Normal,Low',
+            'admin_notes' => 'nullable|string|max:5000',
+        ]);
+
+        $was = $lead->status;
+        if ($data['status'] === 'Contacted' && ! $lead->contacted_at) {
+            $data['contacted_at'] = now();
+        }
+        $lead->update($data);
+
+        if ($was !== $lead->status) {
+            ActivityLog::record('status', 'Lead', $lead->lead_id, "Lead {$lead->name}: {$was} → {$lead->status}");
+        }
+
+        return back()->with('success', 'Lead updated.');
+    }
+
+    public function convert(Lead $lead)
+    {
+        if ($lead->converted_client_id && $lead->convertedClient) {
+            return redirect()->route('crm.clients.show', $lead->convertedClient);
+        }
+
+        $parts = preg_split('/\s+/', trim($lead->name));
+        $client = BusinessClient::create([
+            'firstname'    => $parts[0] ?? $lead->name,
+            'lastname'     => implode(' ', array_slice($parts, 1)) ?: '-',
+            'email'        => $lead->email,
+            'phone_number' => $lead->phone,
+            'company'      => $lead->company,
+            'client_type'  => 'Client',
+            'lead_source'  => Lead::sourceOptions()[$lead->source] ?? 'Website',
+            'notes'        => $lead->message,
+            'user_id'      => auth()->id(),
+        ]);
+
+        $lead->update(['status' => 'Converted', 'converted_client_id' => $client->getKey()]);
+        ActivityLog::record('converted', 'Lead', $lead->lead_id, "Lead {$lead->name} converted to client {$client->client_id}");
+
+        return redirect()->route('crm.clients.show', $client)->with('success', 'Lead converted to client.');
+    }
+
+    public function destroy(Lead $lead)
+    {
+        $lead->delete();   // soft delete
+        ActivityLog::record('deleted', 'Lead', $lead->lead_id, "Lead removed: {$lead->name}");
+
         return redirect()->route('crm.leads.index')->with('success', 'Lead removed.');
     }
+
+    /** What to do next, from status and age (CLAUDE.md, Next Action — Leads). [label, tone] */
+    public static function nextAction(Lead $lead): array
+    {
+        $days = (int) $lead->created_at->diffInDays(now());
+        return match (true) {
+            in_array($lead->status, ['Converted', 'Closed'])                                  => ['Done', 'gray'],
+            $lead->status === 'New' && $lead->priority === 'Urgent'                           => ['Call immediately', 'danger'],
+            $lead->status === 'New' && $lead->priority === 'High'                             => ['Call today', 'warning'],
+            $lead->status === 'New' && $days > 2                                              => ['Overdue outreach', 'danger'],
+            $lead->status === 'New'                                                           => ['Reach out', 'info'],
+            $lead->status === 'Contacted' && $days > 3                                        => ['Follow up now', 'danger'],
+            $lead->status === 'Contacted'                                                     => ['Qualify lead', 'primary'],
+            $lead->status === 'Qualified'                                                     => ['Send proposal', 'primary'],
+            $lead->status === 'Proposal Sent' && $lead->updated_at->diffInDays(now()) > 5     => ['Chase decision', 'danger'],
+            $lead->status === 'Proposal Sent'                                                 => ['Awaiting decision', 'warning'],
+            default                                                                           => ['—', 'gray'],
+        };
+    }
 }
-
-

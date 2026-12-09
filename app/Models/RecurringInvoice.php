@@ -48,7 +48,7 @@ class RecurringInvoice extends Model
     }
 
     /**
-     * Makes one invoice from this schedule: a new invoice number, today's date, due in 14 days,
+     * Makes one invoice from this schedule: a new invoice number, today's date, due in 3 working days,
      * with this schedule's lines. Used by the daily run (crm:recurring-invoices) and by
      * "Generate invoice now" in the CRM. When the schedule was due (next invoice date today or
      * earlier, or not set), it moves on to the next date so the daily run does not invoice twice;
@@ -67,7 +67,7 @@ class RecurringInvoice extends Model
                 'recurring_invoice_id' => $this->recurring_invoice_id,
                 'invoice_type'         => 'recurring',
                 'invoice_date'         => $today,
-                'due_date'             => $today->copy()->addDays(14),
+                'due_date'             => Invoice::dueDateFrom($today),
                 'status'               => 'Draft',
                 'sub_total'            => $this->total_amount,
                 'total_tax'            => 0,

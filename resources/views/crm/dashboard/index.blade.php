@@ -1,503 +1,347 @@
 <x-crm::layout title="Dashboard">
+@php
+    // a smooth trend line + soft fill for the KPI cards (values oldest first)
+    $spark = function (array $vals, string $id) {
+        $w = 240; $h = 54; $n = max(count($vals) - 1, 1);
+        $max = max(max($vals ?: [0]), 1);
+        $pts = [];
+        foreach (array_values($vals) as $k => $v) $pts[] = [round($k / $n * $w, 1), round($h - 6 - ($v / $max) * ($h - 14), 1)];
+        $d = 'M' . $pts[0][0] . ',' . $pts[0][1];
+        for ($k = 1; $k < count($pts); $k++) {
+            $mx = round(($pts[$k - 1][0] + $pts[$k][0]) / 2, 1);
+            $d .= " C{$mx},{$pts[$k-1][1]} {$mx},{$pts[$k][1]} {$pts[$k][0]},{$pts[$k][1]}";
+        }
+        return '<svg class="lxd-kpi__spark" viewBox="0 0 ' . $w . ' ' . $h . '" preserveAspectRatio="none" aria-hidden="true">'
+            . '<defs><linearGradient id="' . $id . '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#84b63a" stop-opacity=".28"/><stop offset="1" stop-color="#84b63a" stop-opacity="0"/></linearGradient></defs>'
+            . '<path d="' . $d . ' L' . $w . ',' . $h . ' L0,' . $h . ' Z" fill="url(#' . $id . ')"/>'
+            . '<path d="' . $d . '" fill="none" stroke="#5e8c00" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>';
+    };
+    $kpiIco = [
+        'cash'  => 'M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0z',
+        'lead'  => 'M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75',
+        'quote' => 'M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z',
+        'alert' => 'M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z',
+    ];
+    $statusPill = fn ($s) => 'lx-pill lx-pill--' . \Illuminate\Support\Str::slug($s);
+    $initials = fn ($name) => collect(preg_split('/\s+/', trim((string) $name)))->filter()->take(2)->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('');
+    $money = fn ($v) => 'R ' . number_format((float) $v, 0, '.', ' ');
+    $feedTone = ['Lead' => ['#eaf2fb', '#2f6fb3'], 'Invoice' => ['#e8f5ec', '#2f8a4f'], 'Quote' => ['#eef6e2', '#5e8c00'], 'Job' => ['#e7f0ec', '#00302e'], 'RecurringInvoice' => ['#e8f5ec', '#2f8a4f']];
+@endphp
 
-{{-- ── Greeting Header ── --}}
-<div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1.75rem;flex-wrap:wrap;gap:1rem;">
+{{-- ── Greeting ── --}}
+<div class="lxd-hello lxd-rise">
     <div>
-        <h1 style="font-size:1.5rem;font-weight:700;color:var(--crm-text-1,#0d1b2e);letter-spacing:-0.03em;margin:0 0 0.25rem;">
-            Good {{ now()->hour < 12 ? 'morning' : (now()->hour < 17 ? 'afternoon' : 'evening') }}, {{ explode(' ', auth()->user()->name)[0] }}
-        </h1>
-        <p style="font-size:0.875rem;color:var(--crm-text-3,#8898aa);margin:0;">
-            {{ now()->format('l, d F Y') }} &middot; Here's what's happening today
-        </p>
+        <p class="lxd-hello__date">{{ $now->format('l, j F') }}</p>
+        <h1>{{ $greeting }}, <span>{{ explode(' ', auth()->user()->name)[0] }}</span></h1>
     </div>
-    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-        <a href="{{ route('crm.quotes.create') }}" class="crm-btn crm-btn-secondary crm-btn-sm">
-            <svg style="width:0.875rem;height:0.875rem;" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-            New Quote
-        </a>
-        <a href="{{ route('crm.jobs.create') }}" class="crm-btn crm-btn-primary crm-btn-sm">
-            <svg style="width:0.875rem;height:0.875rem;" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-            New Job
+    <div class="lxd-hello__acts">
+        <a href="{{ route('crm.leads.index') }}" class="lx-btn lx-btn--ghost">View leads</a>
+        <a href="{{ route('crm.quotes.create') }}" class="lx-btn lx-btn--deep">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
+            New quote
         </a>
     </div>
 </div>
 
-{{-- ── Stats Row — 5 unified cards ── --}}
-<div class="dash-stats-row">
+<div class="lxd-grid">
 
-    {{-- Total Clients --}}
-    <div class="dash-stat">
-        <div class="dash-stat-top">
-            <span class="dash-stat-label">Total Clients</span>
-            <span class="dash-stat-icon" style="background:rgba(99,91,255,0.08);">
-                <svg fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" style="color:#635bff;"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128H5.228A2 2 0 013 17.16V17a6.002 6.002 0 017.5-5.804A5.98 5.98 0 0112 14.186a5.98 5.98 0 011.5-3.004M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-            </span>
+    {{-- ── KPI cards ── --}}
+    @foreach ($kpis as $i => $k)
+        <a href="{{ $k['href'] }}" class="lx-card lxd-kpi lxd-span-3 lxd-rise {{ !empty($k['alert']) ? 'lxd-kpi--alert' : '' }}" style="--i: {{ $i + 1 }}">
+            <div class="lxd-kpi__top">
+                <span class="lxd-kpi__label">
+                    <span class="lxd-kpi__ico"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $kpiIco[$k['icon']] }}"/></svg></span>
+                    {{ $k['label'] }}
+                </span>
+                @if ($k['trend'] !== null)
+                    <span class="lxd-kpi__trend"><b class="{{ $k['trend'] >= 0 ? 'up' : 'down' }}">{{ $k['trend'] >= 0 ? '↗' : '↘' }} {{ abs($k['trend']) }}%</b> vs last month</span>
+                @endif
+            </div>
+            <span class="lxd-kpi__value">{{ $k['value'] }}</span>
+            <span class="lxd-kpi__sub">{{ $k['sub'] }}</span>
+            {!! $spark($k['spark'], 'sp' . $i) !!}
+        </a>
+    @endforeach
+
+    {{-- ── Invoiced this year: bars ── --}}
+    <section class="lx-card lxd-income lxd-span-5 lxd-rise" style="--i: 5" aria-labelledby="inc-h">
+        <div>
+            <h2 class="lx-card__title" id="inc-h">Invoiced in {{ $income['year'] }}</h2>
+            <div class="lxd-income__big">
+                <strong>{{ $money($income['total']) }}</strong>
+                @if ($income['change'] !== null)
+                    <span class="lxd-chip {{ $income['change'] < 0 ? 'down' : '' }}">{{ $income['change'] >= 0 ? '+' : '' }}{{ $income['change'] }}%</span>
+                @endif
+            </div>
+            <p class="lxd-income__note">
+                @if ($income['change'] !== null)
+                    {{ $income['change'] >= 0 ? 'Ahead of' : 'Behind' }} the same point last year by {{ abs($income['change']) }}%.
+                @else
+                    Your first invoices of the year will show here.
+                @endif
+            </p>
+            <div class="lxd-target">
+                <div class="lxd-target__row"><span>Collected this month</span><span><b>{{ $income['progress'] }}%</b></span></div>
+                <div class="lxd-target__bar"><i style="width: {{ $income['progress'] }}%"></i></div>
+                <div class="lxd-target__row"><span><b>{{ $money($income['collected']) }}</b> collected</span><span>of {{ $money($income['invoiced']) }} invoiced</span></div>
+            </div>
         </div>
-        <span class="dash-stat-value">{{ number_format($stats['total_clients']) }}</span>
-        <span class="dash-stat-sub">
-            @if($stats['new_clients_month'] > 0)
-                <span class="dash-trend dash-trend-up">+{{ $stats['new_clients_month'] }}</span> this month
-            @else
-                <span style="color:var(--crm-text-3);">{{ $stats['leads'] }} leads</span>
-            @endif
-        </span>
-    </div>
-
-    {{-- Active Jobs --}}
-    <div class="dash-stat">
-        <div class="dash-stat-top">
-            <span class="dash-stat-label">Active Jobs</span>
-            <span class="dash-stat-icon" style="background:rgba(46,144,250,0.08);">
-                <svg fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" style="color:#2e90fa;"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 14.15v4.25c0 1.094-.787 2.036-1.872 2.18-2.087.277-4.216.42-6.378.42s-4.291-.143-6.378-.42c-1.085-.144-1.872-1.086-1.872-2.18v-4.25m16.5 0a2.18 2.18 0 00.75-1.661V8.706c0-1.081-.768-2.015-1.837-2.175a48.114 48.114 0 00-3.413-.387m4.5 8.006c-.194.165-.42.295-.673.38A23.978 23.978 0 0112 15.75c-2.648 0-5.195-.429-7.577-1.22a2.016 2.016 0 01-.673-.38m0 0A2.18 2.18 0 013 12.489V8.706c0-1.081.768-2.015 1.837-2.175a48.111 48.111 0 013.413-.387m7.5 0V5.25A2.25 2.25 0 0013.5 3h-3a2.25 2.25 0 00-2.25 2.25v.894m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
-            </span>
+        <div class="lxd-bars" role="img" aria-label="Invoiced per month, last five months">
+            @foreach ($income['bars'] as $b)
+                <div class="lxd-bar {{ $b['now'] ? 'is-now' : '' }}" title="{{ $b['m'] }}: {{ $money($b['v']) }}">
+                    <span class="lxd-bar__pct">@if ($b['pct'] !== null){{ $b['pct'] >= 0 ? '↗' : '↘' }} {{ abs(round($b['pct'])) }}%@else&nbsp;@endif</span>
+                    <span class="lxd-bar__col"><i data-h="{{ max($b['h'], $b['v'] > 0 ? 4 : 0) }}"></i></span>
+                    <span class="lxd-bar__m">{{ $b['m'] }}</span>
+                </div>
+            @endforeach
         </div>
-        <span class="dash-stat-value">{{ $stats['active_jobs'] }}</span>
-        <span class="dash-stat-sub">
-            <span class="dash-trend dash-trend-up">{{ $stats['completed_month'] }}</span> completed this month
-        </span>
-    </div>
+    </section>
 
-    {{-- Revenue --}}
-    <div class="dash-stat">
-        <div class="dash-stat-top">
-            <span class="dash-stat-label">Revenue</span>
-            <span class="dash-stat-icon" style="background:rgba(18,183,106,0.08);">
-                <svg fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" style="color:#12b76a;"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z"/></svg>
-            </span>
-        </div>
-        <span class="dash-stat-value" style="font-size:1.375rem;">R {{ number_format($stats['revenue_paid'], 2) }}</span>
-        <span class="dash-stat-sub">
-            @php $revDiff = $stats['revenue_last'] > 0 ? round((($stats['revenue_paid'] - $stats['revenue_last']) / $stats['revenue_last']) * 100) : 0; @endphp
-            @if($revDiff > 0)
-                <span class="dash-trend dash-trend-up">↑ {{ $revDiff }}%</span> vs last month
-            @elseif($revDiff < 0)
-                <span class="dash-trend dash-trend-down">↓ {{ abs($revDiff) }}%</span> vs last month
-            @else
-                <span style="color:var(--crm-text-3);">R {{ number_format($stats['revenue_pending'], 2) }} pending</span>
-            @endif
-        </span>
-    </div>
-
-    {{-- Overdue Invoices --}}
-    <div class="dash-stat {{ $stats['overdue_count'] > 0 ? 'dash-stat-alert' : '' }}">
-        <div class="dash-stat-top">
-            <span class="dash-stat-label" {!! $stats['overdue_count'] > 0 ? 'style="color:#f04438;"' : '' !!}>Overdue</span>
-            <span class="dash-stat-icon" style="background:{{ $stats['overdue_count'] > 0 ? 'rgba(240,68,56,0.08)' : 'rgba(136,152,170,0.08)' }};">
-                <svg fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" style="color:{{ $stats['overdue_count'] > 0 ? '#f04438' : '#8898aa' }};"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/></svg>
-            </span>
-        </div>
-        <span class="dash-stat-value" {!! $stats['overdue_count'] > 0 ? 'style="color:#f04438;"' : '' !!}>{{ $stats['overdue_count'] }}</span>
-        <span class="dash-stat-sub">
-            @if($stats['overdue_count'] > 0)
-                <span style="color:#f04438;font-weight:500;">R {{ number_format($stats['overdue_value'], 2) }}</span> outstanding
-            @else
-                <span style="color:#12b76a;font-weight:500;">All clear</span>
-            @endif
-        </span>
-    </div>
-
-    {{-- Open Quotes --}}
-    <div class="dash-stat">
-        <div class="dash-stat-top">
-            <span class="dash-stat-label">Open Quotes</span>
-            <span class="dash-stat-icon" style="background:rgba(247,144,9,0.08);">
-                <svg fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" style="color:#f79009;"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
-            </span>
-        </div>
-        <span class="dash-stat-value">{{ $stats['open_quotes'] }}</span>
-        <span class="dash-stat-sub">
-            <span style="color:var(--crm-text-2);font-weight:500;">R {{ number_format($stats['open_quotes_value'], 0) }}</span> pipeline
-        </span>
-    </div>
-
-</div>
-
-{{-- ── Quick Pulse Alerts ── --}}
-@if($stats['website_leads'] > 0 || $stats['open_requests'] > 0)
-<div class="dash-alerts">
-    @if($stats['website_leads'] > 0)
-    <a href="{{ route('crm.leads.index') }}" class="dash-alert dash-alert-info">
-        <svg fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width:1rem;height:1rem;flex-shrink:0;"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"/></svg>
-        <span><strong>{{ $stats['website_leads'] }} new website lead{{ $stats['website_leads'] > 1 ? 's' : '' }}</strong> awaiting response</span>
-        <svg fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width:0.875rem;height:0.875rem;margin-left:auto;flex-shrink:0;opacity:0.5;"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
-    </a>
-    @endif
-    @if($stats['open_requests'] > 0)
-    <a href="{{ route('crm.requests.index') }}" class="dash-alert dash-alert-warning">
-        <svg fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width:1rem;height:1rem;flex-shrink:0;"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15a2.25 2.25 0 012.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z"/></svg>
-        <span><strong>{{ $stats['open_requests'] }} open request{{ $stats['open_requests'] > 1 ? 's' : '' }}</strong> need attention</span>
-        <svg fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width:0.875rem;height:0.875rem;margin-left:auto;flex-shrink:0;opacity:0.5;"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
-    </a>
-    @endif
-</div>
-@endif
-
-{{-- ── Revenue Chart + Activity Feed ── --}}
-<div class="dash-grid-2" style="margin-bottom:1.25rem;">
-
-    {{-- Revenue Chart --}}
-    <div class="dash-card" style="flex:1.6;">
-        <div class="dash-card-header">
+    {{-- ── Collected: area chart (week / month / year) ── --}}
+    <section class="lx-card lxd-trend lxd-span-7 lxd-rise" style="--i: 6" aria-labelledby="tr-h"
+             x-data="lxdTrend(@js($trend))">
+        <div class="lxd-trend__head">
             <div>
-                <h3 class="dash-card-title">Revenue Overview</h3>
-                <p class="dash-card-subtitle">Last 6 months &middot; Revenue vs Expenses</p>
+                <h2 class="lx-card__title" id="tr-h">Collected</h2>
+                <p class="lxd-trend__big"><strong x-text="fmt(total)"></strong><span class="lx-card__sub" x-text="caption"></span></p>
             </div>
-            <div style="display:flex;align-items:center;gap:1rem;">
-                <span class="dash-legend"><span class="dash-legend-dot" style="background:#12b76a;"></span> Revenue</span>
-                <span class="dash-legend"><span class="dash-legend-dot" style="background:#fecdca;"></span> Expenses</span>
+            <div class="lxd-tabs" role="tablist" aria-label="Period">
+                <template x-for="p in ['week','month','year']" :key="p">
+                    <button type="button" role="tab" :aria-selected="period === p" :class="period === p ? 'is-on' : ''" @click="show(p)" x-text="p[0].toUpperCase() + p.slice(1)"></button>
+                </template>
             </div>
         </div>
-        <div style="padding:0.5rem 1.5rem 1.25rem;height:240px;">
-            <canvas id="revenueChart"></canvas>
-        </div>
-    </div>
+        <div class="lxd-trend__chart"><canvas x-ref="c" aria-label="Collected revenue chart"></canvas></div>
+    </section>
 
-    {{-- Activity Feed --}}
-    <div class="dash-card" style="flex:1;max-width:380px;">
-        <div class="dash-card-header">
-            <h3 class="dash-card-title">Recent Activity</h3>
-        </div>
-        <div class="dash-activity-feed">
-            @forelse($recentActivity as $activity)
-            <div class="dash-activity-item">
-                <div class="dash-activity-avatar">
-                    {{ $activity->user ? strtoupper(substr($activity->user->name, 0, 1)) : '?' }}
-                </div>
-                <div style="flex:1;min-width:0;">
-                    <p class="dash-activity-text">
-                        <strong>{{ $activity->user->name ?? 'System' }}</strong>
-                        {{ $activity->description }}
-                    </p>
-                    <p class="dash-activity-time">{{ $activity->created_at->diffForHumans() }}</p>
+    {{-- ── Calendar ── --}}
+    <section class="lx-card lxd-cal lxd-span-5 lxd-rise" style="--i: 7" aria-labelledby="cal-h" x-data="lxdCal(@js($cal))">
+        <div>
+            <div class="lxd-cal__head">
+                <h2 class="lxd-cal__month" id="cal-h" x-text="title"></h2>
+                <div class="lxd-cal__nav">
+                    <button type="button" @click="move(-1)" :disabled="ym <= min" aria-label="Previous month">‹</button>
+                    <button type="button" @click="move(1)" :disabled="ym >= max" aria-label="Next month">›</button>
                 </div>
             </div>
-            @empty
-            <div style="padding:2rem 1.5rem;text-align:center;">
-                <p style="font-size:0.8125rem;color:var(--crm-text-3);">No recent activity</p>
+            <div class="lxd-cal__grid">
+                <template x-for="d in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']"><span class="lxd-cal__dow" x-text="d"></span></template>
+                <template x-for="c in cells" :key="c.key">
+                    <button type="button" class="lxd-cal__day"
+                            :class="{ 'is-out': !c.inMonth, 'is-today': c.date === today, 'has-items': c.items.length }"
+                            @click="c.items.length && (pick = c.date)" :aria-label="c.date + (c.items.length ? ', ' + c.items.length + ' items' : '')">
+                        <span x-text="c.day"></span>
+                        <span class="lxd-cal__dots"><template x-for="t in c.types"><i :class="'lxd-dot--' + t"></i></template></span>
+                    </button>
+                </template>
             </div>
-            @endforelse
         </div>
-    </div>
-
-</div>
-
-{{-- ── Upcoming Jobs + Overdue Invoices + Recent Quotes ── --}}
-<div class="dash-grid-3">
-
-    {{-- Upcoming Jobs --}}
-    <div class="dash-card">
-        <div class="dash-card-header">
-            <h3 class="dash-card-title">Upcoming Jobs</h3>
-            <a href="{{ route('crm.jobs.index') }}" class="dash-link">View all →</a>
+        <div class="lxd-legend">
+            <div class="lxd-legend__row"><i class="lxd-dot--job"></i> Jobs <b x-text="count('job')"></b></div>
+            <div class="lxd-legend__row"><i class="lxd-dot--due"></i> Invoices due <b x-text="count('due')"></b></div>
+            <div class="lxd-legend__row"><i class="lxd-dot--lead"></i> New leads <b x-text="count('lead')"></b></div>
+            <div class="lxd-day-list" x-show="pick" x-cloak>
+                <span class="lx-k" x-text="pickTitle"></span>
+                <template x-for="it in (items[pick] || [])"><a :href="it.u"><i :class="'lxd-dot--' + it.t" style="width:7px;height:7px;border-radius:50%;flex:none"></i><span x-text="it.l"></span></a></template>
+            </div>
         </div>
-        <div class="dash-card-table">
-            <table>
-                <thead><tr><th>Job</th><th>Client</th><th>Status</th><th>Date</th></tr></thead>
+    </section>
+
+    {{-- ── Leads to act on ── --}}
+    <section class="lx-card lxd-span-4 lxd-rise" style="--i: 8; overflow: hidden" aria-labelledby="ld-h">
+        <div class="lx-card__head">
+            <div>
+                <h2 class="lx-card__title" id="ld-h">Leads to act on</h2>
+                <p class="lx-card__sub">{{ (int) ($leadStatus['New'] ?? 0) }} new · {{ (int) ($leadStatus['Contacted'] ?? 0) }} contacted · {{ (int) ($leadStatus['Qualified'] ?? 0) }} qualified</p>
+            </div>
+            <a href="{{ route('crm.leads.index') }}" class="lx-link">All leads →</a>
+        </div>
+        @if ($openLeads->isEmpty())
+            <p class="lxd-empty">No open leads. New enquiries from the website land here.</p>
+        @else
+            <table class="lxd-table" style="margin-top:.6rem">
+                <thead><tr><th>Lead</th><th>Status</th></tr></thead>
                 <tbody>
-                @forelse($upcomingJobs as $job)
-                <tr onclick="window.location='{{ route('crm.jobs.show', $job) }}'" style="cursor:pointer;">
-                    <td>
-                        <span class="dash-cell-primary">{{ Str::limit($job->job_title, 24) }}</span>
-                        <span class="dash-cell-secondary">{{ $job->job_id }}</span>
-                    </td>
-                    <td class="dash-cell-text">{{ $job->client->full_name ?? '—' }}</td>
-                    <td>@include('crm.partials.job-badge', ['status' => $job->job_status])</td>
-                    <td class="dash-cell-muted">{{ $job->job_date_time ? $job->job_date_time->format('d M') : '—' }}</td>
-                </tr>
-                @empty
-                <tr><td colspan="4" class="dash-empty-cell">No upcoming jobs</td></tr>
-                @endforelse
+                @foreach ($openLeads as $l)
+                    <tr onclick="location.href='{{ route('crm.leads.show', $l) }}'">
+                        <td>
+                            <div class="who">
+                                <span class="lx-initials">{{ $initials($l->name) }}</span>
+                                <span><b>{{ \Illuminate\Support\Str::limit($l->name, 22) }}</b><small>{{ \Illuminate\Support\Str::limit($l->company ?: (collect($l->services_interested)->first() ?: $l->email), 26) }}</small></span>
+                            </div>
+                        </td>
+                        <td><span class="{{ $statusPill($l->status) }}">{{ $l->status }}</span></td>
+                    </tr>
+                @endforeach
                 </tbody>
             </table>
-        </div>
-    </div>
+        @endif
+    </section>
 
-    {{-- Overdue Invoices --}}
-    <div class="dash-card">
-        <div class="dash-card-header">
-            <h3 class="dash-card-title" {!! $overdueInvoices->count() > 0 ? 'style="color:#f04438;"' : '' !!}>Overdue Invoices</h3>
-            <a href="{{ route('crm.invoices.index', ['status' => 'Overdue']) }}" class="dash-link">View all →</a>
+    {{-- ── Next up (dark) ── --}}
+    <section class="lxd-next lxd-span-3 lxd-rise" style="--i: 9" aria-labelledby="nx-h">
+        @if ($next)
+            <span class="lxd-next__k">{{ $next['kicker'] }}</span>
+            <h2 class="lxd-next__t" id="nx-h">{{ $next['title'] }}</h2>
+            <div class="lxd-next__meta">
+                <div><span>{{ $next['a'][0] }}</span><b>{{ $next['a'][1] }}</b></div>
+                <div><span>{{ $next['b'][0] }}</span><b>{{ \Illuminate\Support\Str::limit($next['b'][1], 24) }}</b></div>
+                <p class="lxd-next__p">{{ $next['p'] }}</p>
+            </div>
+            <div class="lxd-next__foot">
+                <span class="lxd-next__due">{{ $next['dueL'] }}<b>{{ $next['due'] }}</b></span>
+                <a href="{{ $next['url'] }}" class="lx-btn lx-btn--white lx-btn--sm">{{ $next['cta'] }} →</a>
+            </div>
+        @else
+            <span class="lxd-next__k">Next up</span>
+            <h2 class="lxd-next__t" id="nx-h">All caught up.</h2>
+            <p class="lxd-next__p" style="margin-top:.75rem">No overdue invoices, open leads or upcoming jobs. A good moment to follow up an old client.</p>
+            <div class="lxd-next__foot"><span></span><a href="{{ route('crm.clients.index') }}" class="lx-btn lx-btn--white lx-btn--sm">Clients →</a></div>
+        @endif
+    </section>
+
+    {{-- ── Activity ── --}}
+    <section class="lx-card lxd-span-4 lxd-rise" style="--i: 10" aria-labelledby="ac-h">
+        <div class="lx-card__head"><h2 class="lx-card__title" id="ac-h">Recent activity</h2></div>
+        @if ($activity->isEmpty())
+            <p class="lxd-empty">Nothing yet.</p>
+        @else
+            <ul class="lxd-feed">
+                @foreach ($activity as $a)
+                    @php [$bg, $fg] = $feedTone[$a->entity_type] ?? ['#f6f8f7', 'rgb(16 32 27 / .6)']; @endphp
+                    <li>
+                        <span class="lxd-feed__ico" style="background: {{ $bg }}; color: {{ $fg }}">
+                            @if ($a->user){{ $initials($a->user->name) }}@else<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>@endif
+                        </span>
+                        <p class="lxd-feed__txt">
+                            <b>{{ $a->user->name ?? 'Website' }}</b> {{ \Illuminate\Support\Str::limit(preg_replace('/\s*<[^>]+>/', '', $a->description), 90) }}
+                            <span class="lxd-feed__time">{{ $a->created_at->diffForHumans() }}</span>
+                        </p>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+    </section>
+
+    {{-- ── Open quotes ── --}}
+    <section class="lx-card lxd-span-4 lxd-rise" style="--i: 11; overflow: hidden" aria-labelledby="qt-h">
+        <div class="lx-card__head">
+            <h2 class="lx-card__title" id="qt-h">Open quotes</h2>
+            <a href="{{ route('crm.quotes.index') }}" class="lx-link">All quotes →</a>
         </div>
-        <div class="dash-card-table">
-            <table>
-                <thead><tr><th>Invoice</th><th>Client</th><th>Amount</th><th>Due</th></tr></thead>
+        @if ($quotes->isEmpty())
+            <p class="lxd-empty">No quotes waiting.</p>
+        @else
+            <table class="lxd-table" style="margin-top:.6rem">
+                <thead><tr><th>Client</th><th>Amount</th><th>Status</th></tr></thead>
                 <tbody>
-                @forelse($overdueInvoices as $inv)
-                <tr onclick="window.location='{{ route('crm.invoices.show', $inv) }}'" style="cursor:pointer;">
-                    <td class="dash-cell-mono">{{ $inv->invoice_id }}</td>
-                    <td class="dash-cell-text">{{ $inv->client->full_name ?? '—' }}</td>
-                    <td style="font-weight:600;color:#f04438;font-size:0.8125rem;">R {{ number_format($inv->balance, 2) }}</td>
-                    <td class="dash-cell-muted" style="color:#f04438;">{{ $inv->due_date ? $inv->due_date->format('d M') : '—' }}</td>
-                </tr>
-                @empty
-                <tr><td colspan="4" class="dash-empty-cell" style="color:#12b76a;">
-                    ✓ No overdue invoices
-                </td></tr>
-                @endforelse
+                @foreach ($quotes as $q)
+                    <tr onclick="location.href='{{ route('crm.quotes.show', $q) }}'">
+                        <td><div class="who"><span><b>{{ \Illuminate\Support\Str::limit($q->client->full_name ?? '—', 20) }}</b><small>{{ $q->quote_id }}</small></span></div></td>
+                        <td style="font-weight:600;color:var(--lx-ink)">{{ $money($q->grand_total) }}</td>
+                        <td><span class="lx-pill {{ $q->status === 'Sent' ? 'lx-pill--info' : 'lx-pill--gray' }}">{{ $q->status }}</span></td>
+                    </tr>
+                @endforeach
                 </tbody>
             </table>
-        </div>
-    </div>
+        @endif
+    </section>
 
-    {{-- Recent Quotes --}}
-    <div class="dash-card">
-        <div class="dash-card-header">
-            <h3 class="dash-card-title">Open Quotes</h3>
-            <a href="{{ route('crm.quotes.index') }}" class="dash-link">View all →</a>
+    {{-- ── Upcoming jobs ── --}}
+    <section class="lx-card lxd-span-4 lxd-rise" style="--i: 12; overflow: hidden" aria-labelledby="jb-h">
+        <div class="lx-card__head">
+            <h2 class="lx-card__title" id="jb-h">Upcoming jobs</h2>
+            <a href="{{ route('crm.jobs.index') }}" class="lx-link">All jobs →</a>
         </div>
-        <div class="dash-card-table">
-            <table>
-                <thead><tr><th>Quote</th><th>Client</th><th>Amount</th><th>Status</th></tr></thead>
+        @if ($jobs->isEmpty())
+            <p class="lxd-empty">No jobs booked. Turn an accepted quote into a job to see it here.</p>
+        @else
+            <table class="lxd-table" style="margin-top:.6rem">
+                <thead><tr><th>Job</th><th>When</th><th>Status</th></tr></thead>
                 <tbody>
-                @forelse($recentQuotes as $q)
-                <tr onclick="window.location='{{ route('crm.quotes.show', $q) }}'" style="cursor:pointer;">
-                    <td class="dash-cell-mono">{{ $q->quote_id }}</td>
-                    <td class="dash-cell-text">{{ $q->client->full_name ?? '—' }}</td>
-                    <td style="font-weight:600;font-size:0.8125rem;color:var(--crm-text-1);">R {{ number_format($q->grand_total, 2) }}</td>
-                    <td>
-                        @php
-                            $qCls = match($q->status) {
-                                'Draft' => 'crm-badge-neutral',
-                                'Sent' => 'crm-badge-info',
-                                'Accepted' => 'crm-badge-success',
-                                'Declined' => 'crm-badge-danger',
-                                default => 'crm-badge-neutral',
-                            };
-                        @endphp
-                        <span class="crm-badge {{ $qCls }}"><span class="crm-badge-dot"></span>{{ $q->status }}</span>
-                    </td>
-                </tr>
-                @empty
-                <tr><td colspan="4" class="dash-empty-cell">No open quotes</td></tr>
-                @endforelse
+                @foreach ($jobs as $j)
+                    <tr onclick="location.href='{{ route('crm.jobs.show', $j) }}'">
+                        <td><div class="who"><span><b>{{ \Illuminate\Support\Str::limit($j->job_title, 22) }}</b><small>{{ $j->client->full_name ?? '—' }}</small></span></div></td>
+                        <td>{{ $j->job_date_time ? $j->job_date_time->tz('Africa/Johannesburg')->format('d M') : 'Not set' }}</td>
+                        <td><span class="lx-pill {{ $j->job_status === 'InProgress' ? 'lx-pill--primary' : 'lx-pill--info' }}">{{ $j->job_status === 'InProgress' ? 'In progress' : $j->job_status }}</span></td>
+                    </tr>
+                @endforeach
                 </tbody>
             </table>
-        </div>
-    </div>
+        @endif
+    </section>
 
 </div>
 
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
 <script>
-const ctx = document.getElementById('revenueChart');
-const labels = @json(collect($revenueChart)->pluck('label'));
-const revenues = @json(collect($revenueChart)->pluck('revenue'));
-const expenses = @json(collect($revenueChart)->pluck('expenses'));
+    const lxdFmt = (v) => 'R ' + (v >= 100000 ? (v / 1000).toLocaleString('en-ZA', { maximumFractionDigits: 1 }) + 'k' : Math.round(v).toLocaleString('en-ZA'));
 
-new Chart(ctx, {
-    type: 'bar',
-    data: {
-        labels,
-        datasets: [
-            {
-                label: 'Revenue',
-                data: revenues,
-                backgroundColor: '#12b76a',
-                borderRadius: 4,
-                borderSkipped: false,
-                barPercentage: 0.6,
-                categoryPercentage: 0.7,
+    // the area chart: one dataset, switched between week / month / year
+    function lxdTrend(data) {
+        return {
+            data, period: 'month', chart: null,
+            get total() { return this.data[this.period].total; },
+            get caption() { return { week: 'last 12 weeks', month: 'last 12 months', year: 'last 5 years' }[this.period]; },
+            fmt: lxdFmt,
+            init() { this.$nextTick(() => this.draw()); },
+            show(p) { this.period = p; this.draw(); },
+            draw() {
+                const s = this.data[this.period], ctx = this.$refs.c.getContext('2d');
+                const g = ctx.createLinearGradient(0, 0, 0, this.$refs.c.parentNode.clientHeight || 260);
+                g.addColorStop(0, 'rgba(132,182,58,.32)'); g.addColorStop(1, 'rgba(132,182,58,0)');
+                const cfg = {
+                    type: 'line',
+                    data: { labels: s.labels, datasets: [{ data: s.values, fill: true, backgroundColor: g, borderColor: '#00302e', borderWidth: 2.2, tension: .42,
+                        pointRadius: 0, pointHoverRadius: 6, pointHoverBackgroundColor: '#84b63a', pointHoverBorderColor: '#fff', pointHoverBorderWidth: 3 }] },
+                    options: {
+                        responsive: true, maintainAspectRatio: false, animation: { duration: 700, easing: 'easeOutQuart' },
+                        interaction: { mode: 'index', intersect: false },
+                        plugins: { legend: { display: false }, tooltip: {
+                            backgroundColor: '#07181a', padding: 10, cornerRadius: 10, displayColors: false,
+                            titleFont: { family: 'Inter', weight: '600', size: 12 }, bodyFont: { family: 'Inter', size: 12 },
+                            callbacks: { title: (i) => i[0].label, label: (i) => lxdFmt(i.raw) } } },
+                        scales: {
+                            x: { grid: { display: false }, border: { display: false }, ticks: { color: 'rgba(16,32,27,.42)', font: { family: 'Inter', size: 11 } } },
+                            y: { beginAtZero: true, border: { display: false }, grid: { color: 'rgba(16,32,27,.06)' },
+                                 ticks: { color: 'rgba(16,32,27,.42)', font: { family: 'Inter', size: 11 }, maxTicksLimit: 5, callback: (v) => 'R' + (v >= 1000 ? (v / 1000) + 'k' : v) } },
+                        },
+                    },
+                };
+                if (this.chart) this.chart.destroy();
+                this.chart = new Chart(ctx, cfg);
             },
-            {
-                label: 'Expenses',
-                data: expenses,
-                backgroundColor: '#fecdca',
-                borderRadius: 4,
-                borderSkipped: false,
-                barPercentage: 0.6,
-                categoryPercentage: 0.7,
-            }
-        ]
-    },
-    options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        interaction: { mode: 'index', intersect: false },
-        plugins: {
-            legend: { display: false },
-            tooltip: {
-                backgroundColor: '#0d1b2e',
-                titleFont: { family: 'Inter', size: 12, weight: '600' },
-                bodyFont: { family: 'Inter', size: 12 },
-                padding: 10,
-                cornerRadius: 8,
-                callbacks: { label: ctx => ctx.dataset.label + ': R ' + ctx.raw.toLocaleString('en-ZA', { minimumFractionDigits: 2 }) }
-            }
-        },
-        scales: {
-            x: {
-                grid: { display: false },
-                ticks: { font: { family: 'Inter', size: 11, weight: '500' }, color: '#8898aa' },
-                border: { display: false }
-            },
-            y: {
-                grid: { color: '#f0f2f5', drawBorder: false },
-                ticks: {
-                    font: { family: 'Inter', size: 11 },
-                    color: '#8898aa',
-                    callback: v => 'R' + (v >= 1000 ? (v/1000).toFixed(0) + 'k' : v),
-                    maxTicksLimit: 5
-                },
-                border: { display: false }
-            }
-        }
+        };
     }
-});
+
+    // the calendar: month grid (Monday first), dots per day, click a day to list its items
+    function lxdCal(c) {
+        return {
+            items: c.items, today: c.today, ym: c.month, min: c.min, max: c.max, pick: null,
+            get title() { const [y, m] = this.ym.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleString('en-ZA', { month: 'long', year: 'numeric' }); },
+            get pickTitle() { return this.pick ? new Date(this.pick + 'T00:00').toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long' }) : ''; },
+            move(d) { const [y, m] = this.ym.split('-').map(Number); const t = new Date(y, m - 1 + d, 1); this.ym = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0'); this.pick = null; },
+            iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); },
+            get cells() {
+                const [y, m] = this.ym.split('-').map(Number), first = new Date(y, m - 1, 1);
+                const start = new Date(first); start.setDate(1 - ((first.getDay() + 6) % 7));
+                const out = [];
+                for (let k = 0; k < 42; k++) {
+                    const d = new Date(start); d.setDate(start.getDate() + k);
+                    const key = this.iso(d), its = this.items[key] || [];
+                    out.push({ key, date: key, day: d.getDate(), inMonth: d.getMonth() === m - 1, items: its, types: [...new Set(its.map((i) => i.t))] });
+                }
+                // drop a sixth row that is all next month
+                return out.slice(35).every((x) => !x.inMonth) ? out.slice(0, 35) : out;
+            },
+            count(t) { return Object.entries(this.items).filter(([d]) => d.startsWith(this.ym)).reduce((n, [, its]) => n + its.filter((i) => i.t === t).length, 0); },
+        };
+    }
+
+    // bars grow in once the page has painted
+    requestAnimationFrame(() => setTimeout(() => document.querySelectorAll('.lxd-bar__col i').forEach((i) => i.style.height = i.dataset.h + '%'), 120));
 </script>
 @endpush
 
-@push('head')
-<style>
-/* ── Dashboard Stats Row ── */
-.dash-stats-row {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 0;
-    margin-bottom: 1.5rem;
-    background: #fff;
-    border: 1px solid var(--crm-border, #e4e9f0);
-    border-radius: 12px;
-    box-shadow: 0 1px 3px rgba(13,27,46,0.04);
-    overflow: hidden;
-}
-.dash-stat {
-    padding: 1.25rem 1.375rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.375rem;
-    border-right: 1px solid var(--crm-border, #e4e9f0);
-    transition: background 0.15s ease;
-}
-.dash-stat:last-child { border-right: none; }
-.dash-stat:hover { background: #fafbfc; }
-.dash-stat-alert { background: #fffbfa; }
-.dash-stat-alert:hover { background: #fef3f2; }
-.dash-stat-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-}
-.dash-stat-label {
-    font-size: 0.6875rem;
-    font-weight: 600;
-    color: var(--crm-text-3, #8898aa);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-}
-.dash-stat-icon {
-    width: 2rem;
-    height: 2rem;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-}
-.dash-stat-icon svg { width: 1.125rem; height: 1.125rem; }
-.dash-stat-value {
-    font-size: 1.75rem;
-    font-weight: 700;
-    color: var(--crm-text-1, #0d1b2e);
-    letter-spacing: -0.04em;
-    line-height: 1;
-}
-.dash-stat-sub {
-    font-size: 0.8125rem;
-    color: var(--crm-text-3, #8898aa);
-}
-.dash-trend { font-weight: 600; font-size: 0.8125rem; }
-.dash-trend-up { color: #12b76a; }
-.dash-trend-down { color: #f04438; }
-
-/* ── Alerts ── */
-.dash-alerts { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1.5rem; }
-.dash-alert {
-    display: flex; align-items: center; gap: 0.625rem;
-    padding: 0.75rem 1rem; border-radius: 10px;
-    font-size: 0.8125rem; text-decoration: none; transition: all 0.15s ease;
-}
-.dash-alert:hover { filter: brightness(0.97); }
-.dash-alert-info { background: #eff8ff; border: 1px solid #b2ddff; color: #175cd3; }
-.dash-alert-warning { background: #fffaeb; border: 1px solid #fedf89; color: #b54708; }
-
-/* ── Cards ── */
-.dash-card {
-    background: #fff; border: 1px solid var(--crm-border, #e4e9f0);
-    border-radius: 12px; box-shadow: 0 1px 3px rgba(13,27,46,0.04); overflow: hidden;
-}
-.dash-card-header {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 1rem 1.5rem; border-bottom: 1px solid var(--crm-border, #e4e9f0);
-}
-.dash-card-title { font-size: 0.875rem; font-weight: 600; color: var(--crm-text-1, #0d1b2e); margin: 0; }
-.dash-card-subtitle { font-size: 0.75rem; color: var(--crm-text-3, #8898aa); margin: 0.125rem 0 0; }
-.dash-link { font-size: 0.75rem; font-weight: 500; color: var(--crm-accent, #635bff); text-decoration: none; white-space: nowrap; }
-.dash-link:hover { text-decoration: underline; }
-
-/* ── Legend ── */
-.dash-legend { display: flex; align-items: center; gap: 0.375rem; font-size: 0.6875rem; font-weight: 500; color: var(--crm-text-3, #8898aa); }
-.dash-legend-dot { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
-
-/* ── Tables in cards ── */
-.dash-card-table { overflow-x: auto; }
-.dash-card-table table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
-.dash-card-table thead th {
-    padding: 0.625rem 1rem; font-size: 0.6875rem; font-weight: 600;
-    text-transform: uppercase; letter-spacing: 0.04em; color: var(--crm-text-3, #8898aa);
-    background: #fafbfc; border-bottom: 1px solid var(--crm-border, #e4e9f0); text-align: left; white-space: nowrap;
-}
-.dash-card-table tbody tr { border-bottom: 1px solid #f0f2f5; transition: background 0.1s ease; }
-.dash-card-table tbody tr:hover { background: #fafbfc; }
-.dash-card-table tbody tr:last-child { border-bottom: none; }
-.dash-card-table tbody td { padding: 0.625rem 1rem; vertical-align: middle; }
-.dash-cell-primary { display: block; font-weight: 500; color: var(--crm-text-1); font-size: 0.8125rem; }
-.dash-cell-secondary { display: block; font-size: 0.6875rem; color: var(--crm-text-3); font-family: 'SF Mono','Fira Code',monospace; }
-.dash-cell-text { font-size: 0.8125rem; color: var(--crm-text-2, #5a6a7e); }
-.dash-cell-muted { font-size: 0.75rem; color: var(--crm-text-3, #8898aa); }
-.dash-cell-mono { font-size: 0.8125rem; font-weight: 500; font-family: 'SF Mono','Fira Code',monospace; color: var(--crm-text-2); }
-.dash-empty-cell { text-align: center; padding: 2rem 1rem !important; color: var(--crm-text-3); font-size: 0.8125rem; }
-
-/* ── Activity Feed ── */
-.dash-activity-feed { max-height: 340px; overflow-y: auto; }
-.dash-activity-item {
-    display: flex; gap: 0.75rem; padding: 0.75rem 1.25rem;
-    border-bottom: 1px solid #f0f2f5; transition: background 0.1s ease;
-}
-.dash-activity-item:hover { background: #fafbfc; }
-.dash-activity-item:last-child { border-bottom: none; }
-.dash-activity-avatar {
-    width: 2rem; height: 2rem; border-radius: 50%;
-    background: var(--crm-bg, #f4f6f9); color: var(--crm-text-2);
-    font-size: 0.6875rem; font-weight: 700;
-    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-}
-.dash-activity-text { font-size: 0.8125rem; color: var(--crm-text-2); line-height: 1.4; margin: 0; }
-.dash-activity-text strong { color: var(--crm-text-1); font-weight: 600; }
-.dash-activity-time { font-size: 0.6875rem; color: var(--crm-text-3); margin: 0.125rem 0 0; }
-
-/* ── Grid Layouts ── */
-.dash-grid-2 { display: flex; gap: 1.25rem; }
-.dash-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
-
-@media (max-width: 1200px) {
-    .dash-stats-row { grid-template-columns: repeat(3, 1fr); }
-    .dash-stat:nth-child(3) { border-right: none; }
-    .dash-grid-3 { grid-template-columns: 1fr 1fr; }
-}
-@media (max-width: 900px) {
-    .dash-stats-row { grid-template-columns: repeat(2, 1fr); }
-    .dash-grid-2 { flex-direction: column; }
-    .dash-grid-2 .dash-card { max-width: 100% !important; }
-    .dash-grid-3 { grid-template-columns: 1fr; }
-}
-@media (max-width: 600px) {
-    .dash-stats-row { grid-template-columns: 1fr; }
-    .dash-stat { border-right: none !important; border-bottom: 1px solid var(--crm-border); }
-    .dash-stat:last-child { border-bottom: none; }
-}
-</style>
-@endpush
-
 </x-crm::layout>
-

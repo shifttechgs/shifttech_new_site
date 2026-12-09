@@ -100,9 +100,12 @@ Route::prefix('luminii')->name('crm.')->middleware(['auth'])->group(function () 
     Route::resource('requests', \App\Http\Controllers\Crm\RequestController::class)->names('requests');
     Route::post('requests/{clientRequest}/convert', [\App\Http\Controllers\Crm\RequestController::class, 'convertToQuote'])->name('requests.convert');
 
-    // Website Leads
+    // Leads (App\Models\Lead: website and manual); create before {lead}
     Route::get('leads', [\App\Http\Controllers\Crm\LeadsController::class, 'index'])->name('leads.index');
+    Route::get('leads/create', [\App\Http\Controllers\Crm\LeadsController::class, 'create'])->name('leads.create');
+    Route::post('leads', [\App\Http\Controllers\Crm\LeadsController::class, 'store'])->name('leads.store');
     Route::get('leads/{lead}', [\App\Http\Controllers\Crm\LeadsController::class, 'show'])->name('leads.show');
+    Route::patch('leads/{lead}', [\App\Http\Controllers\Crm\LeadsController::class, 'update'])->name('leads.update');
     Route::post('leads/{lead}/convert', [\App\Http\Controllers\Crm\LeadsController::class, 'convert'])->name('leads.convert');
     Route::delete('leads/{lead}', [\App\Http\Controllers\Crm\LeadsController::class, 'destroy'])->name('leads.destroy');
 
