@@ -140,7 +140,7 @@
     if (!sp) return;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const wide = matchMedia('(min-width: 901px)');
-    const hero = sp.querySelector('.sp-hero, .sp-ix__head, .bp__head') || sp;   // plays on load
+    const hero = sp.querySelector('.sp-hero, .sp-ix__head, .bp__head, .pv-head') || sp;   // plays on load
     const shot = sp.querySelector('.sp-hero__shot');
     const flows = [...sp.querySelectorAll('.sp-flow__steps, .sp-lk__cols')].map((ol) => ({ ol, items: [...ol.children] }));
     const statements = [...sp.querySelectorAll('.sp-st__p')];
