@@ -1086,6 +1086,31 @@ html:not(.js) .hw__rule, .hw--still .hw__rule { display: none; }
 .fx__foot { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 20px; padding-top: 22px; border-top: 1px solid rgb(244 242 234 / .12); font-size: 13px; color: var(--ink-2); }
 .fx__foot p:last-child { text-align: right; }
 .fx__foot .ln { color: var(--ink); }
+.fx__legal { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; }
+.fx__foot .fx__clock { text-align: center; }
+main:focus { outline: none; }
+
+/* back to top: far right. A lime disc whose arrow leaves through the top on hover and comes
+   back in from below (two stacked arrows, transform only); the disc turns paper-white and
+   lifts a little; a press sinks it. Keyboard focus gets the same lime ring as the rest. */
+.fx__top { justify-self: end; display: inline-flex; align-items: center; gap: 14px; padding: 4px 4px 4px 0; border-radius: 999px; color: var(--ink); font-size: 13px; -webkit-tap-highlight-color: transparent; }
+.fx__top-t { position: relative; }
+.fx__top-t::after { content: ""; position: absolute; left: 0; right: 0; bottom: -.15em; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: right; transition: transform .6s cubic-bezier(.65, 0, .35, 1); }
+.fx__top-ic { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: var(--lime); color: var(--space); transition: background-color .45s var(--ease-out), transform .6s var(--spring, var(--ease-out)); }
+.fx__top-ic svg { grid-area: 1 / 1; transition: transform .55s cubic-bezier(.7, 0, .2, 1); }
+.fx__top-ic svg + svg { transform: translateY(160%); }
+@media (hover: hover) {
+    .fx__top:hover .fx__top-t::after { transform: scaleX(1); transform-origin: left; }
+    .fx__top:hover .fx__top-ic { background: #f4f2ea; transform: translateY(-3px); }
+    .fx__top:hover .fx__top-ic svg:first-child { transform: translateY(-160%); }
+    .fx__top:hover .fx__top-ic svg + svg { transform: none; }
+}
+.fx__top:active .fx__top-ic { transform: scale(.92); transition-duration: .15s; }
+.fx__top:focus-visible { outline: none; }
+.fx__top:focus-visible .fx__top-ic { box-shadow: 0 0 0 3px var(--space), 0 0 0 5px var(--lime); }
+@media (prefers-reduced-motion: reduce) {
+    .fx__top-ic, .fx__top-ic svg { transition: none; }
+}
 
 /* the link line, as on lpas: hidden at rest, it draws in from the left on hover and leaves
    to the right; .ln--on shows it at rest and redraws it on hover */
@@ -1102,8 +1127,11 @@ html:not(.js) .hw__rule, .hw--still .hw__rule { display: none; }
     .fx__panel { height: auto; min-height: 0; padding-bottom: 80px; }
     .fx__row { flex-direction: column; align-items: flex-start; padding: 40px 0; }
     .fx__offices { gap: 40px; }
-    .fx__foot { grid-template-columns: 1fr; }
-    .fx__foot p:last-child { text-align: left; }
+    /* phones: the small print gets its own line; the clock and back to top share the next,
+       the button still hard right */
+    .fx__foot { grid-template-columns: 1fr auto; row-gap: 18px; }
+    .fx__legal { grid-column: 1 / -1; }
+    .fx__foot .fx__clock { text-align: left; }
 }
 
 

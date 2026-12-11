@@ -72,7 +72,7 @@
 @include('redesign.partials.dock')
 @include('redesign.partials.tabbar')
 
-<main id="main">
+<main id="main" tabindex="-1">
     @yield('content')
 </main>
 

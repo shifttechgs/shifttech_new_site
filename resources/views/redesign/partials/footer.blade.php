@@ -44,12 +44,33 @@
                  from the pole, growing towards the free end, with light and shade on the folds --}}
             <span class="fx__flag" aria-hidden="true"><i><canvas class="fx__cloth" data-logo="{{ asset('assets/images/logo/shifttech.png') }}"></canvas></i></span>
         </div>
+        {{-- three zones: the small print left, the clock centred, back to top on the far right --}}
         <div class="fx__foot">
-            <p>© {{ date('Y') }} ShiftTech Global Solutions (Pty) Ltd</p>
-            <a class="ln" href="{{ url('/privacy') }}">Privacy</a>
-            <a class="ln" href="{{ url('/legal') }}">Legal</a>
-            <a class="ln" href="#main">Back to top ↑</a>
+            <div class="fx__legal">
+                <p>© {{ date('Y') }} ShiftTech Global Solutions (Pty) Ltd</p>
+                <a class="ln" href="{{ url('/privacy') }}">Privacy</a>
+                <a class="ln" href="{{ url('/legal') }}">Legal</a>
+            </div>
             <p class="fx__clock">Cape Town <time data-clock>--:--</time> SAST</p>
+            {{-- the arrow leaves through the top of its circle on hover and comes back in from below;
+                 the click glides up with Lenis where it runs, and #main is the no-script fallback --}}
+            <a class="fx__top" href="#main" data-track="footer_top">
+                <span class="fx__top-t">Back to top</span>
+                <span class="fx__top-ic" aria-hidden="true">
+                    <svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 13V3.5M3.5 8 8 3.5 12.5 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 13V3.5M3.5 8 8 3.5 12.5 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+            </a>
         </div>
+        <script>
+            document.querySelector('.fx__top')?.addEventListener('click', (e) => {
+                e.preventDefault();
+                const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+                if (window.lenis && !reduced) window.lenis.scrollTo(0, { duration: 1.6 });
+                else scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+                // hand keyboard focus back to the page start, without a second jump
+                document.getElementById('main')?.focus({ preventScroll: true });
+            });
+        </script>
     </div>
 </footer>
