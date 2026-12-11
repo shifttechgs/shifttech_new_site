@@ -37,6 +37,8 @@ Route::get('/potential-check',[\App\Http\Controllers\PotentialCheckController::c
 Route::post('/potential-check/submit',[\App\Http\Controllers\PotentialCheckController::class, 'submit'])
     ->middleware(\App\Http\Middleware\ThrottleContactForm::class)
     ->name('potential-check.submit');
+Route::view('/privacy', 'redesign.privacy')->name('privacy');
+Route::redirect('/privacy-policy', '/privacy', 301);
 Route::get('/agency',[AgencyController::class, 'index'])->name('agency.page');
 // The previous site had /about, and it is still indexed. 301 rather than 404
 // so whatever equity it holds lands on the page that replaced it.
