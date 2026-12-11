@@ -136,7 +136,7 @@
                     <input type="text" name="honeypot" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
                     <input type="hidden" name="form_start_time" value="">
                     <button class="btn-submit" type="submit"><span class="btn-submit__label">Review my potential</span></button>
-                    <p class="pc__privacy">We only use your details to reply about this check.</p>
+                    <p class="pc__privacy">We only use your details to reply about this check. <a class="ln" href="{{ url('/privacy') }}">Privacy notice</a></p>
                     <p class="form__status" role="status" aria-live="polite"></p>
                 </form>
             </div>

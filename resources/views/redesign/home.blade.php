@@ -115,7 +115,7 @@
 @include('redesign.partials.dock')
 @include('redesign.partials.tabbar')
 
-<main id="main">
+<main id="main" tabindex="-1">
 
 {{-- ============ 01 HERO: the drum of case studies ============
      Übernatural's hero, with our own work: a ribbon of real project screens wound round
