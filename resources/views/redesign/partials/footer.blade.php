@@ -47,6 +47,7 @@
         <div class="fx__foot">
             <p>© {{ date('Y') }} ShiftTech Global Solutions (Pty) Ltd</p>
             <a class="ln" href="{{ url('/privacy') }}">Privacy</a>
+            <a class="ln" href="{{ url('/legal') }}">Legal</a>
             <a class="ln" href="#main">Back to top ↑</a>
             <p class="fx__clock">Cape Town <time data-clock>--:--</time> SAST</p>
         </div>

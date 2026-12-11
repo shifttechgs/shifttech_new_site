@@ -1390,6 +1390,11 @@ html:not(.js) .wt { display: none; }
 .pv-share li:first-child { border-top: 1px solid var(--line); }
 .pv-share b { color: var(--deep); font-weight: 500; }
 .pv-share span { color: var(--ink-body); }
+/* the company details (/legal) reuse the share rows as a definition list */
+.pv-dl > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 5fr); gap: 32px; padding: 16px 0; border-bottom: 1px solid var(--line); font-size: 16px; line-height: 1.5; }
+.pv-dl > div:first-child { border-top: 1px solid var(--line); }
+.pv-dl dt { color: var(--ink-2); }
+.pv-dl dd { margin: 0; color: var(--deep); }
 
 .pv-rights { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 26px 0; padding: 0; list-style: none; }
 .pv-rights li { display: grid; gap: 10px; align-content: start; min-height: 150px; padding: 24px; border-radius: var(--r-card); background: #fff; transition: background-color .4s var(--ease-out), color .4s var(--ease-out); }
@@ -1419,7 +1424,7 @@ html:not(.js) .wt { display: none; }
 }
 @media (max-width: 640px) {
     .pv-short__list { grid-template-columns: 1fr; gap: 22px; }
-    .pv-row, .pv-share li { grid-template-columns: 1fr; gap: 6px; }
+    .pv-row, .pv-share li, .pv-dl > div { grid-template-columns: 1fr; gap: 4px; }
     .pv-rights { grid-template-columns: 1fr; }
     .pv-rights li { min-height: 0; }
     /* the cookie table restacks: each cookie becomes a block, its lifetime a line under it */

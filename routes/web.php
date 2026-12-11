@@ -39,6 +39,8 @@ Route::post('/potential-check/submit',[\App\Http\Controllers\PotentialCheckContr
     ->name('potential-check.submit');
 Route::view('/privacy', 'redesign.privacy')->name('privacy');
 Route::redirect('/privacy-policy', '/privacy', 301);
+Route::view('/legal', 'redesign.legal')->name('legal');
+Route::redirect('/terms', '/legal', 301);
 Route::get('/agency',[AgencyController::class, 'index'])->name('agency.page');
 // The previous site had /about, and it is still indexed. 301 rather than 404
 // so whatever equity it holds lands on the page that replaced it.
