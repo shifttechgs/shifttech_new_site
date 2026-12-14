@@ -16,7 +16,7 @@
 @unless ($tbHome)
     {{-- the wordmark at the top of inner pages on phones (scrolls away with the page) --}}
     <a class="mbrand" href="{{ url('/') }}" aria-label="ShiftTech, home">
-        <img src="{{ asset('assets/images/logo/shifttech.png') }}" alt="" width="322" height="80">
+        <img src="{{ asset('assets/images/logo/shifttech.png') }}" alt="ShiftTech logo" width="322" height="80">
     </a>
 @endunless
 <nav class="tb" aria-label="Primary (mobile)">

@@ -152,7 +152,7 @@
         {{-- the still drum, shown only with .no-gl (lazy, so it is never fetched where the 3D runs) --}}
         <picture class="dr__poster" aria-hidden="true">
             <source media="(max-width: 900px)" srcset="{{ $v }}/img/drum-poster-m.webp" width="824" height="1646">
-            <img src="{{ $v }}/img/drum-poster.webp" alt="" width="1440" height="900" loading="lazy" decoding="async">
+            <img src="{{ $v }}/img/drum-poster.webp" alt="Websites and software ShiftTech has built for clients" width="1440" height="900" loading="lazy" decoding="async">
         </picture>
 
         {{-- what the drum is made of: read by drum.js, and the links for keyboards and screen readers --}}
@@ -455,11 +455,11 @@
                         @if (!empty($s['set']))
                             {{-- custom software spans industries: real systems we built, one after another --}}
                             @foreach ($s['set'] as [$im, $tag])
-                                <img class="sv__cyc" style="--i: {{ $loop->index }}" src="{{ $v }}/img/{{ $im }}" alt="" width="640" height="400" loading="lazy" decoding="async">
+                                <img class="sv__cyc" style="--i: {{ $loop->index }}" src="{{ $v }}/img/{{ $im }}" alt="{{ $s['name'] }}: {{ $tag }}" width="640" height="400" loading="lazy" decoding="async">
                             @endforeach
                             <span class="sv__tags">@foreach ($s['set'] as [$im, $tag])<i style="--i: {{ $loop->index }}">{{ $tag }}</i>@endforeach</span>
                         @elseif ($s['img'])
-                            <img src="{{ $v }}/img/{{ $s['img'] }}" alt="" width="1200" height="700" loading="lazy" decoding="async">
+                            <img src="{{ $v }}/img/{{ $s['img'] }}" alt="{{ $s['name'] }} by ShiftTech" width="1200" height="700" loading="lazy" decoding="async">
                         @else
                             {{-- AI visibility: no real result to show yet, so a one-pixel line diagram in the house style:
                                  an answer, with one line (the business) drawn solid and marked --}}
@@ -484,7 +484,7 @@
     </ol>
 
     <a class="sv__all" href="{{ url('/services') }}" data-track="services_all">See all services <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 11 11 3M5 3h6v6" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></a>
-    <div class="sv__float" aria-hidden="true"><img alt=""><span class="sv__ftag"></span></div>
+    <div class="sv__float" aria-hidden="true"><img alt="Preview of the selected service"><span class="sv__ftag"></span></div>
 </section>
 
 {{-- ============ HOW WE WORK: four boxed steps that draw themselves in, left to right, as they arrive ============

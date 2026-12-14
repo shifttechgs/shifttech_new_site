@@ -17,8 +17,8 @@
 @endphp
 <nav class="dock{{ $onHome ? '' : ' dock--top' }}" data-skin="{{ $onHome ? 'dark' : 'light' }}" aria-label="Primary">
     <a class="dock__brand" href="{{ $onHome ? '#top' : url('/') }}" aria-label="{{ $onHome ? 'ShiftTech, back to top' : 'ShiftTech, home' }}">
-        <img src="{{ asset('assets/images/logo/shifttech-white.png') }}" alt="" width="780" height="186" class="dock__logo dock__logo--light">
-        <img src="{{ asset('assets/images/logo/shifttech.png') }}" alt="" width="322" height="80" class="dock__logo dock__logo--dark">
+        <img src="{{ asset('assets/images/logo/shifttech-white.png') }}" alt="ShiftTech logo" width="780" height="186" class="dock__logo dock__logo--light">
+        <img src="{{ asset('assets/images/logo/shifttech.png') }}" alt="ShiftTech logo" width="322" height="80" class="dock__logo dock__logo--dark">
     </a>
     <ul class="dock__links">
         {{-- work always opens the projects page (/work), from every page --}}
