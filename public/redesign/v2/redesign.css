@@ -2432,3 +2432,71 @@ html:not(.js) .fx__flag i { opacity: 1; translate: 0 0; }
 @media (max-width: 900px) {
     .tb-sheet__check { margin-top: 0; border-top: 0; color: #84b63a; }
 }
+
+/* ---------- COOKIE POPUP ("Data protection"): bottom left, above the dock; above the tab bar on phones.
+   Markup and script: resources/views/redesign/partials/consent.blade.php ---------- */
+.ck {
+    position: fixed; z-index: 70; left: 10px; bottom: 86px;   /* clears the bottom dock (16px gap + 54px bar) on the home page */
+    width: min(400px, calc(100vw - 20px)); padding: 22px 22px 18px;
+    border-radius: var(--r-tile); background: rgb(7 24 26 / .94); color: var(--ice);
+    -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5);
+    box-shadow: inset 0 0 0 1px rgb(244 242 234 / .1), 0 24px 60px -18px rgb(0 0 0 / .55);
+    font-family: var(--f-sans); font-size: 14px; line-height: 1.5; letter-spacing: -.01em;
+    opacity: 0; translate: 0 14px; transition: opacity .26s var(--ease-out), translate .5s var(--ease-expo);
+}
+.ck[hidden] { display: none; }
+/* inner pages carry the dock at the top, so the corner is free */
+body:has(.dock--top) .ck { bottom: 10px; }
+.ck.is-in { opacity: 1; translate: none; }
+.ck__eb {
+    display: flex; align-items: center; gap: 8px; margin: 0 0 10px;
+    font-size: var(--t-caption); font-weight: 500; letter-spacing: .02em; text-transform: uppercase; color: rgb(244 242 234 / .6);
+}
+.ck__eb::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--lime); }
+.ck__h { margin: 0 0 6px; font-size: 18px; font-weight: 600; letter-spacing: -.03em; line-height: 1.25; }
+.ck__p { margin: 0; color: rgb(244 242 234 / .74); }
+.ck__p a { color: var(--ice); }
+.ck__set { display: grid; gap: 8px; margin-top: 16px; }
+.ck__set[hidden] { display: none; }
+.ck__opt {
+    position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+    padding: 12px 14px; border-radius: var(--r-card); background: rgb(244 242 234 / .05);
+    box-shadow: inset 0 0 0 1px rgb(244 242 234 / .08);
+}
+label.ck__opt { cursor: pointer; }
+.ck__opt b { display: block; font-weight: 600; }
+.ck__opt span:not(.ck__sw):not(.sr-only) { display: block; font-size: 13px; color: rgb(244 242 234 / .62); }
+.ck__in { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.ck__sw {
+    position: relative; flex: none; width: 36px; height: 20px; margin-top: 2px; border-radius: 999px;
+    background: rgb(244 242 234 / .2); transition: background-color .2s;
+}
+.ck__sw::after {
+    content: ""; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%;
+    background: var(--ice); transition: translate .25s var(--ease-expo);
+}
+.ck__in:checked + .ck__sw, .ck__sw--on { background: var(--lime); }
+.ck__in:checked + .ck__sw::after, .ck__sw--on::after { translate: 16px 0; }
+.ck__sw--on { opacity: .55; }
+.ck__in:focus-visible + .ck__sw { outline: 2px solid var(--lime); outline-offset: 2px; }
+.ck__btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; }
+.ck__btn {
+    display: inline-flex; align-items: center; height: 38px; padding: 0 16px; border: 0; border-radius: 999px;
+    background: rgb(244 242 234 / .1); color: var(--ice); font: inherit; font-weight: 500; cursor: pointer;
+    transition: background-color .2s, color .2s;
+}
+.ck__btn[hidden] { display: none; }
+.ck__btn:hover { background: rgb(244 242 234 / .18); }
+.ck__btn--go { background: var(--lime); color: var(--space); }
+.ck__btn--go:hover { background: #95c94a; }
+.ck__btn--ln { padding: 0 6px; background: none; color: rgb(244 242 234 / .74); text-decoration: underline; text-underline-offset: 3px; }
+.ck__btn--ln:hover { background: none; color: var(--ice); }
+.ck__btn:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+@media (max-width: 900px) {
+    /* clear the tab bar and the start disc that rises 30px above it */
+    .ck, body:has(.dock--top) .ck { left: 12px; right: 12px; width: auto; bottom: calc(var(--tb-gap) + var(--tb-h) + 40px); padding: 18px 18px 16px; }
+    .ck__btn--go, .ck__btns .ck__btn:not(.ck__btn--ln) { flex: 1 1 auto; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ck { transition: opacity .2s; translate: none; }
+}

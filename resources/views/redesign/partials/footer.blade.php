@@ -50,6 +50,7 @@
                 <p>© {{ date('Y') }} ShiftTech Global Solutions (Pty) Ltd</p>
                 <a class="ln" href="{{ url('/privacy') }}">Privacy</a>
                 <a class="ln" href="{{ url('/legal') }}">Legal</a>
+                <a class="ln" href="{{ url('/privacy') }}#cookies" data-consent-open>Cookie settings</a>
             </div>
             <p class="fx__clock">Cape Town <time data-clock>--:--</time> SAST</p>
             {{-- the arrow leaves through the top of its circle on hover and comes back in from below;

@@ -11,7 +11,7 @@
 --}}
 @extends('redesign.layout')
 @php
-    $updated = '11 December 2026';
+    $updated = '14 December 2026';
     $lines = fn (array $ls) => collect($ls)->map(fn ($l, $i) => '<span class="sp-ln"><span style="--i: ' . $i . '">' . e($l) . '</span></span>')->implode(' ');
     $sections = [
         'who'      => 'Who we are',
@@ -48,7 +48,7 @@
         <ol class="pv-short__list">
             <li><b>We only use your details to reply.</b><span>And, if we work together, to deliver and bill the work.</span></li>
             <li><b>We never sell them.</b><span>Or share them for anyone else's marketing.</span></li>
-            <li><b>Three cookies.</b><span>Two keep the site working. One counts visits, and you can block it.</span></li>
+            <li><b>Three cookies.</b><span>Two keep the site working. One counts visits, and only with your consent.</span></li>
             <li><b>Ask, and we delete it.</b><span>Or show you, or correct it. Free, within 30 days.</span></li>
         </ol>
     </section>
@@ -104,7 +104,7 @@
                     <div class="pv-row">
                         <h3>When you browse the site</h3>
                         <div>
-                            <p>Google Analytics records the pages you view, how you arrived, your rough location (country and city) and the type of device and browser you use. It does not tell us who you are.</p>
+                            <p>Only if you accept statistics in the cookie popup, Google Analytics records the pages you view, how you arrived, your rough location (country and city) and the type of device and browser you use. It does not tell us who you are.</p>
                             <p class="pv-why"><b>Why</b> To count visits, see which pages are useful, and improve the site.</p>
                         </div>
                     </div>
@@ -134,7 +134,8 @@
                         </tr>
                     </tbody>
                 </table>
-                <p>You can block or delete cookies in your browser settings. The site still works if you block the Google Analytics cookies. Google also offers a <a class="ln ln--on" href="https://tools.google.com/dlpage/gaoptout" rel="noopener" target="_blank">browser add-on that opts you out of Google Analytics</a> on every site.</p>
+                <p>The two necessary cookies are always set, because the site and its forms cannot work without them. The Google Analytics cookies are only set if you choose <b>Accept all</b>, or turn on <b>Statistics</b> under <b>Settings</b>, in the cookie popup. Choose <b>Only necessary</b> and Google Analytics is never loaded. Your choice is remembered in your browser for 12 months, then we ask again.</p>
+                <p><a class="ln ln--on" href="#cookies" data-consent-open>Change your cookie settings</a> at any time. Turning statistics off deletes the Google Analytics cookies. You can also block or delete cookies in your browser settings. Google also offers a <a class="ln ln--on" href="https://tools.google.com/dlpage/gaoptout" rel="noopener" target="_blank">browser add-on that opts you out of Google Analytics</a> on every site.</p>
             </section>
 
             <section class="pv-sec" id="sharing" aria-labelledby="sharing-h">

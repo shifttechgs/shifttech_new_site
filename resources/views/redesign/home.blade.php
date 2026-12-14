@@ -681,6 +681,7 @@
 </main>
 
 @include('redesign.partials.footer')
+@include('redesign.partials.consent')
 <span class="cursor-pill" aria-hidden="true"></span>
 <div class="cursor" aria-hidden="true"><span class="cursor__dot"></span></div>
 <div class="curtain" aria-hidden="true"></div>
