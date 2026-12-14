@@ -772,6 +772,104 @@ HTML,
 </div>
 HTML,
             ],
+            [
+                'title'            => 'Website Traffic but No Enquiries? The Four Places Customers Leave',
+                'meta_title'       => 'Website Traffic but No Enquiries? Where It Leaks | ShiftTech',
+                'slug'             => 'website-traffic-but-no-enquiries',
+                'category'         => 'Design',
+                'author_name'      => 'Prosper Tinarwo',
+                'excerpt'          => 'If your analytics show people arriving and your inbox stays quiet, the fix is rarely a new button colour or more ad spend. First check whether it is the traffic or the page. Then find which of four places your enquiries and leads are dying in, including the one most businesses never look at.',
+                'meta_description' => 'Website traffic but no enquiries or leads? Check the traffic first, then the four places customers leave, and why buying more ads makes it worse.',
+                'published_at'     => '2026-12-14 09:00:00',
+                'is_published'     => true,
+                'faqs'             => [
+                    [
+                        'question' => 'Why does my website get traffic but no enquiries?',
+                        'answer'   => 'Because an enquiry is the last of several decisions a visitor makes, and any one of the earlier ones can end the visit quietly. They landed on a page that did not match what they searched for, could not tell what you do or whether it fits them, did not find a reason to trust you or a rough price, or found the contact step too much effort on a phone. It is usually one or two of these, not all of them.',
+                    ],
+                    [
+                        'question' => 'Why is my website not generating leads?',
+                        'answer'   => 'Check the traffic before the page. If most visitors arrive from searches unrelated to what you sell, from another country, or from a social post that was never about buying, no page will turn them into leads. If the visitors are the right people, the cause is on the site: the page does not answer what they came for, gives no reason to trust you or no idea of price, makes contacting you hard on a phone, or the lead arrives and nobody replies quickly enough.',
+                    ],
+                    [
+                        'question' => 'Will changing the contact button or form design increase enquiries?',
+                        'answer'   => 'Rarely on its own. The button is where the visitor acts, but the decision to act is made earlier, while they are reading. If they have not understood the offer or do not trust it by the time they reach the button, its colour and wording will not change their mind. Fix the reasons people leave before polishing the place they would have clicked.',
+                    ],
+                    [
+                        'question' => 'Should I spend more on Google Ads if my website is not getting enquiries?',
+                        'answer'   => 'Not until you know where visitors are leaving. Paid traffic arrives at the same pages and leaves at the same point as everyone else, so doubling the spend roughly doubles the number of people you lose, at a cost per click. Fixing the leak first means every rand of ad spend afterwards works harder.',
+                    ],
+                    [
+                        'question' => 'Should I show prices on my website?',
+                        'answer'   => 'Show at least a starting price or a range wherever you honestly can. A visitor who has to phone to find out what something costs will often compare you against a competitor who published theirs instead. A range also filters out enquiries that were never going to fit your budget, so the ones that arrive are better.',
+                    ],
+                    [
+                        'question' => 'How quickly should I reply to a website enquiry?',
+                        'answer'   => 'The same working day, and within the hour if you can. Someone who fills in a form has usually contacted two or three businesses at once, and the first useful reply tends to win. A website that generates enquiries and a business that answers them three days later look exactly the same in the result: no work.',
+                    ],
+                ],
+                'body'             => <<<'HTML'
+<h2>Why does a website get traffic but no enquiries?</h2>
+<p>Either the visitors were never likely to buy, or the right visitors are leaving before they enquire. If it is the second, an enquiry is the last of several small decisions, and the visitor can quietly leave at any of the earlier ones: they have to land somewhere that matches what they searched for, understand what you do, believe you can do it, and find the next step easy enough to take on a phone. And when an enquiry does arrive, someone has to answer it before a competitor does. Finding which step is failing matters far more than redesigning everything.</p>
+
+<p>The usual first reaction is to change something visible: a brighter button, a new headline, a pop-up form. It feels like progress, and it rarely is. By the time a visitor reaches your contact button, they have already decided whether to press it. The work is in the minute before, and, as it turns out, in the hour after.</p>
+
+<h2>First, check whether it is the traffic or the page</h2>
+<p>Enquiries are a simple sum: visitors multiplied by the share of them who enquire. Divide last month's enquiries by last month's visitors and you have your own enquiry rate, which is a far more useful number than any industry average. Then look at who those visitors are before you touch the website.</p>
+<ul>
+<li><b>Where do they come from?</b> In Google Analytics, check the traffic sources. A spike from a social post, a directory, or a country you do not serve adds visitors who were never going to enquire.</li>
+<li><b>What did they search for?</b> In Google Search Console, look at the searches that bring people in. If a page ranks for "free website templates" and you sell custom builds, it is attracting the wrong people, and that is a content problem, not a design one.</li>
+<li><b>Is the site slow on a phone?</b> Run your main pages through Google's PageSpeed Insights on mobile. A page that takes several seconds to show anything loses people before they have read a word, and most service searches now happen on a phone.</li>
+</ul>
+<p>If the visitors are mostly the wrong people, fix where they come from. If they are the right people and still not enquiring, the leak is on the site, and it is almost always in one of four places.</p>
+
+<h2>The four places an enquiry dies</h2>
+<p>We look at every website in the same order a visitor experiences it. Each stage has its own way of losing people, and its own fix. The fourth is the one almost every business misses, because the website did its job.</p>
+
+<h3>1. The landing: wrong page, or no answer in the first screen</h3>
+<p>Someone searches for "office cleaning Milnerton" and arrives on a homepage about "excellence in every service". They have to work out for themselves whether you do office cleaning, and whether you come to Milnerton. Most will not bother. The first screen of whatever page they land on has to say what you do, for whom, and where, in plain words, before they scroll.</p>
+<p>This is also why one general services page loses to a page per service. A visitor with a specific problem wants a page about that problem. When we built <a href="/work/nexa-mining">Nexa's site</a>, every service, product and region got its own page, so a buyer looking for one thing lands on that thing.</p>
+
+<h3>2. The doubt: no proof, no price, no answer to their question</h3>
+<p>A visitor who understands what you do then asks whether they can trust you and whether they can afford you. Real projects, real names, real photos of your team and work answer the first. Stock photos and "we are passionate about quality" do not.</p>
+<p>The second question is the one most businesses dodge. You do not have to publish a full price list, but "from R4,500" or "most projects land between R15,000 and R40,000" tells the visitor whether to keep reading. <a href="/work/springkleaners">SpringKleaners</a> lost bookings for exactly this reason: visitors could not see what a clean would cost or whether their suburb was covered, and the only way to find out was a phone call. Most left instead. An instant quote and a suburb picker on the page fixed both.</p>
+
+<h3>3. The ask: too much effort for a first step</h3>
+<p>Count the fields on your contact form. Every one you could have asked later costs you people now. A first enquiry needs a name, a way to reply, and a sentence about the problem. Budget, company size and how they heard about you can wait for the call.</p>
+<p>Then try it on your own phone. Forms that look fine on a laptop often fight back on a phone: tiny fields, a keyboard covering the button, an error message that never says what went wrong. Offer a second route too. A lot of South African buyers would rather send a WhatsApp than fill in a form, and a visitor who would not do either will often still tap a phone number.</p>
+<p>Say what happens next, right beside the button: "We reply within one working day with a fixed price." People hesitate when they cannot see what they are signing up for.</p>
+
+<h3>4. The silence: the lead arrives and goes cold</h3>
+<p>This one does not show up in your analytics, because from the website's point of view it worked. The form was sent. It then sat in an inbox nobody checks daily, or with someone who was on leave, and the client hired whoever replied first. If your site produces a handful of enquiries a month and you are still not winning work, look here before you touch the website. A reply the same day, ideally within the hour, wins more work than any redesign. It is why every enquiry on our own site lands in one list with a clear next step against it, instead of in someone's inbox.</p>
+
+<blockquote>A visitor does not decide to enquire at the button. They decide in the minute before it, while they are reading.</blockquote>
+
+<h2>Why buying more traffic makes it worse</h2>
+<p>When enquiries are low, the instinct is to buy more visitors with Google Ads or social campaigns. If the page is losing people, paid visitors leave at the same point as everyone else, and you now pay for each of them. Twice the traffic into the same page gives you roughly twice the enquiries at best, and twice the lost visitors at a cost per click.</p>
+<p>Turn it around and the maths works for you. If the same visitors start enquiring at a better rate, you get more work without spending another rand on traffic, and any ad money you spend afterwards goes further. Fix the page first, then pay to send people to it.</p>
+
+<h2>A 15-minute test you can run today</h2>
+<p>You do not need tools for a first read. Ask someone who has never seen your business, a friend or a family member, to do this on their phone while you watch and say nothing:</p>
+<ul>
+<li>Search Google for what you sell, the way a customer would, and find you</li>
+<li>Tell you, in their own words, what you do and who it is for, within ten seconds of landing</li>
+<li>Find out roughly what it would cost them</li>
+<li>Find one reason to believe you would do a good job</li>
+<li>Send you an enquiry</li>
+</ul>
+<p>Note every moment they hesitate, scroll back, squint or ask you a question. Each one is a place a real visitor left without telling you. It does not replace proper analytics, but it nearly always shows you where to look first. Then send an enquiry yourself from a different email address and time how long the reply takes.</p>
+
+<h2>Where to start</h2>
+<p>Do not fix all four at once. Find the stage where most people are leaving and fix that one well. For one business it is a homepage that never says what they do. For another it is a twelve-field form. For a third it is a website that works perfectly and an inbox nobody answers.</p>
+<p>If you are not sure which it is, our <a href="/potential-check">free potential check</a> takes about two minutes. Seven questions tell you whether your biggest lever is being found in the first place, turning visitors into enquiries, or the work after the sale, before you spend anything fixing the wrong one. And if the answer is the website itself, that is the work behind every <a href="/services/web-design">website we build</a>.</p>
+
+<div class="section-cta">
+<h2>Losing customers somewhere between the click and the enquiry?</h2>
+<p>Take the free two-minute potential check and see where your biggest lever is, before you spend a rand on more traffic.</p>
+<a class="btn btn-lime" href="/potential-check">Start the free check <span aria-hidden="true">&rarr;</span></a>
+</div>
+HTML,
+            ],
         ];
     }
 
