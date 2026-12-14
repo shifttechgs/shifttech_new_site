@@ -19,7 +19,7 @@ foreach (App\Models\Post::published()->get() as $post) {
         'lede' => $desc,
         'points' => [['Read', $mins . ' min read'], ['Written by', 'Prosper, founder of ShiftTech']],
         'art' => 'sketch',
-        'sketch' => $art['sketches'][$art['topics'][$post->category] ?? 1],
+        'sketch' => $art['sketches'][$art['posts'][$post->slug] ?? $art['topics'][$post->category] ?? 1],
         'cat' => $post->category,
     ];
 }

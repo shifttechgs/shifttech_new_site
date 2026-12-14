@@ -3,7 +3,7 @@
      own class (ins__art on the home page; bl-feat__img, bl-card__img, bp__cover on /blog). --}}
 @php
     $art = config('redesign-art');
-    $sketch = $art['sketches'][$art['topics'][$post->category] ?? 1];
+    $sketch = $art['sketches'][$art['posts'][$post->slug] ?? $art['topics'][$post->category] ?? 1];
 @endphp
 <div class="{{ $class }} pa" aria-hidden="true">
     <span class="ins__art-cat">{{ $post->category }}</span>

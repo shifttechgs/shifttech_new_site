@@ -41,7 +41,7 @@
         <li><a href="{{ url('/blog') }}" @if ($onBlog) aria-current="page" @endif>insights</a></li>
         <li><a href="{{ url('/contact') }}" @if ($onContact) aria-current="page" @endif>contact</a></li>
         {{-- the free potential check: a few questions, a first read (/potential-check) --}}
-        <li><a class="dock__check" href="{{ url('/potential-check') }}" @if ($onCheck) aria-current="page" @endif data-track="dock_check">free check</a></li>
+        <li><a class="dock__check" href="{{ url('/potential-check') }}" @if ($onCheck) aria-current="page" @endif data-track="dock_check" title="Free 2-minute check: see where you're losing customers" aria-label="Losing customers? Free 2-minute check">lost customers?</a></li>
     </ul>
     <a class="dock__cta" href="{{ url('/contact') }}" data-track="cta_dock">
         <span>start a project</span>
