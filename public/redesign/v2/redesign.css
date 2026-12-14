@@ -2280,9 +2280,6 @@ html:not(.js) .fx__flag i { opacity: 1; translate: 0 0; }
     .tb__start-ring { position: absolute; top: 5px; left: 50%; width: 56px; height: 56px; margin-left: -28px; border-radius: 50%; border: 1px solid var(--lime); opacity: 0; animation: tb-breathe 3.2s var(--ease-out) 2s infinite; }
     @keyframes tb-breathe { 0% { opacity: .55; scale: 1; } 70%, 100% { opacity: 0; scale: 1.55; } }
 
-    /* tucks away while you read down a page, back as soon as you scroll up */
-    .tb.is-tucked { translate: 0 calc(100% + var(--tb-gap) + 12px); }
-
     /* the services sheet */
     .tb-sheet { display: block; position: fixed; inset: 0; z-index: 70; }
     .tb-sheet[hidden] { display: none; }
@@ -2330,7 +2327,6 @@ html:not(.js) .fx__flag i { opacity: 1; translate: 0 0; }
 @media (max-width: 900px) and (prefers-reduced-motion: reduce) {
     .tb, .tb__ico, .tb__start svg, .tb-sheet__panel, .tb-sheet__scrim, .tb-sheet__list a, .tb-sheet__all { transition: none; }
     .tb__start-ring { display: none; }
-    .tb.is-tucked { translate: none; }
     @view-transition { navigation: none; }
 }
 
