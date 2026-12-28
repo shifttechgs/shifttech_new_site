@@ -139,6 +139,19 @@
                 </dl>
                 @if ($page)<button class="av-ex__more" type="button" data-tab-go="reads">See everything it read</button>@endif
             </div>
+            {{-- the six areas as flat bars; each opens its checks --}}
+            <ul class="av-bars" aria-label="Scores by area">
+                @foreach ($cfg['areas'] as $akey => $area)
+                    @php $s = $r['areas'][$akey] ?? 0; @endphp
+                    <li>
+                        <button class="av-bar av-bar--{{ $band($s) }}" type="button" data-area-go="{{ $akey }}" style="--v: {{ $s }}%">
+                            <span class="av-bar__t">{{ $area['t'] }}</span>
+                            <span class="av-bar__track" aria-hidden="true"><i></i></span>
+                            <span class="av-bar__n">{{ $s }}</span>
+                        </button>
+                    </li>
+                @endforeach
+            </ul>
         </figure>
     </header>
 

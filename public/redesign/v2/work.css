@@ -1522,7 +1522,7 @@ dd.av-ex__note { font-family: inherit; font-size: 13px; font-weight: 500; color:
 
 /* the read-out of the visitor's own homepage: the check page's example panel (.av-ex__read),
    with each note coloured by its check's result, and a quicker entrance */
-.av-ex--you { align-self: start; }
+.av-ex--you { align-self: start; gap: 28px; }
 .av-ex--you .av-ex__row { grid-template-columns: 84px minmax(0, 1fr) auto; }
 .av-ex--you .av-ex__row dd:not(.av-ex__note) { overflow-wrap: anywhere; }
 .av-ex--you .av-ex__row { animation-delay: calc(.3s + var(--n) * .09s); }
@@ -1533,6 +1533,21 @@ dd.av-ex__note--warn { color: #e8a23c; }
 dd.av-ex__note--fail { color: #ef5d74; }
 .av-ex__more { margin: 14px 0 4px; padding: 0; border: 0; background: none; color: rgb(244 242 234 / .8); font: inherit; font-size: 14px; text-decoration: underline; text-decoration-color: rgb(244 242 234 / .35); text-underline-offset: 4px; cursor: pointer; transition: color .2s; }
 .av-ex__more:hover { color: var(--lime); }
+/* the six areas as flat bars under the read-out: square ends, the result colour, the score; each
+   row opens that area's checks. The bars fill once when the report opens. */
+.av-bars { display: grid; margin: 0; padding: 0; list-style: none; border-top: 1.5px solid var(--ink); }
+.av-bar { display: grid; grid-template-columns: 110px minmax(0, 1fr) 34px; align-items: center; gap: 16px; width: 100%; padding: 11px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--deep); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.av-bar__track { height: 8px; background: rgb(0 48 46 / .08); }
+.av-bar__track i { display: block; width: var(--v); height: 100%; transform-origin: left; animation: avBar 1s cubic-bezier(.2, .8, .2, 1) both; animation-delay: .6s; }
+@keyframes avBar { from { transform: scaleX(0); } }
+.av-bar--good .av-bar__track i { background: var(--lime); }
+.av-bar--mid .av-bar__track i { background: #e8a23c; }
+.av-bar--low .av-bar__track i { background: #ef5d74; }
+.av-bar__n { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.av-bar:hover .av-bar__t { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--lime); }
+.av-bars li:nth-child(2) i { animation-delay: .68s; } .av-bars li:nth-child(3) i { animation-delay: .76s; }
+.av-bars li:nth-child(4) i { animation-delay: .84s; } .av-bars li:nth-child(5) i { animation-delay: .92s; }
+.av-bars li:nth-child(6) i { animation-delay: 1s; }
 /* the workspace: tabs and their panel straight on the page; the fix plan beside it, the one
    white tile */
 /* the workspace sits on a full-width white band, as the landing page's second section: the
