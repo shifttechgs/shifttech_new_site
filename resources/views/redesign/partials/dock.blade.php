@@ -36,14 +36,14 @@
                 </ul>
             </div>
         </li>
-        {{-- insights, contact and "start a project" open their pages from every page, the home page
-             included (on the home page they used to jump to its own sections, which read as broken links) --}}
+        {{-- insights and "start a project" open their pages from every page, the home page included
+             (on the home page they used to jump to its own sections, which read as broken links).
+             There is no separate "contact" link: it went to the same page as "start a project". --}}
         <li><a href="{{ url('/blog') }}" @if ($onBlog) aria-current="page" @endif>insights</a></li>
-        <li><a href="{{ url('/contact') }}" @if ($onContact) aria-current="page" @endif>contact</a></li>
         {{-- the free potential check: a few questions, a first read (/potential-check) --}}
         <li><a class="dock__check" href="{{ url('/potential-check') }}" @if ($onCheck) aria-current="page" @endif data-track="dock_check" title="Free 2-minute check: see where you're losing customers" aria-label="Losing customers? Free 2-minute check">lost customers?</a></li>
     </ul>
-    <a class="dock__cta" href="{{ url('/contact') }}" data-track="cta_dock">
+    <a class="dock__cta" href="{{ url('/contact') }}" @if ($onContact) aria-current="page" @endif data-track="cta_dock">
         <span>start a project</span>
         <span class="dock__arrow" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12"><path d="M4 12 12 4M5.5 4H12v6.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span>
     </a>
