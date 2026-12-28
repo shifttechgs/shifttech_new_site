@@ -76,8 +76,19 @@ class PostResource extends Resource
                 Tables\Columns\TextColumn::make('category')
                     ->badge()->color('gray'),
 
-                Tables\Columns\IconColumn::make('is_published')
-                    ->label('Published')->boolean(),
+                // what a visitor sees: a ticked "published" box with a future date is not live yet
+                Tables\Columns\TextColumn::make('status')
+                    ->label('Status')
+                    ->getStateUsing(fn (Post $record) => static::statusOf($record))
+                    ->badge()
+                    ->color(fn (string $state) => match ($state) {
+                        'Live'      => 'success',
+                        'Scheduled' => 'warning',
+                        default     => 'gray',
+                    })
+                    ->description(fn (Post $record) => static::statusOf($record) === 'Scheduled'
+                        ? 'Goes live ' . $record->published_at->format('j M, H:i')
+                        : null),
 
                 Tables\Columns\TextColumn::make('published_at')
                     ->date()->sortable()
@@ -90,10 +101,61 @@ class PostResource extends Resource
             ])
             ->filters([
                 SelectFilter::make('category')->options(array_combine(Post::CATEGORIES, Post::CATEGORIES)),
-                Tables\Filters\TernaryFilter::make('is_published')->label('Published'),
+                SelectFilter::make('status')
+                    ->options(['Live' => 'Live', 'Scheduled' => 'Scheduled', 'Draft' => 'Draft'])
+                    ->query(fn ($query, array $data) => match ($data['value'] ?? null) {
+                        'Live'      => $query->where('is_published', true)->where('published_at', '<=', now()),
+                        'Scheduled' => $query->where('is_published', true)->where('published_at', '>', now()),
+                        'Draft'     => $query->where('is_published', false),
+                        default     => $query,
+                    }),
+            ])
+            ->actions([
+                static::publishNowAction(Tables\Actions\Action::class)->button()->size('sm'),
+                Tables\Actions\EditAction::make()->iconButton()->tooltip('Edit'),
             ])
             ->defaultSort('published_at', 'desc')
             ->striped();
+    }
+
+    /** Live, Scheduled or Draft, by the same rule the public blog uses (Post::scopePublished). */
+    public static function statusOf(Post $record): string
+    {
+        if (! $record->is_published) {
+            return 'Draft';
+        }
+
+        return $record->published_at && $record->published_at->isFuture() ? 'Scheduled' : 'Live';
+    }
+
+    /**
+     * Puts a draft or scheduled post live immediately. Shown only while the post is
+     * not yet visible on the site (a draft, or published_at still in the future).
+     * Goes through update(), so PostObserver still pings IndexNow.
+     *
+     * Takes the action class so the list row (Tables\Actions\Action) and the edit
+     * page header (Filament\Actions\Action) share one definition.
+     */
+    public static function publishNowAction(string $actionClass)
+    {
+        return $actionClass::make('publishNow')
+            ->label('Publish now')
+            ->icon('heroicon-m-rocket-launch')
+            ->color('success')
+            ->visible(fn (Post $record) => ! $record->is_published || $record->published_at?->isFuture())
+            ->requiresConfirmation()
+            ->modalHeading('Publish this post now?')
+            ->modalDescription(fn (Post $record) => "\"{$record->title}\" goes live on the blog straight away.")
+            ->modalSubmitActionLabel('Publish now')
+            ->action(function (Post $record) {
+                $record->update(['is_published' => true, 'published_at' => now()]);
+
+                \Filament\Notifications\Notification::make()
+                    ->title('Published')
+                    ->body('It is live at /blog/' . $record->slug)
+                    ->success()
+                    ->send();
+            });
     }
 
     public static function getPages(): array
