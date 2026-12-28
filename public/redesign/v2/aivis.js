@@ -46,66 +46,18 @@
     // ---- the hero's ring: idle, a trail sweeps through the 20 checks behind a lime leading tick,
     // the centre counting and naming each; while a check runs it follows the scan steps instead.
     // Paused off screen; still for reduced motion.
-    const demo = (() => {
-        const box = document.querySelector('.av-demo');
-        const none = { live() {}, stop() {} };
-        if (!box) return none;
-        const ticks = [...box.querySelectorAll('.av-dt')], n = ticks.length;
-        const num = box.querySelector('.av-demo__n b'), area = box.querySelector('.av-demo__area'), txt = box.querySelector('.av-demo__txt');
-        const pad = (k) => String(k).padStart(2, '0');
-        if (reduced) { ticks.forEach((t) => t.style.setProperty('--d', 0)); num.textContent = '20'; area.textContent = 'Six areas'; txt.textContent = 'Twenty checks'; return none; }
+    // the scan's progress shows in the steps list and on the button; nothing else follows it
+    const demo = { live() {}, stop() {} };
 
-        // one continuous sweep: p runs 0 to n, and every mark draws in step with it, so the trail
-        // grows round the ring without jumps. The centre names the mark being drawn.
-        const PER = 430;            // ms a mark takes to draw
-        let p = 0, target = null, last = 0, shown = -1, hold = 0, seen = true, live = false, liveText = null;
-        const paint = () => {
-            ticks.forEach((t, j) => {
-                const k = Math.min(1, Math.max(0, p - j));
-                t.style.setProperty('--d', (1 - k).toFixed(4));
-                t.classList.toggle('is-head', k > 0 && k < 1);   // the mark being drawn is lime; it eases to pine once drawn
-            });
-            const at = Math.min(n, Math.ceil(p));
-            if (at !== shown) {
-                shown = at;
-                num.textContent = pad(at);
-                const cur = ticks[Math.max(0, at - 1)];
-                area.textContent = liveText ? 'Checking your site' : cur.dataset.area;
-                txt.textContent = liveText ?? cur.dataset.label;
-            }
-        };
-        const frame = (t) => {
-            const dt = Math.min(64, t - (last || t)); last = t;
-            if (seen && !document.hidden) {
-                if (live) {
-                    p += (target - p) * Math.min(1, dt / 260);          // ease towards the real scan
-                } else if (hold > 0) {
-                    hold -= dt;
-                    if (hold <= 900 && !box.classList.contains('is-fade')) box.classList.add('is-fade');
-                    if (hold <= 0) { p = 0; shown = -1; box.classList.remove('is-fade'); }
-                } else {
-                    p = Math.min(n, p + dt / PER);
-                    if (p >= n) hold = 3200;
-                }
-                paint();
-            }
-            requestAnimationFrame(frame);
-        };
-        new IntersectionObserver(([e]) => { seen = e.isIntersecting; }).observe(box);
-        paint();
-        setTimeout(() => requestAnimationFrame(frame), 900);
-        return {
-            live(step) {   // a real check is running: the ring follows it
-                if (!live) { p = 0; hold = 0; box.classList.remove('is-fade'); }
-                live = true;
-                box.classList.add('is-live');
-                target = n * (step + 1) / steps.length;
-                liveText = steps[step];
-                shown = -1;
-            },
-            stop() { live = false; liveText = null; p = 0; hold = 0; shown = -1; box.classList.remove('is-live'); },
-        };
-    })();
+    // the marked-up homepage: pointing at a note lights its mark, and a mark lights its note
+    document.querySelectorAll('.av-markn').forEach((li) => {
+        const pins = [...document.querySelectorAll(`.av-pin[data-pin="${li.dataset.pinFor}"]`)];
+        const on = () => { li.classList.add('is-on'); pins.forEach((p) => p.classList.add('is-on')); };
+        const off = () => { li.classList.remove('is-on'); pins.forEach((p) => p.classList.remove('is-on')); };
+        li.addEventListener('pointerenter', on); li.addEventListener('focus', on);
+        li.addEventListener('pointerleave', off); li.addEventListener('blur', off);
+        pins.forEach((p) => { p.addEventListener('pointerenter', on); p.addEventListener('pointerleave', off); });
+    });
 
     // "check my site" lower down: back to the address box
     document.querySelectorAll('[data-focus-url]').forEach((a) => a.addEventListener('click', (e) => {

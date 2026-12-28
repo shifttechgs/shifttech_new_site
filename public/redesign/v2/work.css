@@ -1323,14 +1323,13 @@ html:not(.js) .wt { display: none; }
 .av { --av-good: var(--lime-ink); --av-mid: #a86a12; --av-low: #b3243c; }
 
 /* ---- intro: the hero ----
-   Editorial, not a SaaS kit: the question set large in one colour, an underlined address line with
-   the site's own button (pill + lime arrow circle), and the report's 20-tick ring sitting on the
-   page, fine-lined. A deep trail follows a lime leading tick round the ring while the centre counts
-   and names each check (aivis.js); during a real scan the trail turns lime. Nothing boxed. */
-.av-hero { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); gap: 40px clamp(30px, 5vw, 90px); align-items: center; width: min(1280px, 100%); min-height: 100svh; margin: 0 auto; padding: clamp(110px, 14vh, 140px) var(--sp-x) clamp(60px, 9vh, 100px); }
+   A plain statement and the address box on the left; on the right, a worked example: someone asks
+   an assistant for a plumber, it names three, and below that is what it read on a fourth plumber's
+   homepage, with what is wrong noted in the margin. The example plays in once as one sequence
+   (question, answer, then the page and its notes); it stands still for reduced motion. */
+.av-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 50px clamp(40px, 6vw, 110px); align-items: center; width: min(1280px, 100%); min-height: 100svh; margin: 0 auto; padding: clamp(110px, 14vh, 140px) var(--sp-x) clamp(60px, 9vh, 100px); }
 .av-hero__copy { container-type: inline-size; min-width: 0; }
-
-.av-hero__t { margin-top: 22px; color: var(--deep); font-size: min(104px, 14.2cqi); line-height: .92; font-weight: 300; letter-spacing: -.065em; }
+.av-hero__t { color: var(--deep); font-size: min(104px, 14.6cqi); line-height: .92; font-weight: 300; letter-spacing: -.065em; }
 .av-hero__t .sp-ln { white-space: nowrap; }
 .av-hero__lead { margin-top: 30px; max-width: 46ch; font-size: clamp(17px, 1.25vw, 19px); line-height: 1.6; color: var(--ink-body); }
 .av-form { margin-top: 40px; max-width: 620px; }
@@ -1357,22 +1356,37 @@ html:not(.js) .wt { display: none; }
 .av-form .pc__err:not(:empty) { margin-top: 12px; }
 .av-facts { margin-top: 16px; font-size: 14px; color: var(--ink-2); }
 
-/* the ring, on the page */
-.av-demo { container-type: inline-size; position: relative; justify-self: end; width: min(100%, 540px); aspect-ratio: 1; }
-.av-demo svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.av-dtrack path { fill: none; stroke: rgb(0 48 46 / .09); stroke-width: 7; }
-/* each mark draws along its arc (aivis.js sets --d from 1, hidden, to 0, drawn, every frame) */
-.av-dt { fill: none; stroke: var(--deep); stroke-width: 7; stroke-dasharray: 1 2; stroke-dashoffset: var(--d, 1); transition: stroke .35s ease; }
-.av-dt.is-head { stroke: var(--lime); }
-.av-dfill { transition: opacity .7s ease; }
-.av-demo.is-live .av-dt { stroke: var(--lime); }
-.av-demo.is-fade .av-dfill { opacity: 0; }
-.av-demo__mid { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0; text-align: center; }
-.av-demo__n { display: flex; align-items: baseline; color: var(--deep); font-variant-numeric: tabular-nums; }
-.av-demo__n b { font-size: 25cqi; line-height: .85; font-weight: 200; letter-spacing: -.07em; }
-.av-demo__n span { margin-left: 1cqi; font-size: 5cqi; color: var(--ink-3); }
-.av-demo__area { margin-top: 4cqi; font-size: clamp(13px, 2.6cqi, 15px); color: var(--ink-2); }
-.av-demo__txt { margin-top: 4px; max-width: 30ch; min-height: 2.6em; color: var(--deep); font-size: clamp(15px, 3.4cqi, 19px); line-height: 1.3; letter-spacing: -.01em; }
+/* the worked example */
+.av-ex { margin: 0; display: grid; gap: 22px; min-width: 0; --av-e: cubic-bezier(.2, .8, .2, 1); }
+.av-ex__who { font-size: 13px; color: var(--ink-2); }
+.av-ex__q { margin: 6px 0 20px; color: var(--deep); font-size: clamp(22px, 2.1vw, 32px); line-height: 1.15; font-weight: 300; letter-spacing: -.035em; }
+.av-ex__q::before { content: "“"; } .av-ex__q::after { content: "”"; }
+.av-ex__a { display: grid; gap: 8px; margin: 8px 0 0; padding: 0 0 0 18px; border-left: 2px solid var(--lime); list-style: none; font-size: 15px; line-height: 1.45; color: var(--ink); }
+.av-ex__a b { color: var(--deep); font-weight: 600; }
+.av-ex__read { padding: 22px 24px 14px; border-radius: var(--r-tile); background: var(--space); color: rgb(244 242 234 / .9); }
+.av-ex__read .av-ex__who { color: rgb(244 242 234 / .55); }
+.av-ex__page { display: grid; margin: 14px 0 0; }
+.av-ex__row { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 4px 16px; align-items: baseline; padding: 10px 0; border-top: 1px solid rgb(244 242 234 / .12); }
+.av-ex__row dt { font-size: 12px; color: rgb(244 242 234 / .5); }
+.av-ex__row dd { margin: 0; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; line-height: 1.5; }
+dd.av-ex__none { font-family: inherit; font-style: italic; color: rgb(244 242 234 / .45); }
+dd.av-ex__note { font-family: inherit; font-size: 13px; font-weight: 500; color: #ef5d74; text-align: right; white-space: nowrap; }
+.av-ex__cap { font-size: 12px; color: var(--ink-3); }
+/* the one entrance: the question, the answer line by line, then the page and its notes */
+@keyframes avExIn { from { opacity: 0; transform: translateY(10px); } }
+@keyframes avNote { from { opacity: 0; transform: translateX(-8px); } }
+.av-ex__ask > *, .av-ex__a li, .av-ex__read, .av-ex__row, .av-ex__note, .av-ex__cap { animation: avExIn .7s var(--av-e) both; }
+.av-ex__ask > :nth-child(1) { animation-delay: .5s; }
+.av-ex__ask > :nth-child(2) { animation-delay: .65s; }
+.av-ex__ask > :nth-child(3) { animation-delay: 1.2s; }
+.av-ex__ask > :nth-child(4) { animation: none; }
+.av-ex__a li:nth-child(1) { animation-delay: 1.4s; }
+.av-ex__a li:nth-child(2) { animation-delay: 1.6s; }
+.av-ex__a li:nth-child(3) { animation-delay: 1.8s; }
+.av-ex__read { animation-delay: 2.3s; }
+.av-ex__row { animation-delay: calc(2.55s + var(--n) * .16s); }
+.av-ex__note { animation: avNote .5s var(--av-e) both; animation-delay: calc(3.4s + var(--n) * .22s); }
+.av-ex__cap { animation-delay: 4.6s; }
 
 /* the scan, step by step: a quiet list under the address line; the ring shows the progress */
 .av-steps { display: grid; gap: 4px; margin: 16px 0 0; padding: 0; list-style: none; }
@@ -1384,42 +1398,58 @@ html:not(.js) .wt { display: none; }
 .av-step.is-now::after { content: "…"; }
 
 /* ---- intro: the problems ----
-   A full-width white band (as the home page's white sections), so the hero's paper above and the
-   night footer below each stay distinct. An index, not cards: one row per area, the name set
-   large, the problem beside it, the checks in quiet type. On hover the name slides and a lime
-   rule draws in. The band runs edge to edge; its content keeps the hero's column. */
+   A full-width white band. A made-up homepage, drawn plainly on the page colour, carries six
+   numbered marks; beside it, the six notes they point to. Pointing at a note lights its mark and
+   the other way round (aivis.js). The numbers only key the marks to the notes. */
 .av-probs { padding: clamp(100px, 16vh, 180px) 0 clamp(90px, 14vh, 150px); background: #fff; color: var(--ink); }
 .av-probs__in { width: min(1280px, 100%); margin: 0 auto; padding: 0 var(--sp-x); }
 .av-probs__head { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px clamp(40px, 6vw, 110px); align-items: end; padding-bottom: clamp(40px, 6vh, 64px); }
 .av-probs__h { max-width: 16ch; color: var(--deep); font-size: clamp(36px, 4.4vw, 74px); line-height: .98; font-weight: 300; letter-spacing: -.06em; }
 .av-probs__p { max-width: 42ch; font-size: 17px; line-height: 1.6; color: var(--ink-body); }
-.av-probs__list { margin: 0; padding: 0; list-style: none; border-top: 1.5px solid var(--ink); }
-.av-prob { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.25fr) minmax(0, .6fr); gap: 12px clamp(24px, 4vw, 64px); align-items: baseline; padding: clamp(26px, 3.6vh, 38px) 0; border-bottom: 1px solid var(--line); }
-.av-prob__t { position: relative; color: var(--deep); font-size: clamp(32px, 3.6vw, 58px); line-height: 1; font-weight: 300; letter-spacing: -.055em; transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
-.av-prob__t::before { content: ""; position: absolute; left: 0; top: 50%; width: 22px; height: 2px; background: var(--lime); transform: scaleX(0); transform-origin: left; transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
-.av-prob:hover .av-prob__t { transform: translateX(34px); }
-.av-prob:hover .av-prob__t::before { transform: translateX(-34px) scaleX(1); }
-.av-prob__q { color: var(--deep); font-size: clamp(18px, 1.4vw, 21px); line-height: 1.35; letter-spacing: -.02em; }
-.av-prob__p { margin-top: 10px; max-width: 54ch; font-size: 16px; line-height: 1.6; color: var(--ink-2); }
-.av-prob__checks { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.45; color: var(--ink-2); }
+.av-mark { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 40px clamp(40px, 5vw, 80px); align-items: start; }
+.av-sheet { position: sticky; top: 110px; display: grid; gap: 10px; padding: 14px; border-radius: var(--r-tile); background: var(--paper); font-size: 13px; color: var(--ink-2); }
+.av-sheet__bar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px 16px; }
+.av-sheet__tab { padding: 8px 14px; border-radius: var(--r-card) var(--r-card) 0 0; background: #fff; color: var(--deep); }
+.av-sheet__file { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12px; }
+.av-sheet__nav { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 12px 16px; border-radius: var(--r-card); background: #fff; }
+.av-sheet__logo { margin-right: auto; color: var(--deep); font-weight: 600; }
+.av-sheet__hero { display: grid; gap: 12px; padding: 28px 22px 22px; border-radius: var(--r-card); background: #fff; }
+.av-sheet__h { color: var(--deep); font-size: clamp(24px, 2.4vw, 34px); line-height: 1; font-weight: 300; letter-spacing: -.045em; }
+.av-sheet__p { max-width: 44ch; font-size: 14px; line-height: 1.5; color: var(--ink); }
+.av-sheet__photo { display: grid; place-items: center; height: 110px; border-radius: 4px; background: rgb(0 48 46 / .07); font-size: 12px; color: var(--ink-3); }
+.av-sheet__row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.av-sheet__reviews, .av-sheet__faq { position: relative; display: grid; gap: 4px; align-content: start; padding: 16px; border-radius: var(--r-card); background: #fff; }
+.av-sheet__reviews span:first-child { color: #c9861d; letter-spacing: .1em; }
+.av-sheet__faq { border: 1px dashed rgb(0 48 46 / .25); background: none; color: var(--ink-3); }
+.av-sheet__reviews .av-pin, .av-sheet__faq .av-pin { position: absolute; top: 12px; right: 12px; }
+.av-sheet__foot { padding: 10px 16px; border-radius: var(--r-card); background: #fff; font-size: 12px; }
+.av-pin { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-left: 6px; border-radius: 4px; background: var(--ink); color: var(--paper); font-size: 12px; font-style: normal; font-weight: 600; vertical-align: middle; transition: background-color .25s, color .25s, transform .3s var(--ease-out, ease); }
+.av-pin.is-on { background: var(--lime); color: var(--ink); transform: scale(1.2); }
+.av-marks { margin: 0; padding: 0; list-style: none; counter-reset: mk; border-top: 1.5px solid var(--ink); }
+.av-markn { counter-increment: mk; position: relative; padding: 20px 0 20px 44px; border-bottom: 1px solid var(--line); outline: none; }
+.av-markn::before { content: counter(mk); position: absolute; left: 0; top: 24px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 4px; background: var(--ink); color: var(--paper); font-size: 12px; font-weight: 600; transition: background-color .25s, color .25s; }
+.av-markn.is-on::before { background: var(--lime); color: var(--ink); }
+.av-markn:focus-visible { outline: 2px solid var(--deep); outline-offset: 4px; }
+.av-markn__t { color: var(--deep); font-size: clamp(22px, 1.9vw, 28px); line-height: 1.1; font-weight: 300; letter-spacing: -.04em; }
+.av-markn__p { margin-top: 6px; max-width: 52ch; font-size: 16px; line-height: 1.5; color: var(--ink); }
+.av-markn__checks { margin-top: 6px; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
 .av-probs__end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 40px; padding-top: clamp(34px, 5vh, 52px); }
 .av-probs__fine { max-width: 52ch; font-size: 13px; line-height: 1.55; color: var(--ink-2); }
 
 @media (max-width: 1000px) {
     .av-hero { grid-template-columns: minmax(0, 1fr); min-height: 0; }
-    .av-demo { justify-self: center; width: min(86vw, 420px); }
-    .av-probs__head { grid-template-columns: minmax(0, 1fr); }
-    .av-prob { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
-    .av-prob__checks { grid-column: 2; }
+    .av-probs__head, .av-mark { grid-template-columns: minmax(0, 1fr); }
+    .av-sheet { position: static; }
 }
 @media (max-width: 700px) {
     .av-one__row { flex-wrap: wrap; border-bottom: 0; padding: 0; }
     .av-one__row::after { display: none; }
     .av-one__row input { flex-basis: 100%; height: 54px; font-size: 22px; border-bottom: 1.5px solid var(--deep); }
     .av-go { width: 100%; justify-content: space-between; }
-    .av-prob { grid-template-columns: minmax(0, 1fr); }
-    .av-prob__checks { grid-column: 1; }
-    .av-prob:hover .av-prob__t { transform: none; }
+    .av-ex__read { padding: 18px 16px 10px; }
+    .av-ex__row { grid-template-columns: 58px minmax(0, 1fr); }
+    dd.av-ex__note { grid-column: 2; text-align: left; }
+    .av-sheet__row { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
     .av-hero *, .av-probs * { animation: none !important; transition: none !important; }
