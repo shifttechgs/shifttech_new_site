@@ -1314,16 +1314,17 @@ html:not(.js) .wt { display: none; }
 }
 
 /* ================= AI VISIBILITY CHECK (/ai-visibility-check) =================
-   Built on the potential check: the form is a .pc__card with four fields in two columns; the
-   result opens with the dark score card (.pc__read), then the first three fixes, the six areas
+   Built on the potential check: the form is a .pc__card with one field (the website) and its
+   button side by side; the result opens with the dark score card (.pc__read), which also says how
+   the check read the business and lets the visitor correct it, then the first three fixes, the six areas
    as white cards with a check list each (lime: good, amber: needs work, red: missing), "Ask them
    yourself" with copy and open chips, and the review form (.pc__review). Flat colour only. */
-.av-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 18px; max-width: 920px; }
-.av-fields .pc__field { margin-top: 22px; }
-.av-fields .field label { display: block; margin-bottom: 8px; font-size: 14px; }
+.av-one { display: flex; align-items: flex-start; gap: 14px; max-width: 760px; margin-top: 26px; }
+.av-one .pc__field { flex: 1; margin: 0; }
+.av-one .field label { display: block; margin-bottom: 8px; font-size: 14px; }
+.av-one .pc__next { flex: none; margin-top: 30px; }
 .av-form .pc__q { max-width: 26ch; }
-.av-nav { max-width: 920px; }
-.av-working { font-size: 15px; color: var(--ink-2); }
+.av-working { margin-top: 16px; font-size: 15px; color: var(--ink-2); }
 .av-working:empty { display: none; }
 .av .pc__next[disabled] { opacity: .5; cursor: progress; }
 .av-note { margin-top: 22px; font-size: 13px; color: var(--ink-3); }
@@ -1333,6 +1334,27 @@ html:not(.js) .wt { display: none; }
 .av-score__n { display: flex; align-items: baseline; gap: 8px; }
 .av-score__n small { font-size: .32em; letter-spacing: -.02em; color: rgb(255 255 255 / .5); }
 .av-speed p:last-child { margin-top: 10px; font-size: 16px; }
+/* how the check read the business, on the dark score card */
+.av-id { margin-top: 28px; padding-top: 22px; border-top: 1px solid rgb(255 255 255 / .14); }
+.av-id__line { margin-top: 10px; font-size: clamp(20px, 1.8vw, 26px); line-height: 1.3; letter-spacing: -.03em; color: rgb(255 255 255 / .7); }
+.av-id__v { font-weight: 500; color: var(--white); }
+.av-id__v--none { color: #f0a3a3; font-weight: 400; font-style: italic; }
+.av-id__note { margin-top: 10px; max-width: 60ch; font-size: 15px; line-height: 1.5; color: rgb(255 255 255 / .7); }
+.av-id__fix { margin-top: 14px; }
+.av-id__fix summary { display: inline-block; cursor: pointer; font-size: 15px; color: var(--lime); text-decoration: underline; text-underline-offset: 3px; }
+.av-redo { margin-top: 16px; }
+.av-redo__fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.av-redo .field label { display: block; margin-bottom: 6px; font-size: 13px; color: rgb(255 255 255 / .6); }
+.av-redo input { width: 100%; height: 46px; padding: 0 14px; border: 1px solid rgb(255 255 255 / .2); border-radius: var(--r-card); background: rgb(255 255 255 / .06); color: var(--white); font: inherit; font-size: 15px; }
+.av-redo input::placeholder { color: rgb(255 255 255 / .35); }
+.av-redo input:focus { outline: 2px solid var(--lime); outline-offset: 1px; }
+.av-redo .av-chip { margin-top: 14px; }
+.av-chip.av-chip--go { background: var(--lime); border-color: var(--lime); color: var(--ink); }
+.av-chip.av-chip--go[disabled] { opacity: .6; cursor: progress; }
+.av-redo__err { margin-top: 8px; font-size: 14px; color: #f0a3a3; }
+.av-redo__err:empty { display: none; }
+.av-ask__need { color: var(--lime); }
+
 .av-share { display: flex; flex-wrap: wrap; gap: 4px 26px; margin-top: 18px; }
 .av-share .pc__redo { margin-top: 0; text-decoration: none; }
 
@@ -1386,7 +1408,9 @@ html:not(.js) .wt { display: none; }
     .av-areas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 900px) {
-    .av-fields, .av-fixes ol, .av-areas { grid-template-columns: minmax(0, 1fr); }
+    .av-fixes ol, .av-areas, .av-redo__fields { grid-template-columns: minmax(0, 1fr); }
+    .av-one { flex-direction: column; align-items: stretch; }
+    .av-one .pc__next { margin: 0; justify-content: center; }
     .av-fixes, .av-ask { padding: 26px 20px; }
     .av-area { padding: 22px 20px; }
     .av-prompt__q { font-size: 16px; }

@@ -149,6 +149,61 @@ class SiteScannerTest extends TestCase
         $this->assertTrue($r['ok']);
     }
 
+    // ---- website only: what the check reads from the page itself ----
+
+    private function readOnly(string $html, string $url = 'https://acme.example/'): array
+    {
+        return $this->analyse($html, [], $url, [])['identity'];
+    }
+
+    public function test_it_reads_name_service_and_area_from_structured_data(): void
+    {
+        $id = $this->readOnly($this->goodPage());
+        $this->assertSame(['Acme Plumbing', 'schema'], [$id['name']['value'], $id['name']['from']]);
+        $this->assertSame(['plumber', 'schema'], [$id['service']['value'], $id['service']['from']]);
+        $this->assertSame(['Milnerton', 'schema'], [$id['area']['value'], $id['area']['from']]);
+    }
+
+    public function test_it_reads_them_from_the_title_when_there_is_no_structured_data(): void
+    {
+        $id = $this->readOnly('<html><head><title>Emergency Plumbers in Milnerton, Cape Town | Acme Plumbing</title></head><body><h1>Same-day plumbing</h1></body></html>');
+        $this->assertSame('Acme Plumbing', $id['name']['value']);
+        $this->assertSame('Emergency Plumbers', $id['service']['value']);
+        $this->assertSame('Milnerton, Cape Town', $id['area']['value']);
+    }
+
+    public function test_it_drops_sales_words_and_a_trailing_place_from_the_service(): void
+    {
+        $id = $this->readOnly('<html><head><title>Acme | Cape Town\'s Best Electricians, Cape Town</title></head><body></body></html>');
+        $this->assertSame('Electricians', $id['service']['value']);
+        $this->assertSame('Cape Town', $id['area']['value']);
+    }
+
+    public function test_a_slogan_is_not_taken_as_the_service_and_the_name_is_used_instead(): void
+    {
+        $ld = json_encode(['@type' => 'LocalBusiness', 'name' => 'Peekaboo Daycare & Preschool']);
+        $id = $this->readOnly("<html><head><title>Peekaboo | Where Learning Feels Safe</title><script type=\"application/ld+json\">{$ld}</script></head><body><h1>Where little ones grow</h1></body></html>");
+        $this->assertSame('Daycare & Preschool', $id['service']['value']);
+    }
+
+    public function test_a_page_that_says_nothing_about_itself_is_graded_on_it(): void
+    {
+        $r = $this->analyse('<html><head><title>Home</title></head><body><p>Welcome to our website.</p></body></html>', [], 'https://acme.example/', []);
+        $this->assertNull($r['identity']['service']['value']);
+        $this->assertNull($r['identity']['area']['value']);
+        $this->assertSame('fail', $r['checks']['title_service']['status']);
+        $this->assertSame('fail', $r['checks']['area_on_page']['status']);
+        $this->assertSame('fail', $r['checks']['name_on_page']['status']);
+    }
+
+    public function test_the_visitors_corrections_win_over_what_was_read(): void
+    {
+        $id = $this->readOnly($this->goodPage());
+        $r = $this->analyse($this->goodPage(), [], 'https://acme.example/', ['service' => 'geyser repairs']);
+        $this->assertSame(['geyser repairs', 'you'], [$r['identity']['service']['value'], $r['identity']['service']['from']]);
+        $this->assertSame($id['area'], $r['identity']['area']);
+    }
+
     public function test_every_configured_check_gets_a_result(): void
     {
         $r = $this->analyse('<html></html>');

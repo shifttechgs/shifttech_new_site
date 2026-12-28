@@ -38,16 +38,14 @@ class AiVisibilityCheckController extends Controller
     {
         $data = $request->validate([
             'url'             => ['required', 'string', 'max:200'],
-            'name'            => ['required', 'string', 'max:150'],
-            'service'         => ['required', 'string', 'max:100'],
-            'area'            => ['required', 'string', 'max:100'],
+            // optional: the visitor's corrections to what the check read from the site
+            'name'            => ['nullable', 'string', 'max:150'],
+            'service'         => ['nullable', 'string', 'max:100'],
+            'area'            => ['nullable', 'string', 'max:100'],
             'honeypot'        => ['nullable', 'max:0'],
             'form_start_time' => ['required', 'integer'],
         ], [
-            'url.required'     => 'Please enter your website address.',
-            'name.required'    => 'Please enter your business name.',
-            'service.required' => 'Please say what you do, for example "plumber".',
-            'area.required'    => 'Please enter the area you work in.',
+            'url.required' => 'Please enter your website address.',
         ]);
 
         $this->guardBots($request, $data, 'AI visibility check');
@@ -61,7 +59,10 @@ class AiVisibilityCheckController extends Controller
             throw ValidationException::withMessages(['url' => $vetted['error']]);
         }
 
-        $result = $scanner->scan($url, trim($data['name']), trim($data['service']), trim($data['area']));
+        $in = array_filter(array_map(fn ($v) => is_string($v) ? trim($v) : null, [
+            'name' => $data['name'] ?? null, 'service' => $data['service'] ?? null, 'area' => $data['area'] ?? null,
+        ]), fn ($v) => $v !== null && $v !== '');
+        $result = $scanner->scan($url, $in);
         if (! $result['ok']) {
             throw ValidationException::withMessages(['url' => $result['error']]);
         }
@@ -69,9 +70,9 @@ class AiVisibilityCheckController extends Controller
         $check = AiVisibilityCheck::create([
             'url'           => $result['url'],
             'domain'        => strtolower(preg_replace('/^www\./i', '', (string) parse_url($result['url'], PHP_URL_HOST))),
-            'business_name' => trim($data['name']),
-            'service'       => trim($data['service']),
-            'area'          => trim($data['area']),
+            'business_name' => $result['identity']['name']['value'],
+            'service'       => $result['identity']['service']['value'],
+            'area'          => $result['identity']['area']['value'],
             'result'        => $result,
             'score'         => $result['score'],
             'ip_address'    => $request->ip(),
@@ -122,7 +123,7 @@ class AiVisibilityCheckController extends Controller
                 'name'                => $data['name'],
                 'email'               => $data['email'],
                 'phone'               => $data['phone'] ?? null,
-                'company'             => $check->business_name,
+                'company'             => $check->label(),
                 'services_interested' => ['Visibility'],
                 'message'             => $message,
                 'status'              => 'New',
@@ -145,7 +146,7 @@ class AiVisibilityCheckController extends Controller
                 'name'     => $data['name'],
                 'email'    => $data['email'],
                 'phone'    => $data['phone'] ?? null,
-                'company'  => $check->business_name,
+                'company'  => $check->label(),
                 'services' => ['Visibility'],
                 'message'  => $message,
             ];
@@ -177,7 +178,7 @@ class AiVisibilityCheckController extends Controller
 
         $lines = [
             "AI visibility check: {$check->score}/100",
-            "{$check->business_name}, {$check->service} in {$check->area}",
+            $check->label() . ', ' . ($check->service ?: 'service unclear') . ' in ' . ($check->area ?: 'area unclear'),
             $check->url,
             'Result: ' . route('ai-visibility-check.show', $check),
             '',

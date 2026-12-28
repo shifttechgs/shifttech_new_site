@@ -122,7 +122,7 @@ return [
         // :service is asked for in the singular ("plumber"), so the questions are worded for it
         'Who is the best :service in :area?',
         'Can you recommend a good :service near :area?',
-        'What do people say about :name in :area?',
+        'What do people say about :name?',
     ],
 
     // where each prompt can be opened, ready to send. Gemini takes no question in its address,

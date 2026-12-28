@@ -38,6 +38,20 @@ class AiVisibilityCheckTest extends TestCase
             ->assertSee('noindex, nofollow', false);
     }
 
+    public function test_a_result_with_nothing_read_leaves_out_the_questions_it_cannot_ask(): void
+    {
+        $check = $this->check(['business_name' => null, 'service' => null, 'area' => null]);
+        $this->assertSame([], $check->prompts());
+        $this->assertSame('acme.example', $check->label());
+        $this->get("/ai-visibility-check/{$check->id}")->assertOk()->assertSee('service unclear')->assertSee('Tell us, and check again');
+    }
+
+    public function test_a_run_needs_only_the_website(): void
+    {
+        $this->postJson('/ai-visibility-check/run', ['honeypot' => '', 'form_start_time' => time() - 10])
+            ->assertStatus(422)->assertJsonValidationErrors('url')->assertJsonMissingValidationErrors(['name', 'service', 'area']);
+    }
+
     public function test_an_unknown_result_is_not_found(): void
     {
         $this->get('/ai-visibility-check/00000000-0000-0000-0000-000000000000')->assertNotFound();
@@ -86,8 +100,7 @@ class AiVisibilityCheckTest extends TestCase
     public function test_a_run_refuses_an_internal_address_without_fetching_it(): void
     {
         $this->postJson('/ai-visibility-check/run', [
-            'url' => 'http://127.0.0.1/', 'name' => 'X', 'service' => 'plumber', 'area' => 'Cape Town',
-            'honeypot' => '', 'form_start_time' => time() - 10,
+            'url' => 'http://127.0.0.1/', 'honeypot' => '', 'form_start_time' => time() - 10,
         ])->assertStatus(422)->assertJsonValidationErrors('url');
 
         $this->assertSame(0, AiVisibilityCheck::count());

@@ -19,9 +19,9 @@ return new class extends Migration
             $table->uuid('id')->primary();
             $table->string('url', 255);
             $table->string('domain', 191)->index();
-            $table->string('business_name', 150);
-            $table->string('service', 100);
-            $table->string('area', 100);
+            $table->string('business_name', 150)->nullable();   // read from the site, or corrected by the visitor
+            $table->string('service', 100)->nullable();
+            $table->string('area', 100)->nullable();
             $table->json('result');
             $table->unsignedTinyInteger('score')->nullable();
             $table->unsignedTinyInteger('speed')->nullable();      // mobile PageSpeed score, from the visitor's browser

@@ -35,9 +35,10 @@ class SiteScanner
     public function __construct(private SafeFetcher $fetcher) {}
 
     /**
-     * @return array{ok: bool, error?: string, url?: string, checks?: array, areas?: array, score?: int, fixes?: array, crawlers?: array}
+     * @param array{name?: ?string, service?: ?string, area?: ?string} $in the visitor's corrections, if any
+     * @return array{ok: bool, error?: string, url?: string, identity?: array, checks?: array, areas?: array, score?: int, fixes?: array, crawlers?: array}
      */
-    public function scan(string $url, string $name, string $service, string $area): array
+    public function scan(string $url, array $in = []): array
     {
         $home = $this->fetcher->fetch($url);
         if (! $home['ok']) {
@@ -59,16 +60,17 @@ class SiteScanner
                 'sitemap' => $sitemap['ok'] ? $sitemap['body'] : null,
                 'llms'    => $llms['ok'] && ! str_contains(strtolower($llms['headers']['content-type'] ?? ''), 'html') ? $llms['body'] : null,
             ],
-            compact('name', 'service', 'area'),
+            $in,
         );
     }
 
     /**
      * @param array{url: string, html: string, headers: array} $home
      * @param array{robots: ?string, sitemap: ?string, llms: ?string} $files
-     * @param array{name: string, service: string, area: string} $in
+     * @param array{name?: ?string, service?: ?string, area?: ?string} $in the visitor's corrections; anything not
+     *        given is read from the page (identify()), and the checks grade whether it could be
      */
-    public function analyse(array $home, array $files, array $in): array
+    public function analyse(array $home, array $files, array $in = []): array
     {
         $cfg = config('ai-visibility-check');
         $doc = $this->dom($home['html']);
@@ -88,6 +90,9 @@ class SiteScanner
         $local = array_values(array_filter($nodes, fn ($n) => array_intersect($n['@type'], self::LOCAL_TYPES)));
         $orgs = array_values(array_filter($nodes, fn ($n) => array_intersect($n['@type'], array_merge(self::ORG_TYPES, self::LOCAL_TYPES))));
         $crawlers = $this->crawlers($files['robots'], array_keys($cfg['crawlers']));
+        $ogSite = trim((string) $this->attr($xp, '//meta[@property="og:site_name"]', 'content'));
+        $id = $this->identify($nodes, $local, $orgs, $title, $h1s, $metaDesc, $ogSite, (string) parse_url($home['url'], PHP_URL_HOST), $in);
+        [$name, $service, $area] = [$id['name']['value'], $id['service']['value'], $id['area']['value']];
 
         $c = [];
 
@@ -111,16 +116,20 @@ class SiteScanner
         $c['sitemap'] = $hasSitemap ? ['pass', 'A sitemap was found.'] : ['fail', 'No sitemap found at /sitemap.xml or in robots.txt.'];
 
         // ---- relevance ----
-        $c['title_service'] = match ($this->mentions($title, $in['service'])) {
-            'all' => ['pass', 'Your page title mentions ' . $in['service'] . '.'],
-            'some' => ['warn', 'Your page title only partly describes ' . $in['service'] . '.'],
-            default => ['fail', $title === '' ? 'Your homepage has no page title.' : 'Your page title does not mention ' . $in['service'] . '.'],
+        $c['title_service'] = match (true) {
+            $title === '' => ['fail', 'Your homepage has no page title.'],
+            $service === null => ['fail', 'We could not tell what you do from your page title.'],
+            default => match ($this->mentions($title, $service)) {
+                'all' => ['pass', 'Your page title says what you do: ' . $service . '.'],
+                'some' => ['warn', 'Your page title only partly says what you do (' . $service . ').'],
+                default => ['fail', 'Your page title does not say what you do (' . $service . ').'],
+            },
         };
 
         $h1 = implode(' ', $h1s);
         $c['h1_service'] = match (true) {
             ! $h1s => ['fail', 'Your homepage has no main heading (H1).'],
-            $this->mentions($h1, $in['service']) !== 'none' => ['pass', 'Your main heading mentions ' . $in['service'] . '.'],
+            $service !== null && $this->mentions($h1, $service) !== 'none' => ['pass', 'Your main heading says what you do.'],
             default => ['warn', 'Your main heading does not say what you do.'],
         };
 
@@ -152,12 +161,13 @@ class SiteScanner
         $c['work_links'] = $work ? ['pass', 'The homepage links to your work.'] : ['fail', 'No link to projects, a gallery or case studies.'];
 
         // ---- area ----
-        $areaParts = array_values(array_filter(array_map('trim', preg_split('/[,\/]+/', $in['area']))));
+        $areaParts = array_values(array_filter(array_map('trim', preg_split('/[,\/]+/', (string) $area))));
         $areaFound = array_filter($areaParts, fn ($p) => stripos($body . ' ' . $title, $p) !== false);
         $c['area_on_page'] = match (true) {
-            $areaParts && count($areaFound) === count($areaParts) => ['pass', $in['area'] . ' is mentioned on the page.'],
-            (bool) $areaFound => ['warn', 'Only part of "' . $in['area'] . '" is mentioned on the page.'],
-            default => ['fail', $in['area'] . ' is not mentioned on the homepage.'],
+            $area === null => ['fail', 'We could not tell where you work from your homepage.'],
+            $areaParts && count($areaFound) === count($areaParts) => ['pass', $area . ' is mentioned on the page.'],
+            (bool) $areaFound => ['warn', 'Only part of "' . $area . '" is mentioned on the page.'],
+            default => ['fail', $area . ' is not mentioned on the homepage.'],
         };
 
         $tel = array_filter($links, fn ($h) => str_starts_with(strtolower($h), 'tel:'));
@@ -184,11 +194,12 @@ class SiteScanner
         };
 
         $nameHay = $this->norm($title . ' ' . $body . ' ' . implode(' ', array_map(fn ($n) => is_string($n['name'] ?? null) ? $n['name'] : '', $nodes)));
-        $nameNorm = $this->norm($in['name']);
+        $nameNorm = $this->norm((string) $name);
         $c['name_on_page'] = match (true) {
+            $name === null => ['fail', 'We could not find your business name on your homepage.'],
             $nameNorm !== '' && str_contains($this->norm($title), $nameNorm) => ['pass', 'Your business name is in the page title.'],
             $nameNorm !== '' && str_contains($nameHay, $nameNorm) => ['warn', 'Your business name is on the page, but not in the page title.'],
-            default => ['fail', 'We could not find "' . $in['name'] . '" on your homepage.'],
+            default => ['fail', 'We could not find "' . $name . '" on your homepage.'],
         };
 
         $len = mb_strlen($metaDesc);
@@ -236,12 +247,127 @@ class SiteScanner
         return [
             'ok'       => true,
             'url'      => $home['url'],
+            'identity' => $id,
             'checks'   => $checks,
             'areas'    => $areaScores,
             'score'    => $max > 0 ? (int) round(100 * $got / $max) : 0,
             'fixes'    => $fixes,
             'crawlers' => $crawlers,
         ];
+    }
+
+    /**
+     * Who the page says the business is, what it does and where, as a machine reading it would
+     * work it out: structured data first, then the page's own words. The visitor's corrections
+     * ($in) win. Each comes back with where it was found: 'you', 'schema', 'page', or null when
+     * nothing was found, which is itself a finding.
+     *
+     * @return array{name: array{value: ?string, from: ?string}, service: array{value: ?string, from: ?string}, area: array{value: ?string, from: ?string}}
+     */
+    public function identify(array $nodes, array $local, array $orgs, string $title, array $h1s, string $metaDesc, string $ogSite, string $host, array $in = []): array
+    {
+        $pick = fn (?string $v, string $from) => ($v = $this->tidy($v)) !== null ? ['value' => $v, 'from' => $from] : null;
+        $none = ['value' => null, 'from' => null];
+        $label = strtolower(preg_replace('/^www\./', '', explode('.', preg_replace('/^www\./i', '', $host))[0] ?? ''));
+        $segments = array_values(array_filter(array_map('trim', preg_split('/\s*:\s+|\s+[|\-–—·•]\s+/u', $title))));
+
+        // ---- name: the visitor, structured data, og:site_name, the title segment that matches the domain
+        $name = $pick($in['name'] ?? null, 'you');
+        foreach ($orgs as $n) {
+            $name ??= is_string($n['name'] ?? null) ? $pick($n['name'], 'schema') : null;
+        }
+        $name ??= $pick($ogSite, 'page');
+        foreach ($segments as $seg) {
+            $squash = preg_replace('/[^a-z0-9]/', '', strtolower($seg));
+            if ($label !== '' && $squash !== '' && (str_contains($squash, $label) || str_contains($label, $squash))) {
+                $name ??= $pick($seg, 'page');
+            }
+        }
+        $nameNorm = $this->norm($name['value'] ?? '');
+
+        // ---- area: the visitor, the structured address or service area, then "in <Place>" on the page
+        $area = $pick($in['area'] ?? null, 'you');
+        foreach (array_merge($local, $orgs) as $n) {
+            $addr = $n['address'] ?? null;
+            $addr = is_array($addr) && array_is_list($addr) ? ($addr[0] ?? null) : $addr;
+            if (is_array($addr)) {
+                $parts = array_unique(array_filter([$addr['addressLocality'] ?? null, $addr['addressRegion'] ?? null], 'is_string'));
+                $area ??= $pick(implode(', ', array_slice($parts, 0, 2)), 'schema');
+            }
+            $served = $n['areaServed'] ?? null;
+            $served = is_array($served) && array_is_list($served) ? ($served[0] ?? null) : $served;
+            $area ??= $pick(is_array($served) ? ($served['name'] ?? null) : $served, 'schema');
+        }
+        foreach (array_merge($segments, $h1s, [$metaDesc]) as $text) {
+            // "Cape Town's best plumber"
+            if (preg_match('/(\p{Lu}[\p{L}]+(?:\s+\p{Lu}[\p{L}]+){0,2})[\'’]s\s+(?i:best|top|biggest|largest|leading|favourite|most|number|no|#1|trusted|premier)\b/u', $text, $m)) {
+                $area ??= $pick($m[1], 'page');
+            }
+            if (preg_match('/\b(?:in|near|across|serving|throughout|based in)\s+(\p{Lu}[\p{L}\'’-]+(?:(?:\s+|,\s*)\p{Lu}[\p{L}\'’-]+){0,3})/u', $text, $m)) {
+                $area ??= $pick($m[1], 'page');
+            }
+        }
+
+        // ---- service: the visitor, a specific schema.org business type, then the title, heading and summary
+        $service = $pick($in['service'] ?? null, 'you');
+        $generic = ['LocalBusiness', 'ProfessionalService', 'Organization', 'Corporation', 'Store', 'OnlineBusiness', 'OnlineStore',
+            'HomeAndConstructionBusiness', 'MedicalBusiness', 'FoodEstablishment', 'AutomotiveBusiness', 'HealthAndBeautyBusiness',
+            'FinancialService', 'EntertainmentBusiness', 'SportsActivityLocation', 'EducationalOrganization', 'LodgingBusiness'];
+        foreach ($local as $n) {
+            foreach ($n['@type'] as $t) {
+                if (! in_array($t, $generic, true)) {
+                    $words = strtolower(preg_replace('/(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/', ' ', $t));
+                    $service ??= $pick(preg_replace('/\b(hvac)\b/', 'HVAC', $words), 'schema');
+                }
+            }
+        }
+        $lead = '/^(?:the\s+|your\s+|our\s+)?(?:\p{Lu}[\p{L}]+(?:\s+\p{Lu}[\p{L}]+){0,2}[\'’]s\s+)?(?:(?:best|top|biggest|largest|affordable|professional|reliable|local|trusted|most trusted|leading|expert|quality|premier|favourite|number one|no\.?\s*1|#1)\s+)*/iu';
+        $bare = fn (string $s) => preg_replace('/^the /', '', $this->norm($s));
+        $places = array_filter(array_map('trim', preg_split('/,/', (string) ($area['value'] ?? ''))));
+        $strip = function (string $s) use ($lead, $nameNorm, $bare, $places) {
+            $s = preg_replace($lead, '', trim($s));
+            foreach ($places as $pl) {
+                $s = preg_replace('/[\s,]*\b' . preg_quote($pl, '/') . '\b/iu', '', $s);   // "..., Cape Town" -> "..."
+            }
+            $s = preg_replace('/,\s*\p{Lu}[\p{L}]+(?:\s+\p{Lu}[\p{L}]+){0,2}$/u', '', trim($s));   // a trailing ", Cape Town"
+            $s = preg_replace('/\s+(?:in|near|across|serving|throughout|for|based in)$/iu', '', trim($s, " ,.;:-|&"));   // "Plumbers in" -> "Plumbers"
+            $s = trim($s, " ,.;:-|&");
+            $b = $bare($s);
+            if ($b === '' || ($nameNorm !== '' && (str_starts_with($b, $bare($nameNorm)) || str_starts_with($bare($nameNorm), $b)))) return '';
+            return $s;
+        };
+        // title segments first, then the main heading, then the summary: the first that says what is
+        // offered wins, without its "in <place>" ("Plumbers in Milnerton" -> "Plumbers")
+        $texts = array_merge(array_map(fn ($t) => [$t, 'title'], $segments), array_map(fn ($t) => [$t, 'h1'], $h1s), [[$metaDesc, 'meta']]);
+        foreach ($texts as [$text, $kind]) {
+            $text = $strip($text);
+            if ($text === '' || preg_match('/^(home|homepage|welcome|official site|official website)$/i', $text)) continue;
+            // a slogan, not a service: "Where learning feels safe", "We build...", "Making life easier"
+            if (preg_match('/^(where|when|why|how|what|who|we|we\'re|let|lets|let\'s|get|making|building|helping|bringing|because|your|you|together|welcome to)\b/i', $text)) continue;
+            $cand = preg_match('/^(.{3,60}?)\s+(?:in|near|across|serving|throughout|for)\s+\p{Lu}/u', $text, $m) ? $strip($m[1])
+                : ($kind === 'meta' ? '' : $text);
+            $n = str_word_count($cand);
+            if ($n >= 1 && $n <= ($kind === 'meta' ? 5 : 7)) {
+                $service ??= $pick($cand, 'page');
+            }
+        }
+
+        // last resort: what the name itself says, "Peekaboo Daycare & Preschool" -> "Daycare & Preschool"
+        if ($service === null && $name !== null) {
+            $rest = trim(preg_replace('/^\S+\s+/u', '', $name['value'], 1, $cut));
+            $rest = trim(preg_replace('/\b(pty|ltd|cc|inc|llc|npc|group|holdings|global|international|solutions|enterprises?|company|co|sa|za|africa|south africa)\b\.?/iu', '', $rest), " &,.-()");
+            if ($cut && $rest !== '' && str_word_count($rest) <= 5) $service = $pick($rest, 'page');
+        }
+
+        return ['name' => $name ?? $none, 'service' => $service ?? $none, 'area' => $area ?? $none];
+    }
+
+    private function tidy(mixed $v): ?string
+    {
+        if (! is_string($v)) return null;
+        $v = trim(preg_replace('/\s+/u', ' ', strip_tags(html_entity_decode($v, ENT_QUOTES | ENT_HTML5))), " \t\n\r\0\x0B,.;:-|");
+
+        return $v === '' || mb_strlen($v) > 80 ? null : $v;
     }
 
     /**

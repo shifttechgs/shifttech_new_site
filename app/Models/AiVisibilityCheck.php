@@ -17,13 +17,29 @@ class AiVisibilityCheck extends Model
 
     protected $casts = ['result' => 'array'];
 
-    /** The three questions for "Ask them yourself", filled in with this business. */
+    /**
+     * The questions for "Ask them yourself", filled in with this business. A question needing
+     * something the check could not work out (no service, area or name) is left out.
+     */
     public function prompts(): array
     {
-        return array_map(fn ($p) => strtr($p, [
-            ':service' => $this->service,
-            ':area'    => $this->area,
-            ':name'    => $this->business_name,
-        ]), config('ai-visibility-check.prompts'));
+        // a service read from a title keeps its capitals ("Emergency Plumbers"): lower-case it for a
+        // natural question, but keep acronyms ("AI", "HVAC")
+        $service = $this->service === null ? null
+            : preg_replace_callback('/\b\p{Lu}[\p{Ll}]+\b/u', fn ($m) => mb_strtolower($m[0]), $this->service);
+        $fill = [':service' => $service, ':area' => $this->area, ':name' => $this->business_name];
+
+        return array_values(array_filter(array_map(function ($p) use ($fill) {
+            foreach ($fill as $k => $v) {
+                if (str_contains($p, $k) && blank($v)) return null;
+            }
+            return strtr($p, $fill);
+        }, config('ai-visibility-check.prompts'))));
+    }
+
+    /** What to call the business when its name is unknown: the domain. */
+    public function label(): string
+    {
+        return $this->business_name ?: $this->domain;
     }
 }

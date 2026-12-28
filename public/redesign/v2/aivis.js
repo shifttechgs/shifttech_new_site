@@ -24,61 +24,63 @@
     const go = document.getElementById('av-go');
     const err = document.getElementById('av-err');
     const working = document.getElementById('av-working');
-    const fields = ['url', 'name', 'service', 'area'];
-    const msgs = { url: 'Please enter your website address.', name: 'Please enter your business name.', service: 'Please say what you do, for example "plumber".', area: 'Please enter the area you work in.' };
-    const showErr = (k, msg) => {
-        const el = form.elements[k], out = document.getElementById(`av-e-${k}`);
+    const showErr = (msg) => {
+        const el = form.elements.url, out = document.getElementById('av-e-url');
         el.setAttribute('aria-invalid', msg ? 'true' : 'false');
         el.setAttribute('aria-describedby', out.id);
         out.textContent = msg || '';
     };
     stamp(form);
 
-    const steps = ['Opening your homepage…', 'Reading robots.txt for the AI crawlers…', 'Looking for your sitemap and llms.txt…', 'Reading your structured data…', 'Scoring the six areas…'];
+    const steps = ['Opening your homepage…', 'Reading robots.txt for the AI crawlers…', 'Looking for your sitemap and llms.txt…', 'Working out what you do and where…', 'Scoring the six areas…'];
 
-    form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        err.textContent = '';
-        const bad = fields.filter((k) => { const ok = form.elements[k].value.trim() !== ''; showErr(k, ok ? '' : msgs[k]); return !ok; });
-        if (bad.length) { form.elements[bad[0]].focus(); return; }
-
-        go.disabled = true;
+    // runs the check and shows the result; extra: the visitor's corrections (service, area, name).
+    // Resolves to null when it worked, or to { url, other } error messages.
+    async function runCheck(url, extra = {}) {
         let i = 0;
         working.textContent = steps[0];
         const tick = setInterval(() => { i = Math.min(i + 1, steps.length - 1); working.textContent = steps[i]; }, 1600);
-
         try {
-            const body = Object.fromEntries(fields.map((k) => [k, form.elements[k].value.trim()]));
-            body.honeypot = form.elements.honeypot.value;
-            body.form_start_time = Number(form.elements.form_start_time.value);
-            const res = await post('/ai-visibility-check/run', body);
+            const res = await post('/ai-visibility-check/run', {
+                url, ...extra,
+                honeypot: form.elements.honeypot.value,
+                form_start_time: Number(form.elements.form_start_time.value),
+            });
             const out = await res.json().catch(() => ({}));
-
             if (res.ok && out.success) {
                 box.innerHTML = out.html;
                 form.hidden = true;
                 history.pushState({ aivis: out.id }, '', out.link);
-                track('aivis_checked');
+                track('aivis_checked', { corrected: Object.keys(extra).length > 0 });
                 initResult();
                 box.focus({ preventScroll: true });
                 box.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                return;
+                return null;
             }
             if (res.status === 422 && out.errors) {
-                Object.entries(out.errors).forEach(([k, v]) => { if (fields.includes(k)) showErr(k, v[0]); });
-                const other = Object.keys(out.errors).find((k) => !fields.includes(k));
-                if (other) err.textContent = out.errors[other][0];
-                return;
+                const first = (k) => (out.errors[k] || [])[0];
+                return { url: first('url'), other: first('service') || first('area') || first('name') || first('form_start_time') };
             }
-            if (res.status === 429) throw new Error('That is a lot of checks from this connection. Please try again in an hour.');
-            throw new Error(out.message || 'Something went wrong. Please try again in a moment.');
-        } catch (ex) {
-            err.textContent = ex.message;
+            if (res.status === 429) return { other: 'That is a lot of checks from this connection. Please try again in an hour.' };
+            return { other: out.message || 'Something went wrong. Please try again in a moment.' };
+        } catch {
+            return { other: 'Something went wrong. Please check your connection and try again.' };
         } finally {
             clearInterval(tick);
             working.textContent = '';
-            go.disabled = false;
         }
+    }
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        err.textContent = '';
+        const url = form.elements.url.value.trim();
+        if (!url) { showErr('Please enter your website address.'); form.elements.url.focus(); return; }
+        showErr('');
+        go.disabled = true;
+        const bad = await runCheck(url);
+        go.disabled = false;
+        if (bad) { showErr(bad.url || ''); err.textContent = bad.url ? '' : bad.other; }
     });
 
     // ---- the result ----
@@ -109,6 +111,25 @@
             history.pushState({}, '', again.getAttribute('href').split('#')[0]);
             form.scrollIntoView({ behavior: 'smooth', block: 'start' });
             form.elements.url.focus({ preventScroll: true });
+        });
+
+        // "not right? change it": check again with the visitor's own words
+        const redo = res.querySelector('#av-redo');
+        if (redo) redo.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = redo.querySelector('button');
+            const out = redo.querySelector('.av-redo__err');
+            const extra = {};
+            ['service', 'area', 'name'].forEach((k) => { const v = redo.elements[k].value.trim(); if (v) extra[k] = v; });
+            btn.disabled = true;
+            btn.textContent = 'Checking…';
+            out.textContent = '';
+            const bad = await runCheck(redo.dataset.url, extra);
+            if (bad) {
+                out.textContent = bad.other || bad.url;
+                btn.disabled = false;
+                btn.textContent = 'Check again with these';
+            }
         });
 
         speed(res);

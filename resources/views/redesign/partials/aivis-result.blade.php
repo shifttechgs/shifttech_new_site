@@ -14,6 +14,9 @@
         default             => ['Weak', 'Assistants will struggle to understand and trust your site. The fixes below are where to start.'],
     };
     $mark = ['pass' => 'Good', 'warn' => 'Needs work', 'fail' => 'Missing'];
+    $id = $r['identity'] ?? [];
+    $unknown = array_keys(array_filter(['what you do' => $check->service, 'where you work' => $check->area, 'your business name' => $check->business_name], 'blank'));
+    $prompts = $check->prompts();
 @endphp
 
 <div class="av-res" data-id="{{ $check->id }}" data-url="{{ $check->url }}" data-speed="{{ $check->speed ?? '' }}" data-psi-key="{{ config('ai-visibility-check.pagespeed_key') }}">
@@ -23,6 +26,31 @@
         <p class="pc__read-k">AI visibility check · {{ parse_url($check->url, PHP_URL_HOST) }} · {{ $check->created_at->format('j M Y') }}</p>
         <p class="pc__word av-score__n">{{ $check->score }}<small>/100</small></p>
         <h2 class="pc__read-h">{{ $verdict[0] }}. {{ $verdict[1] }}</h2>
+
+        {{-- what the check read from the site: the business, what it does, where; and a way to correct it --}}
+        <div class="av-id">
+            <p class="pc__read-k">How AI reads your site</p>
+            <p class="av-id__line">
+                <b @class(['av-id__v', 'av-id__v--none' => blank($check->business_name)])>{{ $check->business_name ?: 'name unclear' }}</b>,
+                <b @class(['av-id__v', 'av-id__v--none' => blank($check->service)])>{{ $check->service ?: 'service unclear' }}</b>
+                in <b @class(['av-id__v', 'av-id__v--none' => blank($check->area)])>{{ $check->area ?: 'area unclear' }}</b>
+            </p>
+            @if ($unknown)
+                <p class="av-id__note">We could not tell {{ \Illuminate\Support\Arr::join($unknown, ', ', ' or ') }} from your homepage. If we can't, an AI assistant probably can't either.</p>
+            @endif
+            <details class="av-id__fix" @if ($unknown) open @endif>
+                <summary>{{ $unknown ? 'Tell us, and check again' : 'Not right? Change it' }}</summary>
+                <form class="av-redo" id="av-redo" novalidate data-url="{{ $check->url }}">
+                    <div class="av-redo__fields">
+                        <div class="field"><label for="av-x-service">What you do</label><input id="av-x-service" name="service" type="text" maxlength="100" value="{{ $check->service }}" placeholder="For example: plumber"></div>
+                        <div class="field"><label for="av-x-area">Where you work</label><input id="av-x-area" name="area" type="text" maxlength="100" value="{{ $check->area }}" placeholder="For example: Milnerton, Cape Town"></div>
+                        <div class="field"><label for="av-x-name">Business name</label><input id="av-x-name" name="name" type="text" maxlength="150" value="{{ $check->business_name }}"></div>
+                    </div>
+                    <button class="av-chip av-chip--go" type="submit">Check again with these</button>
+                    <p class="av-redo__err" role="alert"></p>
+                </form>
+            </details>
+        </div>
         <p class="pc__read-p">The score measures how well your website sets up the conditions AI assistants and Google rely on: whether they can read it, understand what you do and where, and find reasons to trust you. It is not a ranking, and no one can promise an assistant will name you. To see what they say today, use “Ask them yourself” below.</p>
 
         @if ($check->speed !== null || config('ai-visibility-check.pagespeed_key'))
@@ -92,8 +120,11 @@
         <p class="pc__count">Ask them yourself</p>
         <h2 class="av-ask__h">See what the assistants say about you today.</h2>
         <p class="av-ask__p">Put these questions to ChatGPT, Perplexity and Gemini, the way your customers would. Copy one, or open it ready to send. Answers change from day to day, so check again after you make the fixes above.</p>
+        @if (blank($check->service) || blank($check->area))
+            <p class="av-ask__p av-ask__need">To get the questions your customers ask, tell us what you do and where under “How AI reads your site” above.</p>
+        @endif
         <ul class="av-prompts">
-            @foreach ($check->prompts() as $prompt)
+            @foreach ($prompts as $prompt)
                 <li class="av-prompt">
                     <p class="av-prompt__q">“{{ $prompt }}”</p>
                     <div class="av-prompt__go">
