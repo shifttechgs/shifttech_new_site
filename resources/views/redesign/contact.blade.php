@@ -121,7 +121,7 @@
 
             <figure class="ctp__quote sp-up">
                 <blockquote>“For twenty years we ran on paper and phone calls, with almost no way for parents to find us online. ShiftTech built us a website that actually gets found and an admissions dashboard that replaced the paperwork. Our team can finally keep up.”</blockquote>
-                <figcaption><img src="{{ asset('assets/images/logo/clients/peekaboo_daycare.png') }}" alt="" width="36" height="36" loading="lazy"> Peekaboo Daycare</figcaption>
+                <figcaption><img src="{{ asset('assets/images/logo/clients/peekaboo_daycare.png') }}" alt="Peekaboo Daycare logo" width="36" height="36" loading="lazy"> Peekaboo Daycare</figcaption>
             </figure>
 
             <div class="ctp__offices sp-up">

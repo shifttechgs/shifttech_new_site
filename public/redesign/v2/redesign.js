@@ -471,15 +471,7 @@
         // in-page links (Home on the home page) close the sheet first
         tb.addEventListener('click', (e) => { if (e.target.closest('a')) close(false); });
 
-        // reading down a page tucks the bar away; any scroll up (or the page's end) brings it back
-        let lastY = scrollY, acc = 0;
-        addEventListener('scroll', () => {
-            const y = scrollY, dy = y - lastY; lastY = y;
-            if (!sheet.hidden) return;
-            acc = Math.sign(dy) === Math.sign(acc) ? acc + dy : dy;
-            const atEnd = innerHeight + y >= document.documentElement.scrollHeight - 80;
-            if (y < 120 || atEnd || acc < -24) tb.classList.remove('is-tucked');
-            else if (acc > 48) tb.classList.add('is-tucked');
-        }, { passive: true });
+        // the bar stays on screen while scrolling in either direction (it used to tuck away
+        // while reading down a page; removed so the navigation is always within reach)
     }
 })();

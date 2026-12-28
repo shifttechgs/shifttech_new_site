@@ -75,7 +75,7 @@
             <li class="wx__item" data-kinds="{{ implode(' ', $kinds($p)) }}">
                 <a class="wx__row" href="{{ url('/work/' . $p['slug']) }}" data-img="{{ $thumb }}" data-c="{{ $p['color'] }}" data-track="work_index_{{ $p['slug'] }}">
                     <span class="wx__n">{{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
-                    @if ($thumb)<img class="wx__thumb" src="{{ $thumb }}" alt="" loading="lazy" decoding="async">@endif
+                    @if ($thumb)<img class="wx__thumb" src="{{ $thumb }}" alt="{{ $p['title'] }}: the project ShiftTech built" loading="lazy" decoding="async">@endif
                     <span class="wx__name">{{ $p['title'] }}</span>
                     <span class="wx__svc">{{ $p['service_label'] }}</span>
                     <span class="wx__ind">{{ $p['industry'] }}</span>
@@ -84,7 +84,7 @@
             </li>
         @endforeach
     </ol>
-    <div class="wx__pv" aria-hidden="true"><img alt=""></div>
+    <div class="wx__pv" aria-hidden="true"><img alt="Preview of the selected project"></div>
 
 
     <p class="wk__none" hidden>No projects in this view yet.</p>

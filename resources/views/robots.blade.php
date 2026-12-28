@@ -17,6 +17,7 @@ User-agent: Claude-User
 User-agent: Google-Extended
 User-agent: Applebot-Extended
 User-agent: Bingbot
+User-agent: Googlebot
 Allow: /
 Disallow: /useluminii/
 Disallow: /client-hub/

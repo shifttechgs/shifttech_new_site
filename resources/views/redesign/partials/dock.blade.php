@@ -17,8 +17,8 @@
 @endphp
 <nav class="dock{{ $onHome ? '' : ' dock--top' }}" data-skin="{{ $onHome ? 'dark' : 'light' }}" aria-label="Primary">
     <a class="dock__brand" href="{{ $onHome ? '#top' : url('/') }}" aria-label="{{ $onHome ? 'ShiftTech, back to top' : 'ShiftTech, home' }}">
-        <img src="{{ asset('assets/images/logo/shifttech-white.png') }}" alt="" width="780" height="186" class="dock__logo dock__logo--light">
-        <img src="{{ asset('assets/images/logo/shifttech.png') }}" alt="" width="322" height="80" class="dock__logo dock__logo--dark">
+        <img src="{{ asset('assets/images/logo/shifttech-white.png') }}" alt="ShiftTech logo" width="780" height="186" class="dock__logo dock__logo--light">
+        <img src="{{ asset('assets/images/logo/shifttech.png') }}" alt="ShiftTech logo" width="322" height="80" class="dock__logo dock__logo--dark">
     </a>
     <ul class="dock__links">
         {{-- work always opens the projects page (/work), from every page --}}
@@ -41,7 +41,7 @@
         <li><a href="{{ url('/blog') }}" @if ($onBlog) aria-current="page" @endif>insights</a></li>
         <li><a href="{{ url('/contact') }}" @if ($onContact) aria-current="page" @endif>contact</a></li>
         {{-- the free potential check: a few questions, a first read (/potential-check) --}}
-        <li><a class="dock__check" href="{{ url('/potential-check') }}" @if ($onCheck) aria-current="page" @endif data-track="dock_check">free check</a></li>
+        <li><a class="dock__check" href="{{ url('/potential-check') }}" @if ($onCheck) aria-current="page" @endif data-track="dock_check" title="Free 2-minute check: see where you're losing customers" aria-label="Losing customers? Free 2-minute check">lost customers?</a></li>
     </ul>
     <a class="dock__cta" href="{{ url('/contact') }}" data-track="cta_dock">
         <span>start a project</span>

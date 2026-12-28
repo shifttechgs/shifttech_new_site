@@ -30,7 +30,7 @@
         @if ($post->excerpt)<p class="bp__lead sp-up">{{ $post->excerpt }}</p>@endif
         <div class="bp__meta sp-up">
             <a class="bp__author" href="{{ url('/agency') }}#founder">
-                <img src="{{ asset('assets/images/team/prosper.webp') }}" alt="" width="40" height="40" loading="eager" decoding="async">
+                <img src="{{ asset('assets/images/team/prosper.webp') }}" alt="Photo of {{ $post->author_name }}" width="40" height="40" loading="eager" decoding="async">
                 <span><b>{{ $post->author_name }}</b><small>Founder &amp; Lead Engineer</small></span>
             </a>
             <span class="bp__facts">

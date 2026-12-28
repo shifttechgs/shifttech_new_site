@@ -65,7 +65,7 @@
             @php $im = $img($s['hero']); @endphp
             <section class="sp-ix__row sp-blk" id="{{ $slug }}" aria-labelledby="sx-{{ $slug }}">
                 <a class="sp-ix__shot sp-up" href="{{ url('/services/' . $slug) }}" data-cursor="Explore" tabindex="-1" aria-hidden="true" @if ($im['ar']) style="--ar: {{ $im['ar'] }}" @endif>
-                    <img src="{{ $im['src'] }}" srcset="{{ $im['src'] }} 800w, {{ $im['big'] }} 1600w" sizes="(max-width: 900px) 92vw, 52vw" alt="" loading="lazy" decoding="async">
+                    <img src="{{ $im['src'] }}" srcset="{{ $im['src'] }} 800w, {{ $im['big'] }} 1600w" sizes="(max-width: 900px) 92vw, 52vw" alt="{{ $s['name'] }} by ShiftTech" loading="lazy" decoding="async">
                 </a>
                 <div class="sp-ix__body">
                     <p class="sp-ix__eb sp-up"><span>{{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>{{ $s['side'] }}</p>
