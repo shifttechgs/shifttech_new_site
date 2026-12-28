@@ -19,15 +19,15 @@
     // quoted like a search, so it reads right whether the service is "plumber" or "plumbing services"
     $who = $service ? '“' . $service . ($check->area ? " in {$check->area}" : '') . '”' : 'a business like yours';
     [$word, $tone, $meaning] = match (true) {
-        $check->score >= 80 => ['Strong', 'good', "Your site gives AI assistants most of what they need. Closing the last gaps makes you an easier pick when someone asks for {$who}."],
-        $check->score >= 55 => ['Patchy', 'mid', "Assistants can read your site, but they are missing things they rely on. When someone asks for {$who}, each gap is a reason to name someone else."],
-        default             => ['Weak', 'low', "When someone asks ChatGPT for {$who}, your site gives it very little to go on, so it is more likely to recommend a competitor."],
+        $check->score >= 80 => ['In good shape', 'good', "Your site gives AI assistants most of what they need. Closing the last gaps makes you an easier pick when someone asks for {$who}."],
+        $check->score >= 55 => ['Some gaps', 'mid', "Assistants can read your site, but they are missing things they rely on. When someone asks for {$who}, each gap is a reason to name someone else."],
+        default             => ['Needs work', 'low', "When someone asks ChatGPT for {$who}, your site gives it very little to go on, so it is more likely to recommend a competitor."],
     };
     $open = collect($r['checks'])->filter(fn ($c) => $c['status'] !== 'pass');
     $needs = $open->count();
     $selfFix = $open->keys()->intersect($diy)->count();
     $top = array_slice($r['fixes'] ?? [], 0, 3);
-    $mark = ['pass' => 'Good', 'warn' => 'Needs work', 'fail' => 'Missing'];
+    $mark = ['pass' => 'Good', 'warn' => 'Partly there', 'fail' => 'Missing'];
     $band = fn (int $s) => $s >= 80 ? 'good' : ($s >= 50 ? 'mid' : 'low');
     $unknown = array_keys(array_filter(['what you do' => $check->service, 'where you work' => $check->area, 'your business name' => $check->business_name], 'blank'));
     $prompts = $check->prompts();
@@ -127,6 +127,14 @@
                     </li>
                 @endforeach
             </ul>
+            {{-- hints: what the score, its word and the marks mean, and that the areas open their checks --}}
+            <div class="av-read__hint">
+                <p>Your score is out of 100.
+                    <span @class(['is-on' => $tone === 'good'])>80 and up is in good shape</span>,
+                    <span @class(['is-on' => $tone === 'mid'])>55 to 79 has some gaps</span>,
+                    <span @class(['is-on' => $tone === 'low'])>under 55 needs work</span>.</p>
+                <p>Each mark around it is one of the {{ count($r['checks']) }} checks: <b class="av-hint--pass">green</b> passed, <b class="av-hint--warn">amber</b> is partly there, <b class="av-hint--fail">red</b> is missing. Tap an area to see its checks.</p>
+            </div>
         </div>
     </header>
 

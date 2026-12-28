@@ -1501,6 +1501,13 @@ html:not(.js) .wt { display: none; }
 .av-ar--mid .av-ar__bar i { background: var(--t-warn); }
 .av-ar--low .av-ar__bar i { background: var(--t-fail); }
 .av-ar__n { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+/* hints under the read-out: the bands, with the visitor's band in ink, and what the colours mean */
+.av-read__hint { display: grid; gap: 8px; margin-top: 16px; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+.av-read__hint .is-on { color: var(--deep); font-weight: 600; }
+.av-read__hint b { font-weight: 600; }
+.av-hint--pass { color: var(--av-good); }
+.av-hint--warn { color: var(--av-mid); }
+.av-hint--fail { color: var(--av-low); }
 /* the reveal: ticks draw on in order, then the area bars fill (only when aivis.js runs it) */
 .av-res.is-revealing:not(.is-shown) .av-tick { stroke-dashoffset: 1; }
 .av-res.is-revealing:not(.is-shown) .av-ar__bar i { transform: scaleX(0); }
