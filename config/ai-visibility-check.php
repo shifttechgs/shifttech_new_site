@@ -42,6 +42,11 @@ return [
         'clarity'    => ['t' => 'Clarity',    'q' => 'Is it obvious who you are?'],
     ],
 
+    // Checks the business owner can usually fix in their website builder without a developer.
+    // The result tags each fix "You can do this" or "Needs a developer" from this list.
+    'diy' => ['title_service', 'h1_service', 'text_content', 'question_headings', 'testimonials', 'work_links',
+        'area_on_page', 'phone', 'name_on_page', 'meta_description'],
+
     'checks' => [
 
         // ---- technology ----

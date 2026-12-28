@@ -23,11 +23,7 @@ class AiVisibilityCheck extends Model
      */
     public function prompts(): array
     {
-        // a service read from a title keeps its capitals ("Emergency Plumbers"): lower-case it for a
-        // natural question, but keep acronyms ("AI", "HVAC")
-        $service = $this->service === null ? null
-            : preg_replace_callback('/\b\p{Lu}[\p{Ll}]+\b/u', fn ($m) => mb_strtolower($m[0]), $this->service);
-        $fill = [':service' => $service, ':area' => $this->area, ':name' => $this->business_name];
+        $fill = [':service' => $this->serviceWords(), ':area' => $this->area, ':name' => $this->business_name];
 
         return array_values(array_filter(array_map(function ($p) use ($fill) {
             foreach ($fill as $k => $v) {
@@ -35,6 +31,16 @@ class AiVisibilityCheck extends Model
             }
             return strtr($p, $fill);
         }, config('ai-visibility-check.prompts'))));
+    }
+
+    /**
+     * The service as words for a sentence: one read from a title keeps its capitals ("Emergency
+     * Plumbers"), so lower-case it, keeping acronyms ("AI", "HVAC").
+     */
+    public function serviceWords(): ?string
+    {
+        return $this->service === null ? null
+            : preg_replace_callback('/\b\p{Lu}[\p{Ll}]+\b/u', fn ($m) => mb_strtolower($m[0]), $this->service);
     }
 
     /** What to call the business when its name is unknown: the domain. */

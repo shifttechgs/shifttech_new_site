@@ -177,6 +177,7 @@ class AiVisibilityCheckController extends Controller
         $r = $check->result;
 
         $lines = [
+            'Asked for: a free fix plan (what to fix, in what order, and a fixed price)',
             "AI visibility check: {$check->score}/100",
             $check->label() . ', ' . ($check->service ?: 'service unclear') . ' in ' . ($check->area ?: 'area unclear'),
             $check->url,

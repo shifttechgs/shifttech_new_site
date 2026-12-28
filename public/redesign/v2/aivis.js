@@ -9,6 +9,7 @@
 (() => {
     const form = document.getElementById('av-form');
     const box = document.getElementById('av-result');
+    const intro = document.querySelector('.av-intro');   // the header with the address box, and what we check
     if (!form || !box) return;
 
     const csrf = document.querySelector('meta[name="csrf-token"]').content;
@@ -49,12 +50,12 @@
             const out = await res.json().catch(() => ({}));
             if (res.ok && out.success) {
                 box.innerHTML = out.html;
-                form.hidden = true;
+                intro.hidden = true;
                 history.pushState({ aivis: out.id }, '', out.link);
                 track('aivis_checked', { corrected: Object.keys(extra).length > 0 });
                 initResult();
                 box.focus({ preventScroll: true });
-                box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                window.scrollTo({ top: 0, behavior: 'smooth' });
                 return null;
             }
             if (res.status === 422 && out.errors) {
@@ -101,17 +102,19 @@
         res.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', () => copy(b.dataset.copy, b)));
         res.querySelectorAll('[data-copy-first]').forEach((a) => a.addEventListener('click', () => copy(a.dataset.copyFirst)));
 
-        // "check another site" shows the form again without a page load
-        const again = res.querySelector('[data-again]');
-        if (again) again.addEventListener('click', (e) => {
+        // "check another site" / "check again" bring the address box back without a page load
+        // ("check again" keeps this site's address in it)
+        res.querySelectorAll('[data-again]').forEach((again) => again.addEventListener('click', (e) => {
             e.preventDefault();
+            const same = /again/i.test(again.textContent);
             box.innerHTML = '';
-            form.hidden = false;
+            intro.hidden = false;
             stamp(form);
+            form.elements.url.value = same ? res.dataset.url : '';
             history.pushState({}, '', again.getAttribute('href').split('#')[0]);
-            form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
             form.elements.url.focus({ preventScroll: true });
-        });
+        }));
 
         // "not right? change it": check again with the visitor's own words
         const redo = res.querySelector('#av-redo');
@@ -189,9 +192,10 @@
                 const out = await r.json().catch(() => ({}));
                 if (r.ok && out.success) {
                     const first = f.elements.name.value.trim().split(/\s+/)[0].replace(/[&<>"]/g, '');
-                    f.closest('.av-review').innerHTML =
-                        `<p class="pc__read-k">Sent</p><h2 class="pc__review-h">Thanks, ${first}. It’s in.</h2>` +
-                        '<p class="pc__review-p">We’ll look at your result and your site, and reply within one working day with what we’d fix first.</p>';
+                    f.closest('.av-plan').innerHTML =
+                        `<div class="av-plan__copy"><p class="sp-k">Sent</p><h2 class="av-plan__h">Thanks, ${first}. It’s in.</h2>` +
+                        '<p class="av-plan__p">We’ll look at this report and your site ourselves, and reply within one working day with what we’d fix, in what order, and a fixed price.</p></div>';
+                    document.querySelectorAll('.av-end a[href="#av-plan"]').forEach((a) => a.remove());
                     track('generate_lead', { form: 'aivis_check' });
                     return;
                 }
@@ -205,7 +209,7 @@
                 status.className = 'form__status err';
                 status.textContent = ex.message;
                 btn.disabled = false;
-                label.textContent = 'Review my result';
+                label.textContent = 'Get my free fix plan';
             }
         });
     }
