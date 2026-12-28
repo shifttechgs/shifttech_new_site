@@ -3,7 +3,7 @@
 {!! $d['name'] !!}{!! $d['company'] ? ', ' . $d['company'] : '' !!}
 {!! $d['received'] !!} SAST
 
-{!! match ($d['kind']) { 'audit' => 'WHAT THEY ASKED FOR', 'check' => 'THEIR ANSWERS', default => 'THE PROBLEM, IN THEIR WORDS' } !!}
+{!! match ($d['kind']) { 'audit' => 'WHAT THEY ASKED FOR', 'check' => 'THEIR ANSWERS', 'aivis' => 'THEIR RESULT', default => 'THE PROBLEM, IN THEIR WORDS' } !!}
 {!! $d['message'] !!}
 
 REPLY BY {!! $d['replyBy'] !!} SAST (the site promises one working day)

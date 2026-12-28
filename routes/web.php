@@ -37,6 +37,19 @@ Route::get('/potential-check',[\App\Http\Controllers\PotentialCheckController::c
 Route::post('/potential-check/submit',[\App\Http\Controllers\PotentialCheckController::class, 'submit'])
     ->middleware(\App\Http\Middleware\ThrottleContactForm::class)
     ->name('potential-check.submit');
+// the free AI visibility check: scans the visitor's homepage (10 scans an hour per IP), a share
+// link to the saved result, the browser's PageSpeed score, an optional review (form rate limit)
+Route::get('/ai-visibility-check',[\App\Http\Controllers\AiVisibilityCheckController::class, 'index'])->name('ai-visibility-check');
+Route::post('/ai-visibility-check/run',[\App\Http\Controllers\AiVisibilityCheckController::class, 'run'])
+    ->middleware('throttle:10,60')
+    ->name('ai-visibility-check.run');
+Route::get('/ai-visibility-check/{check}',[\App\Http\Controllers\AiVisibilityCheckController::class, 'show'])
+    ->whereUuid('check')->name('ai-visibility-check.show');
+Route::post('/ai-visibility-check/{check}/speed',[\App\Http\Controllers\AiVisibilityCheckController::class, 'speed'])
+    ->whereUuid('check')->middleware('throttle:20,60')->name('ai-visibility-check.speed');
+Route::post('/ai-visibility-check/{check}/review',[\App\Http\Controllers\AiVisibilityCheckController::class, 'review'])
+    ->whereUuid('check')->middleware(\App\Http\Middleware\ThrottleContactForm::class)
+    ->name('ai-visibility-check.review');
 Route::view('/privacy', 'redesign.privacy')->name('privacy');
 Route::redirect('/privacy-policy', '/privacy', 301);
 Route::view('/legal', 'redesign.legal')->name('legal');

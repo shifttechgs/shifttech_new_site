@@ -159,6 +159,7 @@ return [
         'can' => ['Search and market analysis', 'Keyword and intent research', 'Competitor check', 'Technical SEO', 'Site structure', 'On-page work', 'Content that answers questions', 'Local SEO and Google Business Profile', 'Structured data', 'What AI assistants say about you', 'Monitoring'],
         'can_note' => 'What makes sense is decided by where you stand today, not by a package.',
         'alts' => [
+            ['h' => 'Not sure where you stand?', 'p' => 'Our free check reads your site the way AI assistants do, and lists what to fix first.', 'cta' => 'Free AI visibility check', 'href' => '/ai-visibility-check'],
             ['h' => 'SEO or AI visibility?', 'p' => 'Usually both, in the right order: SEO lays the foundation, AI visibility builds on it.', 'cta' => 'Ask which comes first', 'href' => '/#contact'],
             ['h' => 'Found, but nobody gets in touch?', 'p' => 'Then the biggest gain is after the click.', 'cta' => 'Websites and web apps', 'href' => '/services/web-design'],
         ],

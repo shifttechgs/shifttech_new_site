@@ -1313,6 +1313,85 @@ html:not(.js) .wt { display: none; }
     .pc__fill { transition: none; }
 }
 
+/* ================= AI VISIBILITY CHECK (/ai-visibility-check) =================
+   Built on the potential check: the form is a .pc__card with four fields in two columns; the
+   result opens with the dark score card (.pc__read), then the first three fixes, the six areas
+   as white cards with a check list each (lime: good, amber: needs work, red: missing), "Ask them
+   yourself" with copy and open chips, and the review form (.pc__review). Flat colour only. */
+.av-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 18px; max-width: 920px; }
+.av-fields .pc__field { margin-top: 22px; }
+.av-fields .field label { display: block; margin-bottom: 8px; font-size: 14px; }
+.av-form .pc__q { max-width: 26ch; }
+.av-nav { max-width: 920px; }
+.av-working { font-size: 15px; color: var(--ink-2); }
+.av-working:empty { display: none; }
+.av .pc__next[disabled] { opacity: .5; cursor: progress; }
+.av-note { margin-top: 22px; font-size: 13px; color: var(--ink-3); }
+#av-result:focus { outline: none; }
+
+.av-res { display: grid; gap: 12px; }
+.av-score__n { display: flex; align-items: baseline; gap: 8px; }
+.av-score__n small { font-size: .32em; letter-spacing: -.02em; color: rgb(255 255 255 / .5); }
+.av-speed p:last-child { margin-top: 10px; font-size: 16px; }
+.av-share { display: flex; flex-wrap: wrap; gap: 4px 26px; margin-top: 18px; }
+.av-share .pc__redo { margin-top: 0; text-decoration: none; }
+
+.av-fixes { padding: clamp(26px, 3.2vw, 48px); border-radius: var(--r-tile); background: #fff; }
+.av-fixes ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; margin: 22px 0 0; padding: 0; list-style: none; counter-reset: fix; }
+.av-fixes li { counter-increment: fix; padding-top: 18px; border-top: 2px solid var(--lime); }
+.av-fixes li::before { content: counter(fix); display: block; color: var(--lime-ink); font-size: 34px; line-height: 1; font-weight: 300; letter-spacing: -.04em; }
+.av-fixes h3 { margin-top: 12px; color: var(--deep); font-size: 19px; line-height: 1.25; font-weight: 500; letter-spacing: -.02em; }
+.av-fixes p { margin-top: 8px; font-size: 15px; line-height: 1.55; color: var(--ink-2); }
+.av-fixes .av-fixes__found { color: var(--ink); }
+
+.av-areas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.av-area { padding: clamp(22px, 2.4vw, 34px); border-radius: var(--r-tile); background: #fff; }
+.av-area__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.av-area h3 { color: var(--deep); font-size: 24px; line-height: 1.1; font-weight: 400; letter-spacing: -.035em; }
+.av-area__n { font-size: 34px; line-height: 1; font-weight: 300; letter-spacing: -.05em; }
+.av-area__n--good { color: var(--lime-ink); }
+.av-area__n--mid { color: #a86a12; }
+.av-area__n--low { color: #b3243c; }
+.av-area__q { margin-top: 8px; font-size: 14px; line-height: 1.45; color: var(--ink-2); }
+.av-checks { display: grid; gap: 0; margin: 16px 0 0; padding: 0; list-style: none; }
+.av-check { padding: 14px 0; border-top: 1px solid var(--line); }
+.av-check__top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--deep); font-size: 15px; font-weight: 500; letter-spacing: -.01em; }
+.av-check__mark { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.av-check--pass .av-check__mark { background: rgb(132 184 23 / .18); color: var(--lime-ink); }
+.av-check--warn .av-check__mark { background: rgb(214 140 26 / .16); color: #a86a12; }
+.av-check--fail .av-check__mark { background: rgb(179 36 60 / .1); color: #b3243c; }
+.av-check__detail { margin-top: 6px; font-size: 14px; line-height: 1.5; color: var(--ink); }
+.av-check__fix { margin-top: 6px; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+.av-check__why { margin-top: 6px; font-size: 13px; color: var(--ink-3); }
+.av-check__why summary { cursor: pointer; }
+.av-check__why p { margin-top: 4px; line-height: 1.5; }
+.av-crawlers { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.av-crawler { padding: 3px 9px; border-radius: 999px; font-size: 12px; }
+.av-crawler--ok { background: rgb(132 184 23 / .18); color: var(--lime-ink); }
+.av-crawler--no { background: rgb(179 36 60 / .1); color: #b3243c; text-decoration: line-through; }
+
+.av-ask { padding: clamp(26px, 3.2vw, 48px); border-radius: var(--r-tile); background: var(--deep); color: var(--white); }
+.av-ask .pc__count { color: rgb(255 255 255 / .6); }
+.av-ask__h { margin-top: 14px; font-size: clamp(26px, 2.6vw, 40px); line-height: 1.05; font-weight: 300; letter-spacing: -.05em; }
+.av-ask__p { margin-top: 12px; max-width: 64ch; font-size: 16px; line-height: 1.6; color: rgb(255 255 255 / .74); }
+.av-prompts { display: grid; gap: 10px; margin: 26px 0 0; padding: 0; list-style: none; }
+.av-prompt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 16px 18px; border: 1px solid rgb(255 255 255 / .14); border-radius: var(--r-card); }
+.av-prompt__q { font-size: 18px; line-height: 1.35; letter-spacing: -.02em; }
+.av-prompt__go { display: flex; flex-wrap: wrap; gap: 6px; }
+.av-chip { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border: 1px solid rgb(255 255 255 / .24); border-radius: 999px; background: none; color: var(--white); font: inherit; font-size: 14px; text-decoration: none; cursor: pointer; transition: background-color .25s, color .25s, border-color .25s; }
+.av-chip:hover { background: var(--lime); border-color: var(--lime); color: var(--ink); }
+.av-ask__fine { margin-top: 18px; font-size: 13px; line-height: 1.5; color: rgb(255 255 255 / .55); }
+
+@media (max-width: 1100px) {
+    .av-areas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+    .av-fields, .av-fixes ol, .av-areas { grid-template-columns: minmax(0, 1fr); }
+    .av-fixes, .av-ask { padding: 26px 20px; }
+    .av-area { padding: 22px 20px; }
+    .av-prompt__q { font-size: 16px; }
+}
+
 /* links into the potential check: under the strategy page's leak, and a card on the contact page */
 .sp-lk__cta { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; margin-top: 28px; font-size: 17px; color: var(--ink-2); }
 .ctp__check { display: block; padding: clamp(24px, 2.6vw, 36px); border: 1px solid var(--line); border-radius: var(--r-card); background: #fff; color: inherit; text-decoration: none; transition: border-color .3s; }
