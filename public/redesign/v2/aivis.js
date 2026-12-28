@@ -33,14 +33,21 @@
     };
     stamp(form);
 
-    const steps = ['Opening your homepage…', 'Reading robots.txt for the AI crawlers…', 'Looking for your sitemap and llms.txt…', 'Working out what you do and where…', 'Scoring the six areas…'];
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // the scan, step by step: the steps the server works through, ticked off as time passes; the
+    // last one stays open until the answer arrives
+    const steps = ['Opening your homepage', 'Reading robots.txt for the AI crawlers', 'Looking for your sitemap and llms.txt', 'Reading your headings, text and labels', 'Working out what you do and where', 'Scoring 20 checks'];
+    const showSteps = (n) => {
+        working.innerHTML = steps.map((t, i) => `<li class="av-step${i < n ? ' is-done' : i === n ? ' is-now' : ''}"><span class="av-step__dot" aria-hidden="true"></span>${t}</li>`).join('');
+    };
 
     // runs the check and shows the result; extra: the visitor's corrections (service, area, name).
     // Resolves to null when it worked, or to { url, other } error messages.
     async function runCheck(url, extra = {}) {
         let i = 0;
-        working.textContent = steps[0];
-        const tick = setInterval(() => { i = Math.min(i + 1, steps.length - 1); working.textContent = steps[i]; }, 1600);
+        showSteps(0);
+        const tick = setInterval(() => { i = Math.min(i + 1, steps.length - 1); showSteps(i); }, 1300);
         try {
             const res = await post('/ai-visibility-check/run', {
                 url, ...extra,
@@ -68,7 +75,7 @@
             return { other: 'Something went wrong. Please check your connection and try again.' };
         } finally {
             clearInterval(tick);
-            working.textContent = '';
+            working.innerHTML = '';
         }
     }
 
@@ -90,7 +97,8 @@
         if (btn && btn.tagName === 'BUTTON') {
             const was = btn.textContent;
             btn.textContent = 'Copied';
-            setTimeout(() => { btn.textContent = was; }, 1600);
+            btn.classList.add('is-copied');
+            setTimeout(() => { btn.textContent = was; btn.classList.remove('is-copied'); }, 1600);
         }
         return true;
     };
@@ -145,8 +153,91 @@
             }
         });
 
+        tabs(res);
+        reveal(res);
         speed(res);
         review(res);
+    }
+
+    // ---- the workspace tabs ----
+    function tabs(res) {
+        const list = res.querySelector('.av-tabs');
+        if (!list) return;
+        const all = [...list.querySelectorAll('[role="tab"]')];
+        const ink = list.querySelector('.av-tabs__ink');
+        const place = (t, animate = true) => {
+            ink.style.transition = animate && !reduced ? '' : 'none';
+            ink.style.width = t.offsetWidth + 'px';
+            ink.style.transform = `translateX(${t.offsetLeft}px)`;
+        };
+        const show = (key, { focus = false, scroll = false } = {}) => {
+            const t = all.find((x) => x.dataset.tab === key);
+            if (!t) return;
+            all.forEach((x) => {
+                const on = x === t;
+                x.setAttribute('aria-selected', on ? 'true' : 'false');
+                x.tabIndex = on ? 0 : -1;
+                const panel = res.querySelector('#' + x.getAttribute('aria-controls'));
+                if (panel.hidden === on) {
+                    panel.hidden = !on;
+                    if (on && !reduced) { panel.classList.remove('is-in'); void panel.offsetWidth; panel.classList.add('is-in'); }
+                }
+            });
+            place(t);
+            // on narrow screens the tab row scrolls sideways: bring the chosen tab into view, without moving the page
+            if (t.offsetLeft < list.scrollLeft || t.offsetLeft + t.offsetWidth > list.scrollLeft + list.clientWidth) {
+                list.scrollTo({ left: t.offsetLeft - 18, behavior: reduced ? 'auto' : 'smooth' });
+            }
+            if (focus) t.focus();
+            if (scroll) {
+                const top = list.getBoundingClientRect().top + scrollY - 90;
+                if (Math.abs(scrollY - top) > 40) window.scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' });
+            }
+            track('aivis_tab', { tab: key });
+        };
+        all.forEach((t, i) => {
+            t.addEventListener('click', () => show(t.dataset.tab));
+            t.addEventListener('keydown', (e) => {
+                const j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: all.length - 1 }[e.key];
+                if (j === undefined) return;
+                e.preventDefault();
+                show(all[(j + all.length) % all.length].dataset.tab, { focus: true });
+            });
+        });
+        const current = () => all.find((x) => x.getAttribute('aria-selected') === 'true');
+        place(current(), false);
+        new ResizeObserver(() => place(current(), false)).observe(list);
+
+        // links elsewhere in the report that open a tab, and the area rows that open their checks
+        res.querySelectorAll('[data-tab-go]').forEach((b) => b.addEventListener('click', () => show(b.dataset.tabGo, { scroll: true })));
+        const area = (key) => {
+            res.querySelectorAll('[data-area]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.area === key ? 'true' : 'false'));
+            res.querySelectorAll('[data-area-panel]').forEach((p) => {
+                const on = p.dataset.areaPanel === key;
+                if (p.hidden === on) { p.hidden = !on; if (on && !reduced) { p.classList.remove('is-in'); void p.offsetWidth; p.classList.add('is-in'); } }
+            });
+        };
+        res.querySelectorAll('[data-area]').forEach((b) => b.addEventListener('click', () => area(b.dataset.area)));
+        res.querySelectorAll('[data-area-go]').forEach((b) => b.addEventListener('click', () => { area(b.dataset.areaGo); show('checks', { scroll: true }); }));
+    }
+
+    // ---- the one orchestrated moment: the ring's ticks draw on in order while the score counts
+    // up, then the area bars fill. Skipped for reduced motion and for print.
+    function reveal(res) {
+        const n = res.querySelector('[data-count]');
+        if (reduced || !n) { res.classList.add('is-shown'); return; }
+        res.classList.add('is-revealing');
+        requestAnimationFrame(() => requestAnimationFrame(() => res.classList.add('is-shown')));
+        const end = Number(n.dataset.count), t0 = performance.now(), dur = 1400;
+        const step = (t) => {
+            if (n.dataset.done) return;
+            const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+            if (k === 1) n.dataset.done = '1';
+            n.textContent = String(Math.round(end * e));
+            if (k < 1) requestAnimationFrame(step);
+        };
+        n.textContent = '0';
+        requestAnimationFrame(step);
     }
 
     // mobile speed from Google PageSpeed Insights, measured once per result
@@ -202,10 +293,12 @@
                 const out = await r.json().catch(() => ({}));
                 if (r.ok && out.success) {
                     const first = f.elements.name.value.trim().split(/\s+/)[0].replace(/[&<>"]/g, '');
-                    f.closest('.av-plan').innerHTML =
-                        `<div class="av-plan__copy"><p class="sp-k">Sent</p><h2 class="av-plan__h">Thanks, ${first}. It’s in.</h2>` +
-                        '<p class="av-plan__p">We’ll look at this report and your site ourselves, and reply within one working day with what we’d fix, in what order, and a fixed price.</p></div>';
-                    document.querySelectorAll('.av-end a[href="#av-plan"]').forEach((a) => a.remove());
+                    const plan = f.closest('.av-plan');
+                    plan.innerHTML =
+                        `<h2 class="av-plan__h" tabindex="-1">Thanks, ${first}. It’s in.</h2>` +
+                        '<p class="av-plan__p">We’ll look at this report and your site ourselves, and reply within one working day with what we’d fix, in what order, and a fixed price.</p>';
+                    plan.classList.add('is-sent');
+                    plan.querySelector('h2').focus();
                     track('generate_lead', { form: 'aivis_check' });
                     return;
                 }
@@ -224,13 +317,20 @@
         });
     }
 
-    // print (save as PDF) shows every check, then folds them back the way they were
-    let folded = [];
+    // print (save as PDF) shows every panel, area and fix, then puts them back the way they were
+    let folded = [], hid = [];
     window.addEventListener('beforeprint', () => {
         folded = [...document.querySelectorAll('.av-res details:not([open])')];
-        folded.forEach((d) => { d.open = true; });
+        folded.forEach((d) => { d.removeAttribute('name'); d.open = true; });
+        hid = [...document.querySelectorAll('.av-res [role="tabpanel"][hidden], .av-res [data-area-panel][hidden]')];
+        hid.forEach((p) => { p.hidden = false; });
+        document.querySelectorAll('.av-res [data-count]').forEach((n) => { n.dataset.done = '1'; n.textContent = n.dataset.count; });   // not mid count-up
+        document.querySelector('.av-res')?.classList.add('is-shown');
     });
-    window.addEventListener('afterprint', () => folded.forEach((d) => { d.open = false; }));
+    window.addEventListener('afterprint', () => {
+        folded.forEach((d) => { d.open = false; if (d.classList.contains('av-kit-item')) d.setAttribute('name', 'av-kit'); });
+        hid.forEach((p) => { p.hidden = true; });
+    });
 
     // back and forward between the form and a result reload the page for that address
     window.addEventListener('popstate', () => location.reload());

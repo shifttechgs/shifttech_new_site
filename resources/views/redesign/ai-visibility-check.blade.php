@@ -38,14 +38,14 @@
                     <label class="av-one__label" for="av-url">Your website address</label>
                     <div class="av-one__row">
                         <input id="av-url" name="url" type="text" inputmode="url" autocomplete="url" maxlength="200" placeholder="yourbusiness.co.za" required @unless ($check) autofocus @endunless>
-                        <button class="av-go" type="submit" id="av-go" data-track="aivis_start">Check my site <span aria-hidden="true">→</span></button>
+                        <button class="av-go" type="submit" id="av-go" data-track="aivis_start">Check my site</button>
                     </div>
                     <span class="field__err" id="av-e-url"></span>
                 </div>
                 <input type="text" name="honeypot" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
                 <input type="hidden" name="form_start_time" value="">
                 <p class="pc__err" id="av-err" role="alert"></p>
-                <p class="av-working" id="av-working" role="status" aria-live="polite"></p>
+                <ol class="av-steps" id="av-working" role="status" aria-live="polite" aria-label="Checking your site"></ol>
                 <ul class="pc-facts av-facts">
                     <li>Free, no email needed</li>
                     <li>About 20 seconds</li>
