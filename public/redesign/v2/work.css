@@ -1376,33 +1376,26 @@ html:not(.js) .wt { display: none; }
 .av-step.is-now::after { content: "…"; }
 
 /* ---- intro: the problems ----
-   A full-width night band (--space, the home page's dark), square-edged like the inner pages'
-   dark statement sections; it runs into the night footer as the home page's last section does. An index, not cards: one row per
-   area, the name set large, the problem beside it, the checks in quiet type. On hover the name
-   slides and a lime rule draws in. */
-/* the band runs edge to edge; its content keeps the hero's column (1280px, the page gutters inside) */
-.av-probs { padding: clamp(100px, 16vh, 180px) 0 clamp(90px, 14vh, 150px); background: var(--space); color: var(--white); }
+   A full-width white band (as the home page's white sections), so the hero's paper above and the
+   night footer below each stay distinct. An index, not cards: one row per area, the name set
+   large, the problem beside it, the checks in quiet type. On hover the name slides and a lime
+   rule draws in. The band runs edge to edge; its content keeps the hero's column. */
+.av-probs { padding: clamp(100px, 16vh, 180px) 0 clamp(90px, 14vh, 150px); background: #fff; color: var(--ink); }
 .av-probs__in { width: min(1280px, 100%); margin: 0 auto; padding: 0 var(--sp-x); }
 .av-probs__head { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px clamp(40px, 6vw, 110px); align-items: end; padding-bottom: clamp(40px, 6vh, 64px); }
-.av-probs__h { max-width: 16ch; color: var(--white); font-size: clamp(36px, 4.4vw, 74px); line-height: .98; font-weight: 300; letter-spacing: -.06em; }
-.av-probs__p { max-width: 42ch; font-size: 17px; line-height: 1.6; color: var(--on-dark-2); }
-.av-probs__list { margin: 0; padding: 0; list-style: none; border-top: 1.5px solid var(--lime); }
-.av-prob { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.25fr) minmax(0, .6fr); gap: 12px clamp(24px, 4vw, 64px); align-items: baseline; padding: clamp(26px, 3.6vh, 38px) 0; border-bottom: 1px solid rgb(244 242 234 / .14); }
-.av-prob__t { position: relative; color: var(--white); font-size: clamp(32px, 3.6vw, 58px); line-height: 1; font-weight: 300; letter-spacing: -.055em; transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
+.av-probs__h { max-width: 16ch; color: var(--deep); font-size: clamp(36px, 4.4vw, 74px); line-height: .98; font-weight: 300; letter-spacing: -.06em; }
+.av-probs__p { max-width: 42ch; font-size: 17px; line-height: 1.6; color: var(--ink-body); }
+.av-probs__list { margin: 0; padding: 0; list-style: none; border-top: 1.5px solid var(--ink); }
+.av-prob { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.25fr) minmax(0, .6fr); gap: 12px clamp(24px, 4vw, 64px); align-items: baseline; padding: clamp(26px, 3.6vh, 38px) 0; border-bottom: 1px solid var(--line); }
+.av-prob__t { position: relative; color: var(--deep); font-size: clamp(32px, 3.6vw, 58px); line-height: 1; font-weight: 300; letter-spacing: -.055em; transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
 .av-prob__t::before { content: ""; position: absolute; left: 0; top: 50%; width: 22px; height: 2px; background: var(--lime); transform: scaleX(0); transform-origin: left; transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
 .av-prob:hover .av-prob__t { transform: translateX(34px); }
 .av-prob:hover .av-prob__t::before { transform: translateX(-34px) scaleX(1); }
-.av-prob__q { color: var(--white); font-size: clamp(18px, 1.4vw, 21px); line-height: 1.35; letter-spacing: -.02em; }
-.av-prob__p { margin-top: 10px; max-width: 54ch; font-size: 16px; line-height: 1.6; color: var(--on-dark-2); }
-.av-prob__checks { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.45; color: var(--on-dark-2); }
+.av-prob__q { color: var(--deep); font-size: clamp(18px, 1.4vw, 21px); line-height: 1.35; letter-spacing: -.02em; }
+.av-prob__p { margin-top: 10px; max-width: 54ch; font-size: 16px; line-height: 1.6; color: var(--ink-2); }
+.av-prob__checks { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.45; color: var(--ink-2); }
 .av-probs__end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 40px; padding-top: clamp(34px, 5vh, 52px); }
-.av-probs__fine { max-width: 52ch; font-size: 13px; line-height: 1.55; color: var(--on-dark-2); }
-.av-probs__fine .ln { color: var(--white); }
-/* the button, turned for the dark: a lime pill with a night arrow circle */
-.av-probs .av-go { background: var(--lime); color: var(--space); }
-.av-probs .av-go:hover { background: var(--white); }
-.av-probs .av-go__ic { background-color: var(--space); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 12 12 4M5.5 4H12v6.5' fill='none' stroke='%2384b63a' stroke-width='1.7'/%3E%3C/svg%3E"); }
-.av-probs :focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
+.av-probs__fine { max-width: 52ch; font-size: 13px; line-height: 1.55; color: var(--ink-2); }
 
 @media (max-width: 1000px) {
     .av-hero { grid-template-columns: minmax(0, 1fr); min-height: 0; }
