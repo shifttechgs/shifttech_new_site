@@ -79,6 +79,16 @@ Structure that works for search and for AI answer engines (they quote clear, sel
 Voice: plain, direct, first person plural ("we"), no hype, short sentences, British/South African
 spelling (enquiry, optimise, colour). Write it fresh; do not paraphrase a source paragraph by paragraph.
 
+Hard rules, checked before saving (the site must not read as AI-written):
+
+- **No em dashes**, not `—` and not `&mdash;`, including quote attributions. Use two sentences,
+  a comma or a colon.
+- **No jargon:** leverage, utilize, seamless, robust, cutting-edge, unlock, elevate, empower,
+  streamline, synergy, game-changing, actionable. Precise technical terms are fine.
+- **Never call ShiftTech an "agency".** It is a founder-led studio.
+- **Rand only, exact figures.** Example sums are labelled as examples for the reader to replace.
+- Do not publish Peekaboo's R530,880 figure; it is not on the site.
+
 ## 5. Add the entry to PostSeeder
 
 Append a new array to `posts()` in `database/seeders/PostSeeder.php`. Field rules and a skeleton are

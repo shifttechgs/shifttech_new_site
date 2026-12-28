@@ -56,12 +56,12 @@ HTML,
 | `meta_description` | 140 to 160 characters. Search snippet. |
 | `published_at` | Posts with a future date stay hidden until then (the `published` scope). |
 | `faqs` | Rendered as an accordion and as FAQPage schema. |
-| `body` | HTML in a nowdoc, so no escaping. Use `&mdash;`, `&rarr;`, `&amp;` entities where needed. |
+| `body` | HTML in a nowdoc, so no escaping. Use `&rarr;` and `&amp;` entities where needed. Never an em dash (`—` or `&mdash;`), anywhere in a post. |
 | `cover_image` | Optional and rarely needed: the drawing and card (see drawing.md) replace it. |
 
 ## Body HTML the stylesheet handles
 
-`h2`, `h3`, `p`, `ul`/`ol`/`li`, `b`, `a`, `blockquote` (a quote with `<br>&mdash; Name, Role` for
+`h2`, `h3`, `p`, `ul`/`ol`/`li`, `b`, `a`, `blockquote` (a quote with `<br>Name, Role` for
 attribution), and `div.section-cta` with `a.btn.btn-lime`. Links inside the body are relative.
 
 Reading time is computed from the body at 200 words a minute; 6 to 8 minutes is typical.
