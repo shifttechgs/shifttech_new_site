@@ -1354,11 +1354,13 @@ html:not(.js) .wt { display: none; }
 /* the ring, on the page */
 .av-demo { container-type: inline-size; position: relative; justify-self: end; width: min(100%, 540px); aspect-ratio: 1; }
 .av-demo svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.av-dt { fill: none; stroke: rgb(0 48 46 / .09); stroke-width: 7; transition: stroke .5s ease, stroke-width .3s ease; }
-.av-dt.is-on { stroke: var(--deep); }
-.av-dt.is-head { stroke: var(--lime); stroke-width: 12; transition: stroke .15s ease, stroke-width .3s ease; }
-.av-demo.is-live .av-dt.is-on { stroke: var(--lime); }
-.av-demo.is-full .av-dt { stroke: var(--deep); }
+.av-dtrack path { fill: none; stroke: rgb(0 48 46 / .09); stroke-width: 7; }
+/* each mark draws along its arc (aivis.js sets --d from 1, hidden, to 0, drawn, every frame) */
+.av-dt { fill: none; stroke: var(--deep); stroke-width: 7; stroke-dasharray: 1 2; stroke-dashoffset: var(--d, 1); transition: stroke .35s ease; }
+.av-dt.is-head { stroke: var(--lime); }
+.av-dfill { transition: opacity .7s ease; }
+.av-demo.is-live .av-dt { stroke: var(--lime); }
+.av-demo.is-fade .av-dfill { opacity: 0; }
 .av-demo__mid { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0; text-align: center; }
 .av-demo__n { display: flex; align-items: baseline; color: var(--deep); font-variant-numeric: tabular-nums; }
 .av-demo__n b { font-size: 25cqi; line-height: .85; font-weight: 200; letter-spacing: -.07em; }
@@ -1484,9 +1486,23 @@ html:not(.js) .wt { display: none; }
 .av-tick--pass { stroke: var(--t-pass); }
 .av-tick--warn { stroke: var(--t-warn); }
 .av-tick--fail { stroke: var(--t-fail); }
-.av-ring__mid { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.av-ring__mid { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
 .av-ring__n { font-size: 30cqi; line-height: .85; font-weight: 200; letter-spacing: -.07em; font-variant-numeric: tabular-nums; }
 .av-ring__w { margin-top: 8px; font-size: 16px; font-weight: 500; }
+/* pointing at a mark, colour or area: those marks stay, the rest dim, and the word under the score
+   gives way to what they are */
+.av-tick { cursor: pointer; transition: opacity .25s ease, stroke-width .25s ease; }
+.av-ring.is-peek .av-tick:not(.is-hi) { opacity: .16; }
+.av-ring.is-peek .av-tick.is-hi { stroke-width: 15; }
+.av-ring__tip { position: absolute; top: calc(50% + 12cqi); left: 50%; width: 58cqi; transform: translate(-50%, 4px); font-size: 14px; line-height: 1.35; color: var(--deep); text-align: center; opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; }
+.av-ring__tip b { display: block; margin-top: 2px; font-weight: 600; }
+.av-ring__tip[data-tone="pass"] b { color: var(--av-good); }
+.av-ring__tip[data-tone="warn"] b { color: var(--av-mid); }
+.av-ring__tip[data-tone="fail"] b { color: var(--av-low); }
+.av-ring.is-peek .av-ring__tip { opacity: 1; transform: translate(-50%, 0); }
+.av-ring.is-peek .av-ring__w { opacity: 0; }
+.av-ring__w { transition: opacity .2s ease; }
+.av-read__hint [data-peek] { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; }
 .av-read--good .av-ring__w { color: var(--av-good); }
 .av-read--mid .av-ring__w { color: var(--av-mid); }
 .av-read--low .av-ring__w { color: var(--av-low); }
@@ -1520,6 +1536,9 @@ html:not(.js) .wt { display: none; }
 .av-res.is-revealing.is-shown .av-areas li:nth-child(5) .av-ar__bar i { transition-delay: 1.38s; }
 .av-res.is-revealing.is-shown .av-areas li:nth-child(6) .av-ar__bar i { transition-delay: 1.45s; }
 .av-res.is-revealing.is-shown .av-read__count, .av-res.is-revealing.is-shown .av-ring__w { transition: opacity .5s ease 1.3s; }
+/* once the reveal is over (aivis.js adds is-settled), the marks and the word answer pointing quickly */
+.av-res.is-revealing.is-shown.is-settled .av-tick { transition: opacity .25s ease, stroke-width .25s ease; }
+.av-res.is-revealing.is-shown.is-settled .av-ring__w { transition: opacity .2s ease; }
 /* the workspace: tabs and their panel straight on the page; the fix plan beside it, the one
    white tile */
 .av-work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); gap: 30px clamp(40px, 5vw, 80px); align-items: start; margin-top: clamp(8px, 2vh, 20px); }

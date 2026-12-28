@@ -71,9 +71,17 @@
                  the steps list carries the live status for screen readers. --}}
             <div class="av-demo sp-up" aria-hidden="true">
                 <svg viewBox="0 0 220 220">
-                    @foreach ($ticks as $t)
-                        <path class="av-dt" d="{{ $t['d'] }}" data-label="{{ $t['label'] }}" data-area="{{ $areasCfg[$t['area']]['t'] }}"></path>
-                    @endforeach
+                    {{-- the track, then the marks that draw on over it, each one sweeping along its arc --}}
+                    <g class="av-dtrack">
+                        @foreach ($ticks as $t)
+                            <path d="{{ $t['d'] }}"></path>
+                        @endforeach
+                    </g>
+                    <g class="av-dfill">
+                        @foreach ($ticks as $t)
+                            <path class="av-dt" d="{{ $t['d'] }}" pathLength="1" data-label="{{ $t['label'] }}" data-area="{{ $areasCfg[$t['area']]['t'] }}"></path>
+                        @endforeach
+                    </g>
                 </svg>
                 <div class="av-demo__mid">
                     <p class="av-demo__n"><b>00</b><span>/20</span></p>

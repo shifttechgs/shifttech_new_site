@@ -50,40 +50,60 @@
         const box = document.querySelector('.av-demo');
         const none = { live() {}, stop() {} };
         if (!box) return none;
-        const ticks = [...box.querySelectorAll('.av-dt')];
+        const ticks = [...box.querySelectorAll('.av-dt')], n = ticks.length;
         const num = box.querySelector('.av-demo__n b'), area = box.querySelector('.av-demo__area'), txt = box.querySelector('.av-demo__txt');
-        const pad = (n) => String(n).padStart(2, '0');
-        let i = 0, timer = null, live = false, seen = true;
-        const light = (n, label, where) => {
-            ticks.forEach((t, j) => { t.classList.toggle('is-on', j < n - 1); t.classList.toggle('is-head', j === n - 1); });
-            num.textContent = pad(n);
-            const cur = ticks[Math.max(0, n - 1)];
-            area.textContent = where ?? cur.dataset.area;
-            txt.textContent = label ?? cur.dataset.label;
-        };
-        if (reduced) { ticks.forEach((t) => t.classList.add('is-on')); num.textContent = '20'; area.textContent = 'Six areas'; txt.textContent = 'Twenty checks'; return none; }
-        const tick = () => {
-            if (live || !seen || document.hidden) { timer = setTimeout(tick, 400); return; }
-            if (i >= ticks.length) {
-                box.classList.add('is-full');
-                ticks.forEach((t) => { t.classList.remove('is-head'); t.classList.add('is-on'); });
-                i = 0;
-                timer = setTimeout(() => { box.classList.remove('is-full'); tick(); }, 2400);
-                return;
+        const pad = (k) => String(k).padStart(2, '0');
+        if (reduced) { ticks.forEach((t) => t.style.setProperty('--d', 0)); num.textContent = '20'; area.textContent = 'Six areas'; txt.textContent = 'Twenty checks'; return none; }
+
+        // one continuous sweep: p runs 0 to n, and every mark draws in step with it, so the trail
+        // grows round the ring without jumps. The centre names the mark being drawn.
+        const PER = 430;            // ms a mark takes to draw
+        let p = 0, target = null, last = 0, shown = -1, hold = 0, seen = true, live = false, liveText = null;
+        const paint = () => {
+            ticks.forEach((t, j) => {
+                const k = Math.min(1, Math.max(0, p - j));
+                t.style.setProperty('--d', (1 - k).toFixed(4));
+                t.classList.toggle('is-head', k > 0 && k < 1);   // the mark being drawn is lime; it eases to pine once drawn
+            });
+            const at = Math.min(n, Math.ceil(p));
+            if (at !== shown) {
+                shown = at;
+                num.textContent = pad(at);
+                const cur = ticks[Math.max(0, at - 1)];
+                area.textContent = liveText ? 'Checking your site' : cur.dataset.area;
+                txt.textContent = liveText ?? cur.dataset.label;
             }
-            i += 1;
-            light(i);
-            timer = setTimeout(tick, 420);
+        };
+        const frame = (t) => {
+            const dt = Math.min(64, t - (last || t)); last = t;
+            if (seen && !document.hidden) {
+                if (live) {
+                    p += (target - p) * Math.min(1, dt / 260);          // ease towards the real scan
+                } else if (hold > 0) {
+                    hold -= dt;
+                    if (hold <= 900 && !box.classList.contains('is-fade')) box.classList.add('is-fade');
+                    if (hold <= 0) { p = 0; shown = -1; box.classList.remove('is-fade'); }
+                } else {
+                    p = Math.min(n, p + dt / PER);
+                    if (p >= n) hold = 3200;
+                }
+                paint();
+            }
+            requestAnimationFrame(frame);
         };
         new IntersectionObserver(([e]) => { seen = e.isIntersecting; }).observe(box);
-        timer = setTimeout(tick, 1100);
+        paint();
+        setTimeout(() => requestAnimationFrame(frame), 900);
         return {
             live(step) {   // a real check is running: the ring follows it
+                if (!live) { p = 0; hold = 0; box.classList.remove('is-fade'); }
                 live = true;
                 box.classList.add('is-live');
-                light(Math.round(ticks.length * (step + 1) / steps.length), steps[step], 'Checking your site');
+                target = n * (step + 1) / steps.length;
+                liveText = steps[step];
+                shown = -1;
             },
-            stop() { live = false; i = 0; box.classList.remove('is-live'); light(0); },
+            stop() { live = false; liveText = null; p = 0; hold = 0; shown = -1; box.classList.remove('is-live'); },
         };
     })();
 
@@ -208,6 +228,7 @@
 
         tabs(res);
         reveal(res);
+        peek(res);
         speed(res);
         review(res);
     }
@@ -281,6 +302,7 @@
         if (reduced || !n) { res.classList.add('is-shown'); return; }
         res.classList.add('is-revealing');
         requestAnimationFrame(() => requestAnimationFrame(() => res.classList.add('is-shown')));
+        setTimeout(() => res.classList.add('is-settled'), 2600);
         const end = Number(n.dataset.count), t0 = performance.now(), dur = 1400;
         const step = (t) => {
             if (n.dataset.done) return;
@@ -291,6 +313,44 @@
         };
         n.textContent = '0';
         requestAnimationFrame(step);
+    }
+
+    // ---- the ring explains itself: point at a mark, a colour word or an area and the ring lights
+    // those marks, dims the rest, and says what they are under the score. A mark opens its area.
+    function peek(res) {
+        const ring = res.querySelector('.av-ring'), tip = res.querySelector('.av-ring__tip');
+        if (!ring || !tip) return;
+        const ticks = [...ring.querySelectorAll('.av-tick')];
+        const words = { pass: ['passed', 'passed'], warn: ['partly there', 'partly there'], fail: ['missing', 'missing'] };
+        const show = (lit, html, tone) => {
+            ticks.forEach((t) => t.classList.toggle('is-hi', lit.includes(t)));
+            tip.innerHTML = html;
+            tip.dataset.tone = tone || '';
+            ring.classList.add('is-peek');
+        };
+        const hide = () => { ring.classList.remove('is-peek'); ticks.forEach((t) => t.classList.remove('is-hi')); };
+        const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+        ticks.forEach((t) => {
+            t.addEventListener('pointerenter', () => show([t], `${esc(t.dataset.label)}<b>${esc(t.dataset.mark)}</b>`, t.dataset.status));
+            t.addEventListener('pointerleave', hide);
+            t.addEventListener('click', () => res.querySelector(`[data-area-go="${t.dataset.area}"]`)?.click());
+        });
+        res.querySelectorAll('[data-peek]').forEach((w) => {
+            const st = w.dataset.peek, lit = ticks.filter((t) => t.dataset.status === st);
+            w.addEventListener('pointerenter', () => show(lit, `<b>${lit.length} of ${ticks.length}</b> ${lit.length === 1 ? 'check' : 'checks'} ${words[st][0]}`, st));
+            w.addEventListener('pointerleave', hide);
+        });
+        res.querySelectorAll('.av-ar[data-area-go]').forEach((a) => {
+            const lit = ticks.filter((t) => t.dataset.area === a.dataset.areaGo);
+            const ok = lit.filter((t) => t.dataset.status === 'pass').length;
+            const name = a.querySelector('.av-ar__t')?.textContent || '';
+            const on = () => show(lit, `${esc(name)}<b>${ok} of ${lit.length} passed</b>`, ok === lit.length ? 'pass' : (ok ? 'warn' : 'fail'));
+            a.addEventListener('pointerenter', on);
+            a.addEventListener('focus', on);
+            a.addEventListener('pointerleave', hide);
+            a.addEventListener('blur', hide);
+        });
     }
 
     // mobile speed from Google PageSpeed Insights, measured once per result

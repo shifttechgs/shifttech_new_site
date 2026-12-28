@@ -99,12 +99,14 @@
             <figure class="av-ring" aria-label="Score {{ $check->score }} out of 100, {{ $word }}. {{ $needs }} of {{ count($r['checks']) }} checks need work.">
                 <svg viewBox="0 0 220 220" aria-hidden="true">
                     @foreach ($ring as $t)
-                        <path class="av-tick av-tick--{{ $t['status'] }}" d="{{ $t['d'] }}" pathLength="1" style="--i: {{ $t['i'] }}"><title>{{ $t['label'] }}: {{ $mark[$t['status']] }}</title></path>
+                        <path class="av-tick av-tick--{{ $t['status'] }}" d="{{ $t['d'] }}" pathLength="1" style="--i: {{ $t['i'] }}" data-label="{{ $t['label'] }}" data-status="{{ $t['status'] }}" data-mark="{{ $mark[$t['status']] }}" data-area="{{ $t['area'] }}"></path>
                     @endforeach
                 </svg>
                 <figcaption class="av-ring__mid">
                     <span class="av-ring__n" data-count="{{ $check->score }}">{{ $check->score }}</span>
                     <span class="av-ring__w">{{ $word }}</span>
+                    {{-- what a hovered mark, colour or area is (aivis.js) --}}
+                    <span class="av-ring__tip" aria-hidden="true"></span>
                 </figcaption>
             </figure>
             <p class="av-read__count">
@@ -133,7 +135,7 @@
                     <span @class(['is-on' => $tone === 'good'])>80 and up is in good shape</span>,
                     <span @class(['is-on' => $tone === 'mid'])>55 to 79 has some gaps</span>,
                     <span @class(['is-on' => $tone === 'low'])>under 55 needs work</span>.</p>
-                <p>Each mark around it is one of the {{ count($r['checks']) }} checks: <b class="av-hint--pass">green</b> passed, <b class="av-hint--warn">amber</b> is partly there, <b class="av-hint--fail">red</b> is missing. Tap an area to see its checks.</p>
+                <p>Each mark around it is one of the {{ count($r['checks']) }} checks: <b class="av-hint--pass" data-peek="pass">green</b> passed, <b class="av-hint--warn" data-peek="warn">amber</b> is partly there, <b class="av-hint--fail" data-peek="fail">red</b> is missing. Point at a mark or a colour to see what it is, and tap an area to see its checks.</p>
             </div>
         </div>
     </header>
