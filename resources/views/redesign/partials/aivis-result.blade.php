@@ -53,11 +53,11 @@
     {{-- the header: who we think you are, the verdict, and the read-out --}}
     <header class="av-rep">
         <div class="av-rep__site">
-            <p class="av-rep__date">AI visibility report, {{ $check->created_at->format('j M Y') }}</p>
+            <p class="av-rep__date sp-k">AI visibility report, {{ $check->created_at->format('j M Y') }}</p>
             <h1 class="av-rep__host" style="--len: {{ max(8, mb_strlen($host)) }}">{{ $host }}</h1>
 
             <div class="av-id">
-                <p class="av-id__k">How AI reads your site</p>
+                <p class="av-id__k sp-k">How AI reads your site</p>
                 <p class="av-id__line">
                     <b @class(['av-id__v', 'av-id__v--none' => blank($check->business_name)])>{{ $check->business_name ?: 'name unclear' }}</b>,
                     <b @class(['av-id__v', 'av-id__v--none' => blank($check->service)])>{{ $service ?: 'service unclear' }}</b>

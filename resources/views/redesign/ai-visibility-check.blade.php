@@ -47,7 +47,7 @@
         {{-- 1. the hero: the question set large, the address box, and the report's ring on the page --}}
         <header class="av-hero">
             <div class="av-hero__copy">
-                <p class="av-hero__k sp-up">Free AI visibility check</p>
+                <p class="av-hero__k sp-k sp-up">Free AI visibility check</p>
                 <h1 class="av-hero__t sp-lines">{!! $lines(['When customers', 'ask AI, can it', 'find you?']) !!}</h1>
                 <p class="av-hero__lead sp-up">More people now ask ChatGPT, Gemini and Perplexity who to hire. Enter your web address and see your site the way they read it: what stops them recommending you, and how to fix it.</p>
 

@@ -1329,7 +1329,7 @@ html:not(.js) .wt { display: none; }
    and names each check (aivis.js); during a real scan the trail turns lime. Nothing boxed. */
 .av-hero { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); gap: 40px clamp(30px, 5vw, 90px); align-items: center; width: min(1280px, 100%); min-height: 100svh; margin: 0 auto; padding: clamp(110px, 14vh, 140px) var(--sp-x) clamp(60px, 9vh, 100px); }
 .av-hero__copy { container-type: inline-size; min-width: 0; }
-.av-hero__k { font-size: 15px; color: var(--ink-2); }
+
 .av-hero__t { margin-top: 22px; color: var(--deep); font-size: min(104px, 14.2cqi); line-height: .92; font-weight: 300; letter-spacing: -.065em; }
 .av-hero__t .sp-ln { white-space: nowrap; }
 .av-hero__lead { margin-top: 30px; max-width: 46ch; font-size: clamp(17px, 1.25vw, 19px); line-height: 1.6; color: var(--ink-body); }
@@ -1341,10 +1341,10 @@ html:not(.js) .wt { display: none; }
 .av-one__row input { flex: 1; min-width: 0; height: 56px; padding: 0; border: 0; background: none; color: var(--deep); font: inherit; font-size: clamp(22px, 2vw, 30px); font-weight: 300; letter-spacing: -.03em; outline: none; }
 .av-one__row input::placeholder { color: rgb(0 48 46 / .28); }
 /* the site's call-to-action button: a deep pill with a lime arrow circle; the arrow turns on hover */
-.av-go { flex: none; display: inline-flex; align-items: center; gap: 14px; height: 58px; padding: 0 7px 0 26px; border: 0; border-radius: 999px; background: var(--ink); color: var(--white); font: inherit; font-size: 16px; font-weight: 500; text-decoration: none; cursor: pointer; transition: background-color .3s, transform .25s cubic-bezier(.2, .8, .2, 1); }
-.av-go__ic { width: 44px; height: 44px; border-radius: 50%; background: var(--lime) center / 16px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 12 12 4M5.5 4H12v6.5' fill='none' stroke='%2310201b' stroke-width='1.7'/%3E%3C/svg%3E"); transition: transform .45s cubic-bezier(.2, .8, .2, 1); }
-.av-go:hover { background: var(--space); }
-.av-go:hover .av-go__ic { transform: rotate(45deg); }
+.av-go { flex: none; display: inline-flex; align-items: center; gap: 14px; height: 52px; padding: 0 8px 0 22px; border: 0; border-radius: 999px; background: var(--ink); color: var(--paper); font: inherit; font-size: 16px; font-weight: 400; text-decoration: none; cursor: pointer; transition: background-color .3s, color .3s, transform .25s cubic-bezier(.2, .8, .2, 1); }   /* as the site's main button (.wc__btn) */
+.av-go__ic { width: 36px; height: 36px; border-radius: 50%; background: var(--lime) center / 16px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 12 12 4M5.5 4H12v6.5' fill='none' stroke='%2310201b' stroke-width='1.7'/%3E%3C/svg%3E"); transition: transform .5s cubic-bezier(.16, 1, .3, 1), background-color .3s; }
+.av-go:hover, .av-tool.av-tool--main:hover { background: var(--lime); color: var(--ink); }
+.av-go:hover .av-go__ic, .av-tool--main:hover .av-go__ic { transform: rotate(45deg); background-color: var(--ink); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 12 12 4M5.5 4H12v6.5' fill='none' stroke='%2384b63a' stroke-width='1.7'/%3E%3C/svg%3E"); }
 .av-go:active { transform: scale(.97); }
 .av-go[disabled] { opacity: .55; cursor: progress; }
 .av-form .field__err:not(:empty) { display: block; margin-top: 10px; }
@@ -1427,8 +1427,8 @@ html:not(.js) .wt { display: none; }
 .av-res { --av-ease: cubic-bezier(.2, .8, .2, 1); display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; width: min(1280px, 100%); margin: 0 auto; padding: clamp(110px, 16vh, 150px) var(--sp-x) clamp(90px, 14vh, 160px); }
 .av-link { padding: 0; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 14px; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; cursor: pointer; transition: color .2s, text-decoration-color .2s; }
 .av-link:hover { color: var(--deep); text-decoration-color: currentColor; }
-.av-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 50px; padding: 0 24px; border: 0; border-radius: 999px; background: var(--lime); color: var(--ink); font: inherit; font-size: 16px; font-weight: 500; text-decoration: none; cursor: pointer; transition: background-color .25s, color .25s, transform .25s var(--av-ease, ease); }
-.av-btn:hover { background: var(--ink); color: var(--white); }
+.av-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 52px; padding: 0 24px; border: 0; border-radius: 999px; background: var(--lime); color: var(--ink); font: inherit; font-size: 16px; font-weight: 400; text-decoration: none; cursor: pointer; transition: background-color .25s, color .25s, transform .25s var(--av-ease, ease); }
+.av-btn:hover { background: var(--ink); color: var(--paper); }
 .av-btn:active { transform: scale(.97); }
 .av-btn--small { height: 40px; padding: 0 18px; font-size: 14px; }
 .av-btn[disabled] { opacity: .6; cursor: progress; }
@@ -1439,11 +1439,11 @@ html:not(.js) .wt { display: none; }
    landing page's ring. A dark rule closes the header. */
 .av-rep { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); gap: 40px clamp(40px, 6vw, 100px); align-items: start; padding-bottom: clamp(36px, 5vh, 56px); border-bottom: 1.5px solid var(--ink); }
 .av-rep__site { container-type: inline-size; display: flex; flex-direction: column; min-width: 0; align-self: stretch; }
-.av-rep__date { font-size: 14px; color: var(--ink-2); }
+
 /* sized to the name: a long domain gets smaller instead of breaking mid-word */
 .av-rep__host { margin-top: 14px; color: var(--deep); font-size: min(112px, calc(196cqi / var(--len))); line-height: .92; font-weight: 300; letter-spacing: -.06em; white-space: nowrap; }
 .av-id { margin-top: 34px; }
-.av-id__k { font-size: 14px; color: var(--ink-2); }
+
 .av-id__line { margin-top: 6px; font-size: clamp(20px, 1.8vw, 26px); line-height: 1.35; letter-spacing: -.02em; color: var(--ink-2); }
 .av-id__v { font-weight: 500; color: var(--deep); }
 .av-id__v--none { font-weight: 400; color: var(--av-low); text-decoration: underline wavy rgb(179 36 60 / .45); text-underline-offset: 5px; }
@@ -1457,7 +1457,7 @@ html:not(.js) .wt { display: none; }
 .av-redo .field label { display: block; margin-bottom: 6px; font-size: 13px; color: var(--ink-2); }
 .av-redo input { width: 100%; height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-field); background: #fff; color: var(--ink); font: inherit; font-size: 15px; transition: border-color .2s; }
 .av-redo input:focus { outline: none; border-color: var(--deep); }
-.av-redo .av-btn { margin-top: 14px; background: var(--ink); color: var(--white); }
+.av-redo .av-btn { margin-top: 14px; background: var(--ink); color: var(--paper); }
 .av-redo .av-btn:hover { background: var(--lime); color: var(--ink); }
 .av-redo__err { margin-top: 8px; font-size: 14px; color: var(--av-low); }
 .av-redo__err:empty { display: none; }
@@ -1468,14 +1468,14 @@ html:not(.js) .wt { display: none; }
 .av-rep__tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 /* what to do with the report: the main one as the site's button (dark pill, lime arrow circle), the
    rest as outlined pills */
-.av-tool { display: inline-flex; align-items: center; height: 46px; padding: 0 20px; border: 1px solid rgb(16 32 27 / .28); border-radius: 999px; background: none; color: var(--deep); font: inherit; font-size: 15px; font-weight: 500; text-decoration: none; cursor: pointer; transition: background-color .25s, border-color .25s, color .25s, transform .25s var(--av-ease); }
-.av-tool:hover { background: var(--ink); border-color: var(--ink); color: var(--white); }
+.av-tool { display: inline-flex; align-items: center; height: 52px; padding: 0 20px; border: 1px solid rgb(16 32 27 / .28); border-radius: 999px; background: none; color: var(--deep); font: inherit; font-size: 16px; font-weight: 400; text-decoration: none; cursor: pointer; transition: background-color .25s, border-color .25s, color .25s, transform .25s var(--av-ease); }
+.av-tool:hover { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .av-tool:active { transform: scale(.97); }
 .av-tool.is-copied { background: var(--lime); border-color: var(--lime); color: var(--ink); animation: avPop .4s var(--av-ease); }
-.av-tool--main { gap: 12px; height: 52px; padding: 0 6px 0 22px; border: 0; background: var(--ink); color: var(--white); }
-.av-tool--main .av-go__ic { width: 40px; height: 40px; }
-.av-tool--main:hover { background: var(--space); }
-.av-tool--main:hover .av-go__ic { transform: rotate(45deg); }
+.av-tool--main { gap: 14px; height: 52px; padding: 0 8px 0 22px; border: 0; background: var(--ink); color: var(--paper); font-size: 16px; font-weight: 400; }
+.av-tool--main .av-go__ic { width: 36px; height: 36px; }
+
+
 /* the read-out, on the page: results in darker greens, ambers and reds that hold up on paper */
 .av-read { --t-pass: var(--lime); --t-warn: #d9951f; --t-fail: #d23f57; display: flex; flex-direction: column; color: var(--deep); }
 .av-ring { container-type: inline-size; position: relative; width: min(100%, 320px); aspect-ratio: 1; margin: 0 auto; }
@@ -1570,7 +1570,7 @@ html:not(.js) .wt { display: none; }
 .av-send { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-top: 20px; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .av-send__k { font-size: 15px; color: var(--ink); }
 .av-send__go { display: flex; flex-wrap: wrap; gap: 6px; }
-.av-send .av-btn { background: var(--ink); color: var(--white); }
+.av-send .av-btn { background: var(--ink); color: var(--paper); }
 .av-send .av-btn:hover { background: var(--lime); color: var(--ink); }
 .av-kit__list { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 8px; }
 .av-kit-item { border-bottom: 1px solid var(--line); }
@@ -1636,7 +1636,7 @@ html:not(.js) .wt { display: none; }
 .av-plan__form { display: grid; gap: 12px; margin-top: 20px; }
 .av-plan__form .field label { display: block; margin: 0 0 6px; padding: 0; font-size: 13px; color: var(--ink-2); }
 .av-plan__form .field input { width: 100%; border-radius: var(--r-field); }
-.av-plan .btn-submit { height: 52px; border-radius: 999px; background: var(--ink); color: var(--white); font-size: 16px; opacity: .55; transition: opacity .25s, background-color .25s, color .25s; }
+.av-plan .btn-submit { height: 52px; border-radius: 999px; background: var(--ink); color: var(--paper); font-size: 16px; font-weight: 400; letter-spacing: 0; opacity: .55; transition: opacity .25s, background-color .25s, color .25s; }
 .av-plan .form.is-complete .btn-submit { opacity: 1; }
 .av-plan .form.is-complete .btn-submit:hover { background: var(--lime); color: var(--ink); }
 .av-plan .pc__privacy { font-size: 12px; }
