@@ -34,12 +34,37 @@ return [
     ],
 
     'areas' => [
-        'technology' => ['t' => 'Technology', 'q' => 'Can search engines and assistants load, crawl and read your site?'],
-        'relevance'  => ['t' => 'Relevance',  'q' => 'Does your site say plainly what you sell?'],
-        'answers'    => ['t' => 'Answers',    'q' => 'Does it answer the questions people ask before they decide?'],
-        'proof'      => ['t' => 'Proof',      'q' => 'Is there evidence that others trust you?'],
-        'area'       => ['t' => 'Area',       'q' => 'Is it clear where you work?'],
-        'clarity'    => ['t' => 'Clarity',    'q' => 'Is it obvious who you are?'],
+        'technology' => ['t' => 'Can AI get in', 'q' => 'Can search engines and assistants load, crawl and read your site?'],
+        'relevance'  => ['t' => 'Says what you do', 'q' => 'Does your site say plainly what you sell?'],
+        'answers'    => ['t' => 'Answers questions', 'q' => 'Does it answer the questions people ask before they decide?'],
+        'proof'      => ['t' => 'Shows proof', 'q' => 'Is there evidence that others trust you?'],
+        'area'       => ['t' => 'Says where you work', 'q' => 'Is it clear where you work?'],
+        'clarity'    => ['t' => 'Says who you are', 'q' => 'Is it obvious who you are?'],
+    ],
+
+    // Each check's problem in plain words, for "Fix these first" at the top of the report, where
+    // the reader may never have heard of structured data or crawlers.
+    'plain' => [
+        'https'             => 'Your site is not on a secure (https) address.',
+        'indexable'         => 'Your homepage tells search engines not to list it.',
+        'ai_crawlers'       => 'Your site blocks some AI assistants from reading it.',
+        'sitemap'           => 'There is no list of your pages for search engines to follow.',
+        'title_service'     => 'Your page name does not say what you do.',
+        'h1_service'        => 'Your main heading does not say what you do.',
+        'text_content'      => 'There is very little text on your homepage for an assistant to read.',
+        'question_headings' => 'Your homepage does not answer the questions customers ask.',
+        'faq_schema'        => 'Your questions and answers are not labelled so machines can pick them up.',
+        'testimonials'      => 'There are no reviews or testimonials on your homepage.',
+        'rating_schema'     => 'Your reviews are not labelled so machines can read them.',
+        'work_links'        => 'There is no link to examples of your work.',
+        'area_on_page'      => 'Your homepage does not say which suburb or town you work in.',
+        'phone'             => 'There is no phone number an assistant can read.',
+        'local_schema'      => 'Nothing labelled for machines says where you work.',
+        'org_schema'        => 'Nothing labelled for machines says who your business is.',
+        'name_on_page'      => 'Your business name is not clear on the page.',
+        'meta_description'  => 'Your page has no short description for search results.',
+        'same_as'           => 'Your site does not link to your Google, Facebook or other profiles.',
+        'llms_txt'          => 'There is no short guide to your site for AI assistants (an llms.txt file).',
     ],
 
     // Checks the business owner can usually fix in their website builder without a developer.

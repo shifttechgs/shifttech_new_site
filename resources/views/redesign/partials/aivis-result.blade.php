@@ -1,11 +1,11 @@
 {{--
     The AI visibility report: a header, then a tabbed workspace, so the visitor reads one thing at
     a time instead of scrolling through everything.
-      header: the site, the score in words, who we read you as (correctable), and beside it what
-        an assistant read on the homepage, each line noted (as the check page's worked example)
-      tabs: Fix first (the top fixes) | Everything it read | Fix kit (the
-        fixes written out, App\Services\AiVisibility\FixKit, with send to my developer) |
-        All checks (one area at a time) | Ask AI yourself
+      header: the site, the score ring and what it means, the fixes to make first, who we read
+        you as (correctable); beside it what an assistant read on the homepage, each line noted,
+        and the six areas as flat bars
+      tabs: What to fix (the top fixes, then the code for them, App\Services\AiVisibility\FixKit,
+        with send to my developer) | Everything it read | All checks | Ask AI yourself
       beside the tabs (sticky on wide screens): the fix-plan call to action, which creates a Lead
     Rendered by the server for /run (injected by aivis.js) and for a saved report, so both match.
     Everything that came from the scanned site or the visitor is escaped ({{ }}).
@@ -38,7 +38,7 @@
     // "send to my developer": an email and a WhatsApp message with the link and what to fix first
     $firstFixes = collect($top)->map(fn ($k, $i) => ($i + 1) . '. ' . $cfg['checks'][$k]['label'] . ': ' . $r['checks'][$k]['detail'])->implode("\n");
     $mailBody = "Hi,\n\nI ran a free AI visibility check on {$host}. It scored {$check->score}/100. Could you look at the fixes in the report?"
-        . "\n\nThe full report, with ready-to-paste code for each fix (see \"Fix kit\"):\n{$link}"
+        . "\n\nThe full report, with ready-to-paste code for each fix (see \"What to fix\"):\n{$link}"
         . ($firstFixes ? "\n\nWhat to fix first:\n{$firstFixes}" : '') . "\n\nThanks";
     $mailto = 'mailto:?subject=' . rawurlencode("Website fixes for {$host} (AI visibility report)") . '&body=' . rawurlencode($mailBody);
     // the score ring (App\Services\AiVisibility\Ring): 20 ticks, one per check, grouped by area, coloured by result
@@ -49,36 +49,38 @@
 
 <div class="av-res" data-id="{{ $check->id }}" data-url="{{ $check->url }}" data-speed="{{ $check->speed ?? '' }}" data-psi-key="{{ $cfg['pagespeed_key'] }}">
 
-    {{-- the header: the site and the score in words, who we read you as, and beside it what an
-         assistant actually read on the homepage, each line with what is wrong in the margin (as
-         the worked example on the check page) --}}
+    {{-- the header, in the order an owner asks: how am I doing (the ring and what it means), what
+         do I fix first, then the evidence beside it: what an assistant read on the homepage, each
+         line noted, and the six areas as flat bars --}}
     @php
         $h1 = collect($page['outline'] ?? [])->firstWhere('level', 1)['text'] ?? null;
         $text = trim((string) ($page['text'] ?? ''));
+        $opening = filled($page['lead'] ?? null) ? $page['lead'] : ($text !== '' ? \Illuminate\Support\Str::limit($text, 170) : null);
         $blocked = collect($r['crawlers'] ?? [])->filter(fn ($ok) => ! $ok)->keys();
         $st = fn (string $k) => $r['checks'][$k]['status'] ?? 'fail';
         $notes = [
             'title_service'    => ['pass' => 'Says what you do', 'warn' => 'Only partly says what you do', 'fail' => 'Doesn\'t say what you do'],
-            'meta_description' => ['pass' => 'A clear summary', 'warn' => 'A weak summary', 'fail' => 'No summary'],
+            'meta_description' => ['pass' => 'Clear', 'warn' => 'Too short or vague', 'fail' => 'Missing'],
             'h1_service'       => ['pass' => 'Names your service', 'warn' => 'Only partly names it', 'fail' => 'Doesn\'t name your service'],
             'area_on_page'     => ['pass' => 'Names where you work', 'warn' => 'Only part of your area', 'fail' => 'No suburb or town'],
-            'phone'            => ['pass' => 'A number it can use', 'warn' => 'Not a tappable link', 'fail' => 'No number it can read'],
-            'testimonials'     => ['pass' => 'Something to go on', 'warn' => 'Very little to go on', 'fail' => 'Nothing to go on'],
-            'ai_crawlers'      => ['pass' => 'All let in', 'warn' => 'Some turned away', 'fail' => 'Turned away'],
+            'phone'            => ['pass' => 'Found', 'warn' => 'Can\'t be tapped to call', 'fail' => 'Not found'],
+            'testimonials'     => ['pass' => 'Found', 'warn' => 'Very few', 'fail' => 'None found'],
+            'ai_crawlers'      => ['pass' => 'Good', 'warn' => 'Some are blocked', 'fail' => 'Blocked'],
         ];
         $rows = [
-            ['Title', $page['title'] ?? null, 'title_service'],
-            ['Summary', $page['description'] ?? null, 'meta_description'],
-            ['Heading', $h1, 'h1_service'],
-            ['Text', $text !== '' ? \Illuminate\Support\Str::limit($text, 170) : null, 'area_on_page'],
-            ['Phone', $page['phone'] ?? null, 'phone'],
-            ['Reviews', $st('testimonials') === 'pass' ? 'on the page' : null, 'testimonials'],
-            ['AI crawlers', $blocked->isEmpty() ? 'all allowed' : $blocked->implode(', ') . ' blocked', 'ai_crawlers'],
+            ['Page name', 'The name Google and assistants show for your page', $page['title'] ?? null, 'title_service'],
+            ['Description', 'The short summary under that name in search results', $page['description'] ?? null, 'meta_description'],
+            ['Main heading', 'The biggest heading on the page', $h1, 'h1_service'],
+            ['Opening text', 'The first paragraph it found', $opening, 'area_on_page'],
+            ['Phone number', null, $page['phone'] ?? null, 'phone'],
+            ['Reviews', null, $st('testimonials') === 'pass' ? 'On the page' : null, 'testimonials'],
+            ['Lets AI in', 'Whether your site lets ChatGPT, Gemini and others read it', $blocked->isEmpty() ? 'Yes, all of them' : 'Blocks ' . $blocked->implode(', '), 'ai_crawlers'],
         ];
     @endphp
     <header class="av-rep">
         <div class="av-rep__site">
             <h1 class="av-rep__host" style="--len: {{ max(8, mb_strlen($host)) }}">{{ $host }}</h1>
+
             <div class="av-dial av-dial--{{ $tone }}">
                 <figure class="av-ring" aria-label="Score {{ $check->score }} out of 100, {{ $word }}. {{ $needs }} of {{ count($r['checks']) }} checks need work.">
                     <svg viewBox="0 0 220 220" aria-hidden="true">
@@ -93,18 +95,27 @@
                     </figcaption>
                 </figure>
                 <div class="av-dial__txt">
-                    <p class="av-rep__count">
-                        @if ($needs)
-                            <b>{{ $needs }} of {{ count($r['checks']) }}</b> checks need work{{ $selfFix ? ", {$selfFix} of them you can fix yourself" : '' }}.
-                        @else
-                            Every check passed.
-                        @endif
-                    </p>
-                    <p class="av-dial__hint">Each mark is one check: <b class="av-hint--pass" data-peek="pass">green</b> passed, <b class="av-hint--warn" data-peek="warn">amber</b> is partly there, <b class="av-hint--fail" data-peek="fail">red</b> is missing. Point at one to see it.</p>
-                    <p class="av-dial__date">Checked {{ $check->created_at->format('j M Y') }}.</p>
+                    <p class="av-rep__meaning">{{ $meaning }}</p>
+                    <p class="av-dial__hint">The score is out of 100. Each mark round it is one check: <b class="av-hint--pass" data-peek="pass">green</b> passed, <b class="av-hint--warn" data-peek="warn">amber</b> is partly there, <b class="av-hint--fail" data-peek="fail">red</b> is missing. Point at or tap a mark to see which check it is.</p>
                 </div>
             </div>
-            <p class="av-rep__meaning">{{ $meaning }}</p>
+
+            @if ($top)
+                <div class="av-first">
+                    <h2 class="av-first__h">Fix {{ count($top) === 1 ? 'this' : 'these ' . count($top) }} first</h2>
+                    <ol class="av-first__list">
+                        @foreach ($top as $key)
+                            <li>
+                                <p>{{ $cfg['plain'][$key] ?? $r['checks'][$key]['detail'] }}</p>
+                                <span>{{ in_array($key, $diy, true) ? 'You can do this yourself' : 'Needs whoever builds your site' }}</span>
+                            </li>
+                        @endforeach
+                    </ol>
+                    <button class="av-link" type="button" data-tab-go="fix">How to fix {{ count($top) === 1 ? 'it' : 'them' }}</button>
+                </div>
+            @else
+                <p class="av-first__none">Every check passed. There is nothing to fix first.</p>
+            @endif
 
             <div class="av-id">
                 <p class="av-id__line">We read you as
@@ -115,7 +126,7 @@
                 @if ($unknown)
                     <p class="av-id__note">We could not tell {{ \Illuminate\Support\Arr::join($unknown, ', ', ' or ') }} from your homepage. If we can't, an AI assistant probably can't either.</p>
                 @endif
-                <details class="av-id__fix" @if ($unknown) open @endif>
+                <details class="av-id__fix">
                     <summary>{{ $unknown ? 'Tell us, and check again' : 'Not right? Change it' }}</summary>
                     <form class="av-redo" id="av-redo" novalidate data-url="{{ $check->url }}">
                         <div class="av-redo__fields">
@@ -135,22 +146,23 @@
 
             <span class="av-rep__fill" aria-hidden="true"></span>
             <div class="av-rep__tools">
-                <button class="av-tool av-tool--main" type="button" data-tab-go="kit"><span>Send to my developer</span><i class="av-go__ic" aria-hidden="true"></i></button>
+                <button class="av-tool av-tool--main" type="button" data-tab-go="fix"><span>Send to my developer</span><i class="av-go__ic" aria-hidden="true"></i></button>
                 <button class="av-tool" type="button" data-copy="{{ $link }}">Copy link</button>
                 <button class="av-tool" type="button" data-print>Save as PDF</button>
                 <a class="av-tool" href="{{ route('ai-visibility-check') }}" data-again>Check another site</a>
             </div>
+            <p class="av-rep__date">Checked {{ $check->created_at->format('j M Y') }}.</p>
         </div>
 
         <figure class="av-ex av-ex--you">
             <div class="av-ex__read">
                 <p class="av-ex__who">What an assistant read on your homepage</p>
                 <dl class="av-ex__page">
-                    @foreach ($rows as $i => [$label, $value, $key])
+                    @foreach ($rows as $i => [$label, $explain, $value, $key])
                         @php $s = $st($key); @endphp
                         <div class="av-ex__row" style="--n: {{ $i }}">
-                            <dt>{{ $label }}</dt>
-                            @if (filled($value))<dd>{{ $value }}</dd>@else<dd class="av-ex__none">none it can find</dd>@endif
+                            <dt>{{ $label }}@if ($explain)<small>{{ $explain }}</small>@endif</dt>
+                            @if (filled($value))<dd>{{ $value }}</dd>@else<dd class="av-ex__none">Nothing it could find</dd>@endif
                             <dd class="av-ex__note av-ex__note--{{ $s }}">{{ $notes[$key][$s] }}</dd>
                         </div>
                     @endforeach
@@ -158,28 +170,30 @@
                 @if ($page)<button class="av-ex__more" type="button" data-tab-go="reads">See everything it read</button>@endif
             </div>
             {{-- the six areas as flat bars; each opens its checks --}}
-            <ul class="av-bars" aria-label="Scores by area">
-                @foreach ($cfg['areas'] as $akey => $area)
-                    @php $s = $r['areas'][$akey] ?? 0; @endphp
-                    <li>
-                        <button class="av-bar av-bar--{{ $band($s) }}" type="button" data-area-go="{{ $akey }}" style="--v: {{ $s }}%">
-                            <span class="av-bar__t">{{ $area['t'] }}</span>
-                            <span class="av-bar__track" aria-hidden="true"><i></i></span>
-                            <span class="av-bar__n">{{ $s }}</span>
-                        </button>
-                    </li>
-                @endforeach
-            </ul>
+            <div class="av-bars-wrap">
+                <p class="av-bars__k">Your score in six parts</p>
+                <ul class="av-bars" aria-label="Scores by area">
+                    @foreach ($cfg['areas'] as $akey => $area)
+                        @php $s = $r['areas'][$akey] ?? 0; @endphp
+                        <li>
+                            <button class="av-bar av-bar--{{ $band($s) }}" type="button" data-area-go="{{ $akey }}" style="--v: {{ $s }}%">
+                                <span class="av-bar__t">{{ $area['t'] }}</span>
+                                <span class="av-bar__track" aria-hidden="true"><i></i></span>
+                                <span class="av-bar__n">{{ $s }}</span>
+                            </button>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
         </figure>
     </header>
 
     {{-- the workspace: one tab at a time, with the fix plan beside it --}}
     @php
         $tabs = array_filter([
-            'fix'    => $top ? ['Fix first', count($top)] : null,
+            'fix'    => ['What to fix', $needs ?: null],
             'reads'  => $page ? ['Everything it read', null] : null,
-            'kit'    => ['Fix kit', count($kit) ?: null],
-            'checks' => ['All checks', $needs ?: null],
+            'checks' => ['All checks', null],
             'ask'    => ['Ask AI yourself', null],
         ]);
         $first = array_key_first($tabs);
@@ -195,16 +209,16 @@
                 <span class="av-tabs__ink" aria-hidden="true"></span>
             </div>
 
-            @if ($top)
-                <section class="av-panel" role="tabpanel" id="av-p-fix" aria-labelledby="av-t-fix" tabindex="0" @if ($first !== 'fix') hidden @endif>
-                    <h2 class="av-panel__h">What is costing you customers</h2>
+            <section class="av-panel" role="tabpanel" id="av-p-fix" aria-labelledby="av-t-fix" tabindex="0" @if ($first !== 'fix') hidden @endif>
+                <h2 class="av-panel__h">{{ $top ? 'What to fix, and how' : 'Nothing to fix' }}</h2>
+                @if ($top)
                     <ol class="av-top__list">
                         @foreach ($top as $key)
                             @php $def = $cfg['checks'][$key]; $self = in_array($key, $diy, true); @endphp
                             <li class="av-issue">
                                 <div class="av-issue__head">
                                     <h3>{{ $def['label'] }}</h3>
-                                    <span @class(['av-tag', 'av-tag--self' => $self, 'av-tag--dev' => ! $self])>{{ $self ? 'You can do this' : 'Needs a developer' }}</span>
+                                    <span @class(['av-tag', 'av-tag--self' => $self, 'av-tag--dev' => ! $self])>{{ $self ? 'You can do this yourself' : 'Needs whoever builds your site' }}</span>
                                 </div>
                                 <p class="av-issue__found">{{ $r['checks'][$key]['detail'] }}</p>
                                 <p class="av-issue__why">{{ $def['why'] }}</p>
@@ -212,12 +226,41 @@
                             </li>
                         @endforeach
                     </ol>
-                    <p class="av-panel__next">
-                        @if ($kit)<button class="av-link" type="button" data-tab-go="kit">Get the code for these fixes</button>@endif
-                        @if ($needs > count($top))<button class="av-link" type="button" data-tab-go="checks">{{ $needs - count($top) }} more {{ $needs - count($top) === 1 ? 'check needs' : 'checks need' }} work</button>@endif
-                    </p>
-                </section>
-            @endif
+                    @if ($needs > count($top))<p class="av-panel__next"><button class="av-link" type="button" data-tab-go="checks">{{ $needs - count($top) }} more {{ $needs - count($top) === 1 ? 'check needs' : 'checks need' }} work</button></p>@endif
+                @else
+                    <p class="av-panel__p">Every check passed.</p>
+                @endif
+                <div class="av-send">
+                    <p class="av-send__k">Not the one who edits your site? Send them this report.</p>
+                    <div class="av-send__go">
+                        <a class="av-btn av-btn--small" href="{{ $mailto }}" data-track="aivis_send_email">Email it to my developer</a>
+                        <a class="av-chip" href="{{ $whatsapp }}" target="_blank" rel="noopener noreferrer" data-track="aivis_send_whatsapp">Send on WhatsApp</a>
+                        <button class="av-chip" type="button" data-print>Save as PDF</button>
+                    </div>
+                </div>
+                @if ($kit)
+                    <h3 class="av-panel__h3">The code, ready to paste</h3>
+                    <p class="av-panel__p">Filled in with your details and ready to paste{{ ($page['platform'] ?? null) ? '. Your site is built with ' . $page['platform'] . ', so the steps say where to paste each one there.' : '.' }} Replace anything in [BRACKETS] first.</p>
+                    <div class="av-kit__list">
+                        @foreach ($kit as $i => $item)
+                            <details class="av-kit-item" name="av-kit" @if ($i === 0) open @endif>
+                                <summary class="av-kit-item__head">
+                                    <span class="av-kit-item__t">{{ $item['title'] }}</span>
+                                    <span class="av-kit-item__fixes">{{ collect($item['fixes'])->filter(fn ($k) => ($r['checks'][$k]['status'] ?? 'fail') !== 'pass')->map(fn ($k) => $cfg['checks'][$k]['label'])->implode(', ') }}</span>
+                                </summary>
+                                <div class="av-kit-item__body">
+                                    <div class="av-code-wrap">
+                                        <pre @class(['av-code', 'av-code--text' => $item['kind'] === 'text'])><code id="av-kit-{{ $item['key'] }}">{{ $item['content'] }}</code></pre>
+                                        <button class="av-copy" type="button" data-copy-from="av-kit-{{ $item['key'] }}">Copy</button>
+                                    </div>
+                                    <p class="av-kit-item__where"><b>Where:</b> {{ $item['where'] }}</p>
+                                    <p class="av-kit-item__note">{{ $item['note'] }}</p>
+                                </div>
+                            </details>
+                        @endforeach
+                    </div>
+                @endif
+            </section>
 
             @if ($page)
                 @php
@@ -256,41 +299,6 @@
                 </section>
             @endif
 
-            <section class="av-panel" role="tabpanel" id="av-p-kit" aria-labelledby="av-t-kit" tabindex="0" @if ($first !== 'kit') hidden @endif>
-                <h2 class="av-panel__h">{{ $kit ? 'The fixes, written for you' : 'Nothing to paste' }}</h2>
-                <div class="av-send">
-                    <p class="av-send__k">Not the one who edits your site? Send them this report.</p>
-                    <div class="av-send__go">
-                        <a class="av-btn av-btn--small" href="{{ $mailto }}" data-track="aivis_send_email">Email it to my developer</a>
-                        <a class="av-chip" href="{{ $whatsapp }}" target="_blank" rel="noopener noreferrer" data-track="aivis_send_whatsapp">Send on WhatsApp</a>
-                        <button class="av-chip" type="button" data-print>Save as PDF</button>
-                    </div>
-                </div>
-                @if ($kit)
-                    <p class="av-panel__p">Filled in with your details and ready to paste{{ ($page['platform'] ?? null) ? '. Your site is built with ' . $page['platform'] . ', so the steps say where to paste each one there.' : '.' }} Replace anything in [BRACKETS] first.</p>
-                    <div class="av-kit__list">
-                        @foreach ($kit as $i => $item)
-                            <details class="av-kit-item" name="av-kit" @if ($i === 0) open @endif>
-                                <summary class="av-kit-item__head">
-                                    <span class="av-kit-item__t">{{ $item['title'] }}</span>
-                                    <span class="av-kit-item__fixes">{{ collect($item['fixes'])->filter(fn ($k) => ($r['checks'][$k]['status'] ?? 'fail') !== 'pass')->map(fn ($k) => $cfg['checks'][$k]['label'])->implode(', ') }}</span>
-                                </summary>
-                                <div class="av-kit-item__body">
-                                    <div class="av-code-wrap">
-                                        <pre @class(['av-code', 'av-code--text' => $item['kind'] === 'text'])><code id="av-kit-{{ $item['key'] }}">{{ $item['content'] }}</code></pre>
-                                        <button class="av-copy" type="button" data-copy-from="av-kit-{{ $item['key'] }}">Copy</button>
-                                    </div>
-                                    <p class="av-kit-item__where"><b>Where:</b> {{ $item['where'] }}</p>
-                                    <p class="av-kit-item__note">{{ $item['note'] }}</p>
-                                </div>
-                            </details>
-                        @endforeach
-                    </div>
-                    <p class="av-panel__fine">Some fixes aren't code: real reviews, a projects page, more text about what you do. Those are under Fix first and All checks.</p>
-                @else
-                    <p class="av-panel__p">Your site already has everything the kit covers. Any remaining fixes are about content, like reviews and text.</p>
-                @endif
-            </section>
 
             <section class="av-panel" role="tabpanel" id="av-p-checks" aria-labelledby="av-t-checks" tabindex="0" @if ($first !== 'checks') hidden @endif>
                 <h2 class="av-panel__h">Every check, one area at a time</h2>

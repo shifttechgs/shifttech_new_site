@@ -1480,12 +1480,6 @@ dd.av-ex__note { font-family: inherit; font-size: 13px; font-weight: 500; color:
 
 /* sized to the name: a long domain gets smaller instead of breaking mid-word */
 .av-rep__host { margin-top: 14px; color: var(--deep); font-size: min(112px, calc(196cqi / var(--len))); line-height: .92; font-weight: 300; letter-spacing: -.06em; white-space: nowrap; }
-.av-rep__score { margin-top: 18px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; color: var(--ink); font-size: clamp(18px, 1.5vw, 22px); letter-spacing: -.02em; }
-.av-rep__score b { color: var(--deep); font-size: clamp(44px, 4.4vw, 64px); line-height: 1; font-weight: 300; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
-.av-rep__score--good b { color: var(--av-good); }
-.av-rep__score--mid b { color: var(--av-mid); }
-.av-rep__score--low b { color: var(--av-low); }
-.av-rep__count { margin-top: 8px; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
 .av-id { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--line); }
 
 .av-id__line { margin-top: 6px; font-size: clamp(20px, 1.8vw, 26px); line-height: 1.35; letter-spacing: -.02em; color: var(--ink-2); }
@@ -1557,14 +1551,12 @@ dd.av-ex__note--fail { color: #ef5d74; }
 .av-ring__tip[data-tone="fail"] b { color: var(--av-low); }
 .av-ring.is-peek .av-ring__tip { opacity: 1; transform: translate(-50%, 0); }
 .av-ring.is-peek .av-ring__w { opacity: 0; }
-.av-dial .av-rep__count { margin: 0; font-size: 17px; color: var(--ink); }
-.av-dial .av-rep__count b { color: var(--deep); font-weight: 600; }
+.av-dial .av-rep__meaning { margin: 0; font-size: 17px; }
 .av-dial__hint { margin-top: 10px; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
 .av-dial__hint [data-peek] { font-weight: 600; cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; }
 .av-hint--pass { color: var(--av-good); }
 .av-hint--warn { color: var(--av-mid); }
 .av-hint--fail { color: var(--av-low); }
-.av-dial__date { margin-top: 10px; font-size: 13px; color: var(--ink-3); }
 /* the reveal: the ticks draw on in order, then the word shows (aivis.js adds the classes) */
 .av-res.is-revealing:not(.is-shown) .av-tick { stroke-dashoffset: 1; }
 .av-res.is-revealing:not(.is-shown) .av-ring__w { opacity: 0; }
@@ -1572,12 +1564,35 @@ dd.av-ex__note--fail { color: #ef5d74; }
 .av-res.is-revealing.is-shown .av-ring__w { transition: opacity .5s ease 1.3s; }
 .av-res.is-revealing.is-shown.is-settled .av-tick { transition: opacity .25s ease, stroke-width .25s ease; }
 .av-res.is-revealing.is-shown.is-settled .av-ring__w { transition: opacity .2s ease; }
-@media (max-width: 520px) { .av-dial { grid-template-columns: 150px minmax(0, 1fr); gap: 18px; } .av-dial__hint { font-size: 13px; } }
+@media (max-width: 520px) { .av-dial { grid-template-columns: minmax(0, 1fr); gap: 18px; } .av-ring { width: 190px; } .av-dial__hint { font-size: 13px; } }
+
+/* the read-out in plain type, each label with a line saying what it is */
+.av-ex--you .av-ex__row { grid-template-columns: 128px minmax(0, 1fr) auto; }
+.av-ex--you .av-ex__row dt { font-size: 13px; color: rgb(244 242 234 / .82); }
+.av-ex--you .av-ex__row dt small { display: block; margin-top: 3px; font-size: 11.5px; line-height: 1.35; color: rgb(244 242 234 / .45); }
+.av-ex--you .av-ex__row dd:not(.av-ex__note) { font-family: inherit; font-size: 14px; line-height: 1.5; }
+.av-ex--you dd.av-ex__none { font-style: normal; color: rgb(244 242 234 / .45); }
+/* fix these first: the top fixes as plain sentences, numbered because they are in order */
+.av-first { margin-top: 30px; padding-top: 22px; border-top: 1.5px solid var(--ink); }
+.av-first__h { color: var(--deep); font-size: clamp(26px, 2.2vw, 34px); line-height: 1.05; font-weight: 300; letter-spacing: -.045em; }
+.av-first__list { display: grid; gap: 14px; margin: 16px 0 14px; padding: 0; list-style: none; counter-reset: ff; }
+.av-first__list li { counter-increment: ff; position: relative; padding-left: 34px; }
+.av-first__list li::before { content: counter(ff); position: absolute; left: 0; top: 0; color: var(--deep); font-size: 20px; line-height: 1.2; font-weight: 300; }
+.av-first__list p { color: var(--ink); font-size: 17px; line-height: 1.45; }
+.av-first__list span { display: block; margin-top: 3px; font-size: 13px; color: var(--ink-2); }
+.av-first__none { margin-top: 26px; font-size: 17px; color: var(--deep); }
+.av-rep__date { margin-top: 14px; font-size: 13px; color: var(--ink-3); }
+.av-panel__h3 { margin-top: 40px; color: var(--deep); font-size: clamp(22px, 1.8vw, 28px); font-weight: 300; letter-spacing: -.04em; }
+.av-bars__k { margin-bottom: 10px; font-size: 14px; color: var(--ink-2); }
+@media (max-width: 700px) {
+    .av-ex--you .av-ex__row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+    .av-ex--you dd.av-ex__note { grid-column: 1; text-align: left; }
+}
 
 /* the six areas as flat bars under the read-out: square ends, the result colour, the score; each
    row opens that area's checks. The bars fill once when the report opens. */
 .av-bars { display: grid; margin: 0; padding: 0; list-style: none; border-top: 1.5px solid var(--ink); }
-.av-bar { display: grid; grid-template-columns: 110px minmax(0, 1fr) 34px; align-items: center; gap: 16px; width: 100%; padding: 11px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--deep); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.av-bar { display: grid; grid-template-columns: 150px minmax(0, 1fr) 34px; align-items: center; gap: 16px; width: 100%; padding: 11px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--deep); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
 .av-bar__track { height: 8px; background: rgb(0 48 46 / .08); }
 .av-bar__track i { display: block; width: var(--v); height: 100%; transform-origin: left; animation: avBar 1s cubic-bezier(.2, .8, .2, 1) both; animation-delay: .6s; }
 @keyframes avBar { from { transform: scaleX(0); } }

@@ -477,6 +477,13 @@ class SiteScanner
             if ($t !== '' && count($outline) < 16) $outline[] = ['level' => (int) substr($h->nodeName, 1), 'text' => $t];
         }
 
+        // the first real paragraph, not the menu: a <p> outside nav, header and footer, 10+ words
+        $lead = '';
+        foreach ($xp->query('//body//p[not(ancestor::nav) and not(ancestor::header) and not(ancestor::footer)]') as $pn) {
+            $t = trim(preg_replace('/\s+/u', ' ', $pn->textContent));
+            if (str_word_count($t) >= 10) { $lead = $t; break; }
+        }
+
         $imgs = iterator_to_array($xp->query('//body//img'));
         $noAlt = array_filter($imgs, fn ($i) => trim($i->getAttribute('alt')) === '' && $i->getAttribute('role') !== 'presentation' && $i->getAttribute('aria-hidden') !== 'true');
 
@@ -538,6 +545,7 @@ class SiteScanner
             'description' => $clip($metaDesc, 200),
             'outline'     => $outline,
             'text'        => $clip($body, 700),
+            'lead'        => $clip($lead, 240),
             'words'       => $words,
             'images'      => count($imgs),
             'images_bare' => count($noAlt),

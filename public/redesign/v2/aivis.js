@@ -294,13 +294,23 @@
         ticks.forEach((t) => {
             t.addEventListener('pointerenter', () => show([t], `${esc(t.dataset.label)}<b>${esc(t.dataset.mark)}</b>`, t.dataset.status));
             t.addEventListener('pointerleave', hide);
-            t.addEventListener('click', () => res.querySelector(`[data-area-go="${t.dataset.area}"]`)?.click());
+            // a tap (no hover) first names the mark; a second tap on it opens its area
+            t.addEventListener('click', (e) => {
+                if (e.pointerType && e.pointerType !== 'mouse' && !(ring.classList.contains('is-peek') && t.classList.contains('is-hi'))) {
+                    show([t], `${esc(t.dataset.label)}<b>${esc(t.dataset.mark)}</b>`, t.dataset.status);
+                    return;
+                }
+                res.querySelector(`[data-area-go="${t.dataset.area}"]`)?.click();
+            });
         });
         res.querySelectorAll('[data-peek]').forEach((w) => {
             const st = w.dataset.peek, lit = ticks.filter((t) => t.dataset.status === st);
             w.addEventListener('pointerenter', () => show(lit, `<b>${lit.length} of ${ticks.length}</b> ${lit.length === 1 ? 'check' : 'checks'} ${words[st][0]}`, st));
             w.addEventListener('pointerleave', hide);
+            w.addEventListener('click', () => show(lit, `<b>${lit.length} of ${ticks.length}</b> ${lit.length === 1 ? 'check' : 'checks'} ${words[st][0]}`, st));
         });
+        // a tap anywhere else puts the score word back
+        document.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' && !e.target.closest('.av-tick, [data-peek]')) hide(); });
         res.querySelectorAll('.av-bar[data-area-go]').forEach((a) => {
             const lit = ticks.filter((t) => t.dataset.area === a.dataset.areaGo);
             const ok = lit.filter((t) => t.dataset.status === 'pass').length;
