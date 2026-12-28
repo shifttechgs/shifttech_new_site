@@ -95,6 +95,13 @@
                         </div>
                     </div>
                     <div class="pv-row">
+                        <h3>When you run the AI visibility check</h3>
+                        <div>
+                            <p>The website address, business name, service and area you enter, what our check read from that website's public homepage, the result, and your IP address. Your browser also asks Google PageSpeed Insights to measure the site's speed, so Google receives the website address. If you ask for a review, your name, email address and phone number if you give it.</p>
+                            <p class="pv-why"><b>Why</b> To show you the result, let you come back to it with its link, and reply if you ask for a review. The IP address is used only to limit how many checks one connection can run. Results are deleted after {{ config('ai-visibility-check.keep_days') }} days unless you asked for a review.</p>
+                        </div>
+                    </div>
+                    <div class="pv-row">
                         <h3>When you become a client</h3>
                         <div>
                             <p>Your contact details, quotes, invoices, project notes and payment records. Online payments are handled by PayPal: your card or bank details go to PayPal directly and never reach us. We only receive confirmation that a payment was made.</p>

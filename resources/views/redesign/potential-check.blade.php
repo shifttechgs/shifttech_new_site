@@ -149,6 +149,25 @@
 <script type="application/json" id="pc-data">{!! json_encode($pcData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) !!}</script>
 @endsection
 
+
+@push('schema')
+<script type="application/ld+json">
+{!! json_encode([
+    '@' . 'context' => 'https://schema.org',   // split: Blade 11 treats @ context as a directive
+    '@type' => 'WebApplication',
+    'name' => 'Free potential check',
+    'url' => url('/potential-check'),
+    'description' => 'Seven short questions that show whether a business is losing customers at being found, turning visitors into enquiries, or the work after the sale, with a first step to fix it.',
+    'applicationCategory' => 'BusinessApplication',
+    'operatingSystem' => 'Any (runs in a web browser)',
+    'isAccessibleForFree' => true,
+    'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'ZAR'],
+    'featureList' => ['Seven questions, about two minutes', 'A first read straight away', 'An optional free review of the website'],
+    'provider' => ['@type' => 'Organization', 'name' => 'ShiftTech', 'url' => url('/')],
+    'inLanguage' => 'en-ZA',
+], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
+</script>
+@endpush
 @push('scripts')
 <script src="/redesign/v2/check.js?v={{ $ver('check.js') }}" defer></script>
 @endpush

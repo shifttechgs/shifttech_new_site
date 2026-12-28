@@ -11,7 +11,12 @@
     $onService = request()->routeIs('services.*');
     $onBlog = request()->routeIs('blog.*');
     $onContact = request()->routeIs('contact.page');
-    $onCheck = request()->routeIs('potential-check');
+    $onTool = request()->routeIs('potential-check', 'ai-visibility-check', 'ai-visibility-check.show');
+    // the free tools dropdown: the potential check and the AI visibility check
+    $tools = [
+        ['url' => url('/potential-check'), 'on' => request()->routeIs('potential-check'), 'name' => 'Potential check', 'side' => 'Where are you losing customers?', 'track' => 'dock_check'],
+        ['url' => url('/ai-visibility-check'), 'on' => request()->routeIs('ai-visibility-check', 'ai-visibility-check.show'), 'name' => 'AI visibility check', 'side' => 'Can AI assistants find you?', 'track' => 'dock_aivis'],
+    ];
     // the services dropdown: every service page, in the order /services tells them
     $servicePages = collect(config('service-pages'))->sortBy('n');
 @endphp
@@ -40,8 +45,19 @@
              (on the home page they used to jump to its own sections, which read as broken links).
              There is no separate "contact" link: it went to the same page as "start a project". --}}
         <li><a href="{{ url('/blog') }}" @if ($onBlog) aria-current="page" @endif>insights</a></li>
-        {{-- the free potential check: a few questions, a first read (/potential-check) --}}
-        <li><a class="dock__check" href="{{ url('/potential-check') }}" @if ($onCheck) aria-current="page" @endif data-track="dock_check" title="Free 2-minute check: see where you're losing customers" aria-label="Losing customers? Free 2-minute check">lost customers?</a></li>
+        {{-- free tools: a panel with the potential check and the AI visibility check, opened by
+             hovering or focusing it like services. There is no tools page, so the trigger is not a
+             link: an <a> without href (the dock styles target links), focusable, announced as a button. --}}
+        <li class="dock__drop dock__drop--tools">
+            <a class="dock__check" tabindex="0" role="button" aria-haspopup="true" @if ($onTool) aria-current="page" @endif data-track="dock_tools">free tools</a>
+            <div class="dock__sub">
+                <ul>
+                    @foreach ($tools as $tool)
+                        <li><a href="{{ $tool['url'] }}" @if ($tool['on']) aria-current="page" @endif data-track="{{ $tool['track'] }}"><b>{{ $tool['name'] }}</b><span>{{ $tool['side'] }}</span></a></li>
+                    @endforeach
+                </ul>
+            </div>
+        </li>
     </ul>
     <a class="dock__cta" href="{{ url('/contact') }}" @if ($onContact) aria-current="page" @endif data-track="cta_dock">
         <span>start a project</span>

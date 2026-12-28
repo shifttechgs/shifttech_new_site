@@ -147,7 +147,8 @@ return [
                  ['t' => 'Proof', 'q' => 'Which reviews, mentions and listings vouch for you?'],
                  ['t' => 'Area', 'q' => 'Are you found where you actually serve customers?'],
                  ['t' => 'Clarity', 'q' => 'Is it obvious who you are, what you offer and for whom?'],
-             ]],
+             ],
+             'cta' => ['p' => 'See how your own homepage does on these. 20 checks, free, no email needed.', 'l' => 'Run the free AI visibility check', 'href' => '/ai-visibility-check', 'track' => 'aivis_from_service']],
             ['type' => 'flow', 'panel' => true, 'k' => 'A ranking isn’t a result', 'h' => 'We think all the way to the customer.',
              'p' => 'A first-page spot is worth nothing if nobody clicks, or if the site doesn’t convince them once they do. So we work on every step.',
              'steps' => ['Search', 'Ranking', 'Click', 'Website', 'Enquiry', 'Customer']],
@@ -159,6 +160,7 @@ return [
         'can' => ['Search and market analysis', 'Keyword and intent research', 'Competitor check', 'Technical SEO', 'Site structure', 'On-page work', 'Content that answers questions', 'Local SEO and Google Business Profile', 'Structured data', 'What AI assistants say about you', 'Monitoring'],
         'can_note' => 'What makes sense is decided by where you stand today, not by a package.',
         'alts' => [
+            ['h' => 'Not sure where you stand?', 'p' => 'Our free check reads your site the way AI assistants do, and lists what to fix first.', 'cta' => 'Free AI visibility check', 'href' => '/ai-visibility-check'],
             ['h' => 'SEO or AI visibility?', 'p' => 'Usually both, in the right order: SEO lays the foundation, AI visibility builds on it.', 'cta' => 'Ask which comes first', 'href' => '/#contact'],
             ['h' => 'Found, but nobody gets in touch?', 'p' => 'Then the biggest gain is after the click.', 'cta' => 'Websites and web apps', 'href' => '/services/web-design'],
         ],
