@@ -196,6 +196,21 @@ class SiteScannerTest extends TestCase
         $this->assertSame('fail', $r['checks']['name_on_page']['status']);
     }
 
+    public function test_a_country_on_its_own_is_not_an_area(): void
+    {
+        $ld = json_encode(['@type' => 'Plumber', 'name' => 'Acme', 'address' => ['addressCountry' => 'ZA', 'addressRegion' => 'South Africa']]);
+        $r = $this->analyse("<html><head><script type=\"application/ld+json\">{$ld}</script><title>Acme | Plumbers in South Africa</title></head><body><p>South Africa</p></body></html>", [], 'https://acme.example/', []);
+        $this->assertNull($r['identity']['area']['value']);
+        $this->assertSame('fail', $r['checks']['area_on_page']['status']);
+        $this->assertStringNotContainsString('South Africa is not mentioned', $r['checks']['area_on_page']['note'] ?? $r['checks']['area_on_page']['msg'] ?? json_encode($r['checks']['area_on_page']));
+    }
+
+    public function test_a_country_after_the_town_is_dropped(): void
+    {
+        $id = $this->readOnly('<html><head><title>Plumbers in Milnerton, South Africa | Acme</title></head><body></body></html>');
+        $this->assertSame('Milnerton', $id['area']['value']);
+    }
+
     public function test_the_visitors_corrections_win_over_what_was_read(): void
     {
         $id = $this->readOnly($this->goodPage());

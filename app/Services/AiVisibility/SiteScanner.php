@@ -164,7 +164,7 @@ class SiteScanner
         $areaParts = array_values(array_filter(array_map('trim', preg_split('/[,\/]+/', (string) $area))));
         $areaFound = array_filter($areaParts, fn ($p) => stripos($body . ' ' . $title, $p) !== false);
         $c['area_on_page'] = match (true) {
-            $area === null => ['fail', 'We could not tell where you work from your homepage.'],
+            $area === null => ['fail', 'We could not tell which town or suburb you work in from your homepage.'],
             $areaParts && count($areaFound) === count($areaParts) => ['pass', $area . ' is mentioned on the page.'],
             (bool) $areaFound => ['warn', 'Only part of "' . $area . '" is mentioned on the page.'],
             default => ['fail', $area . ' is not mentioned on the homepage.'],
@@ -265,10 +265,22 @@ class SiteScanner
      *
      * @return array{name: array{value: ?string, from: ?string}, service: array{value: ?string, from: ?string}, area: array{value: ?string, from: ?string}}
      */
+    /** A country on its own, as sites name South Africa: not a place a customer searches near. */
+    public static function isCountry(string $s): bool
+    {
+        return in_array(mb_strtolower(trim($s, " .")), ['south africa', 'za', 'rsa', 'sa', 'republic of south africa'], true);
+    }
+
     public function identify(array $nodes, array $local, array $orgs, string $title, array $h1s, string $metaDesc, string $ogSite, string $host, array $in = []): array
     {
         $pick = fn (?string $v, string $from) => ($v = $this->tidy($v)) !== null ? ['value' => $v, 'from' => $from] : null;
         $none = ['value' => null, 'from' => null];
+        // a place is a town, suburb or region: a country on its own ("South Africa") is not somewhere a
+        // customer searches near, so it is dropped from the area, and an area that is only a country is unknown
+        $place = function (?string $v, string $from) use ($pick) {
+            $parts = array_filter(array_map('trim', preg_split('/,/', (string) $v)), fn ($p) => $p !== '' && ! self::isCountry($p));
+            return $pick(implode(', ', $parts), $from);
+        };
         $label = strtolower(preg_replace('/^www\./', '', explode('.', preg_replace('/^www\./i', '', $host))[0] ?? ''));
         $segments = array_values(array_filter(array_map('trim', preg_split('/\s*:\s+|\s+[|\-–—·•]\s+/u', $title))));
 
@@ -287,25 +299,25 @@ class SiteScanner
         $nameNorm = $this->norm($name['value'] ?? '');
 
         // ---- area: the visitor, the structured address or service area, then "in <Place>" on the page
-        $area = $pick($in['area'] ?? null, 'you');
+        $area = $place($in['area'] ?? null, 'you');
         foreach (array_merge($local, $orgs) as $n) {
             $addr = $n['address'] ?? null;
             $addr = is_array($addr) && array_is_list($addr) ? ($addr[0] ?? null) : $addr;
             if (is_array($addr)) {
                 $parts = array_unique(array_filter([$addr['addressLocality'] ?? null, $addr['addressRegion'] ?? null], 'is_string'));
-                $area ??= $pick(implode(', ', array_slice($parts, 0, 2)), 'schema');
+                $area ??= $place(implode(', ', array_slice($parts, 0, 2)), 'schema');
             }
             $served = $n['areaServed'] ?? null;
             $served = is_array($served) && array_is_list($served) ? ($served[0] ?? null) : $served;
-            $area ??= $pick(is_array($served) ? ($served['name'] ?? null) : $served, 'schema');
+            $area ??= $place(is_array($served) ? ($served['name'] ?? null) : $served, 'schema');
         }
         foreach (array_merge($segments, $h1s, [$metaDesc]) as $text) {
             // "Cape Town's best plumber"
             if (preg_match('/(\p{Lu}[\p{L}]+(?:\s+\p{Lu}[\p{L}]+){0,2})[\'’]s\s+(?i:best|top|biggest|largest|leading|favourite|most|number|no|#1|trusted|premier)\b/u', $text, $m)) {
-                $area ??= $pick($m[1], 'page');
+                $area ??= $place($m[1], 'page');
             }
             if (preg_match('/\b(?:in|near|across|serving|throughout|based in)\s+(\p{Lu}[\p{L}\'’-]+(?:(?:\s+|,\s*)\p{Lu}[\p{L}\'’-]+){0,3})/u', $text, $m)) {
-                $area ??= $pick($m[1], 'page');
+                $area ??= $place($m[1], 'page');
             }
         }
 

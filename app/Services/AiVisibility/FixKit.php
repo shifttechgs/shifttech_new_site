@@ -35,7 +35,7 @@ class FixKit
         $serviceText = $service ?: '[what you do]';
         // a country alone ("South Africa") is not a place a customer searches near: treat it as unknown
         $areaParts = array_values(array_filter(array_map('trim', explode(',', (string) $check->area)),
-            fn ($p) => $p !== '' && ! in_array(mb_strtolower($p), ['south africa', 'za', 'rsa'], true)));
+            fn ($p) => $p !== '' && ! SiteScanner::isCountry($p)));
         $area = $areaParts ? implode(', ', $areaParts) : '[YOUR SUBURB OR CITY]';
         $phone = $page['phone'] ?? null;
         $url = rtrim($check->url, '/') . '/';
