@@ -43,40 +43,47 @@
         demo.live(n);
     };
 
-    // ---- the hero's ring: idle, it sweeps through the 20 checks naming each; while a check
-    // runs, it follows the scan steps. Paused off screen; still for reduced motion.
+    // ---- the hero's ring: idle, a trail sweeps through the 20 checks behind a lime leading tick,
+    // the centre counting and naming each; while a check runs it follows the scan steps instead.
+    // Paused off screen; still for reduced motion.
     const demo = (() => {
         const box = document.querySelector('.av-demo');
         const none = { live() {}, stop() {} };
         if (!box) return none;
         const ticks = [...box.querySelectorAll('.av-dt')];
-        const txt = box.querySelector('.av-demo__txt'), num = box.querySelector('.av-demo__n');
-        const areas = [...box.querySelectorAll('.av-demo__areas li')];
+        const num = box.querySelector('.av-demo__n b'), area = box.querySelector('.av-demo__area'), txt = box.querySelector('.av-demo__txt');
+        const pad = (n) => String(n).padStart(2, '0');
         let i = 0, timer = null, live = false, seen = true;
-        const light = (n, label) => {
-            ticks.forEach((t, j) => t.classList.toggle('is-on', j < n));
+        const light = (n, label, where) => {
+            ticks.forEach((t, j) => { t.classList.toggle('is-on', j < n - 1); t.classList.toggle('is-head', j === n - 1); });
+            num.textContent = pad(n);
             const cur = ticks[Math.max(0, n - 1)];
-            areas.forEach((a) => a.classList.toggle('is-now', n > 0 && a.dataset.area === cur.dataset.area));
-            num.textContent = String(n);
-            if (label) txt.textContent = label;
+            area.textContent = where ?? cur.dataset.area;
+            txt.textContent = label ?? cur.dataset.label;
         };
-        if (reduced) { light(ticks.length, '20 checks across six areas'); return none; }
+        if (reduced) { ticks.forEach((t) => t.classList.add('is-on')); num.textContent = '20'; area.textContent = 'Six areas'; txt.textContent = 'Twenty checks'; return none; }
         const tick = () => {
             if (live || !seen || document.hidden) { timer = setTimeout(tick, 400); return; }
-            if (i >= ticks.length) { box.classList.add('is-full'); i = 0; timer = setTimeout(() => { box.classList.remove('is-full'); light(0); tick(); }, 2200); return; }
+            if (i >= ticks.length) {
+                box.classList.add('is-full');
+                ticks.forEach((t) => { t.classList.remove('is-head'); t.classList.add('is-on'); });
+                i = 0;
+                timer = setTimeout(() => { box.classList.remove('is-full'); tick(); }, 2400);
+                return;
+            }
             i += 1;
-            light(i, 'Checking: ' + ticks[i - 1].dataset.label);
-            timer = setTimeout(tick, 380);
+            light(i);
+            timer = setTimeout(tick, 420);
         };
         new IntersectionObserver(([e]) => { seen = e.isIntersecting; }).observe(box);
-        timer = setTimeout(tick, 900);
+        timer = setTimeout(tick, 1100);
         return {
-            live(step) {   // a real check is running: light the ring in step with it
+            live(step) {   // a real check is running: the ring follows it
                 live = true;
                 box.classList.add('is-live');
-                light(Math.round(ticks.length * (step + 1) / steps.length), steps[step] + '…');
+                light(Math.round(ticks.length * (step + 1) / steps.length), steps[step], 'Checking your site');
             },
-            stop() { live = false; i = 0; box.classList.remove('is-live'); light(0, 'Checking: ' + ticks[0].dataset.label); },
+            stop() { live = false; i = 0; box.classList.remove('is-live'); light(0); },
         };
     })();
 

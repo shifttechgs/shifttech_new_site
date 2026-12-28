@@ -44,73 +44,57 @@
     @endphp
     <div class="av-intro" @if ($check) hidden @endif>
 
-        {{-- 1. the hero: the question, the address box, and the ring scanning --}}
+        {{-- 1. the hero: the question set large, the address box, and the report's ring on the page --}}
         <header class="av-hero">
-            <div class="av-hero__top">
-                <p class="av-hero__k sp-up">Free AI visibility check</p>
-                <h1 class="av-hero__t sp-lines">{!! $lines(['When customers ask AI,', 'can it find you?']) !!}</h1>
-            </div>
             <div class="av-hero__copy">
+                <p class="av-hero__k sp-up">Free AI visibility check</p>
+                <h1 class="av-hero__t sp-lines">{!! $lines(['When customers', 'ask AI, can it', 'find you?']) !!}</h1>
                 <p class="av-hero__lead sp-up">More people now ask ChatGPT, Gemini and Perplexity who to hire. Enter your web address and see your site the way they read it: what stops them recommending you, and how to fix it.</p>
 
                 <form class="av-form sp-up" id="av-form" novalidate>
                     <label class="av-one__label" for="av-url">Your website address</label>
                     <div class="av-one__row">
                         <input id="av-url" name="url" type="text" inputmode="url" autocomplete="url" maxlength="200" placeholder="yourbusiness.co.za" required @unless ($check) autofocus @endunless>
-                        <button class="av-go" type="submit" id="av-go" data-track="aivis_start">Check my site</button>
+                        <button class="av-go" type="submit" id="av-go" data-track="aivis_start"><span>Check my site</span><i class="av-go__ic" aria-hidden="true"></i></button>
                     </div>
                     <span class="field__err" id="av-e-url"></span>
                     <input type="text" name="honeypot" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
                     <input type="hidden" name="form_start_time" value="">
                     <p class="pc__err" id="av-err" role="alert"></p>
                     <ol class="av-steps" id="av-working" role="status" aria-live="polite" aria-label="Checking your site"></ol>
-                    <ul class="pc-facts av-facts">
-                        <li>Free, no email needed</li>
-                        <li>About 20 seconds</li>
-                        <li>The fixes written out for you</li>
-                    </ul>
+                    <p class="av-facts">Free, and no email needed. About 20 seconds. The fixes come written out for you.</p>
                 </form>
                 <noscript><p class="pc-noscript">The check needs JavaScript. You can also <a href="{{ url('/contact') }}">ask us to look at your site</a>.</p></noscript>
             </div>
 
             {{-- the ring the report uses, scanning: each tick is one of the 20 checks. Decorative;
-                 the steps list above carries the live status for screen readers. --}}
+                 the steps list carries the live status for screen readers. --}}
             <div class="av-demo sp-up" aria-hidden="true">
-                <p class="av-demo__cap"><span class="av-demo__dot"></span><span class="av-demo__txt">Checking: {{ $ticks[0]['label'] }}</span></p>
-                <div class="av-demo__ring">
-                    <svg viewBox="0 0 220 220">
-                        @foreach ($ticks as $t)
-                            <path class="av-dt" d="{{ $t['d'] }}" data-label="{{ $t['label'] }}" data-area="{{ $t['area'] }}"></path>
-                        @endforeach
-                    </svg>
-                    <p class="av-demo__mid"><b class="av-demo__n">0</b><span>of 20 checks</span></p>
-                </div>
-                <ul class="av-demo__areas">
-                    @foreach ($areasCfg as $akey => $area)
-                        <li data-area="{{ $akey }}">{{ $area['t'] }}</li>
+                <svg viewBox="0 0 220 220">
+                    @foreach ($ticks as $t)
+                        <path class="av-dt" d="{{ $t['d'] }}" data-label="{{ $t['label'] }}" data-area="{{ $areasCfg[$t['area']]['t'] }}"></path>
                     @endforeach
-                </ul>
+                </svg>
+                <div class="av-demo__mid">
+                    <p class="av-demo__n"><b>00</b><span>/20</span></p>
+                    <p class="av-demo__area">{{ $areasCfg[$ticks[0]['area']]['t'] }}</p>
+                    <p class="av-demo__txt">{{ $ticks[0]['label'] }}</p>
+                </div>
             </div>
         </header>
 
-        {{-- 2. the problems the check looks for, one row per area, with the checks inside it --}}
+        {{-- 2. the problems the check looks for: an index, one row per area --}}
         <section class="av-probs" aria-labelledby="av-probs-h">
             <div class="av-probs__head">
-                <h2 class="av-probs__h" id="av-probs-h">Six reasons an assistant names someone else</h2>
-                <p class="av-probs__p">Assistants recommend the businesses they can read, understand and trust. The check looks for the six problems that get in the way, across 20 checks on your homepage.</p>
-                <a class="av-btn av-probs__go" href="#av-url" data-focus-url data-track="aivis_start_lower">Check my site</a>
-                <p class="av-probs__fine">We only read your public homepage and the files any search engine reads. Reports are kept for {{ config('ai-visibility-check.keep_days') }} days. <a class="ln" href="{{ url('/privacy') }}">Privacy notice</a></p>
+                <h2 class="av-probs__h" id="av-probs-h">Six problems that make an assistant name someone else</h2>
+                <p class="av-probs__p">Assistants recommend the businesses they can read, understand and trust. The check runs 20 tests on your homepage, grouped into the six things that get in the way.</p>
             </div>
             <ul class="av-probs__list">
                 @foreach ($areasCfg as $akey => $area)
                     <li class="av-prob">
-                        <svg class="av-prob__ring" viewBox="0 0 220 220" aria-hidden="true">
-                            @foreach ($ticks as $t)
-                                <path @class(['av-pt', 'is-on' => $t['area'] === $akey]) d="{{ $t['d'] }}"></path>
-                            @endforeach
-                        </svg>
+                        <h3 class="av-prob__t">{{ $area['t'] }}</h3>
                         <div class="av-prob__body">
-                            <h3 class="av-prob__t">{{ $area['t'] }} <span>{{ $area['q'] }}</span></h3>
+                            <p class="av-prob__q">{{ $area['q'] }}</p>
                             <p class="av-prob__p">{{ $problems[$akey] ?? '' }}</p>
                         </div>
                         <ul class="av-prob__checks" aria-label="What we check for {{ strtolower($area['t']) }}">
@@ -121,6 +105,10 @@
                     </li>
                 @endforeach
             </ul>
+            <div class="av-probs__end">
+                <a class="av-go av-go--link" href="#av-url" data-focus-url data-track="aivis_start_lower"><span>Check my site</span><i class="av-go__ic" aria-hidden="true"></i></a>
+                <p class="av-probs__fine">We only read your public homepage and the files any search engine reads. Reports are kept for {{ config('ai-visibility-check.keep_days') }} days. <a class="ln" href="{{ url('/privacy') }}">Privacy notice</a></p>
+            </div>
         </section>
     </div>
 

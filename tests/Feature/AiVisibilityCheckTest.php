@@ -29,7 +29,7 @@ class AiVisibilityCheckTest extends TestCase
 
     public function test_the_page_and_a_saved_result_render(): void
     {
-        $this->get('/ai-visibility-check')->assertOk()->assertSee('can it find you?');
+        $this->get('/ai-visibility-check')->assertOk()->assertSee('When customers')->assertSee('find you?')->assertSee('Six problems that make an assistant name someone else');
 
         $check = $this->check();
         $this->get("/ai-visibility-check/{$check->id}")->assertOk()
