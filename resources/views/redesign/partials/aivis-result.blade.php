@@ -88,10 +88,10 @@
 
             <span class="av-rep__fill" aria-hidden="true"></span>
             <div class="av-rep__tools">
-                <button class="av-link" type="button" data-tab-go="kit">Send to my developer</button>
-                <button class="av-link" type="button" data-copy="{{ $link }}">Copy link</button>
-                <button class="av-link" type="button" data-print>Save as PDF</button>
-                <a class="av-link" href="{{ route('ai-visibility-check') }}" data-again>Check another site</a>
+                <button class="av-tool av-tool--main" type="button" data-tab-go="kit"><span>Send to my developer</span><i class="av-go__ic" aria-hidden="true"></i></button>
+                <button class="av-tool" type="button" data-copy="{{ $link }}">Copy link</button>
+                <button class="av-tool" type="button" data-print>Save as PDF</button>
+                <a class="av-tool" href="{{ route('ai-visibility-check') }}" data-again>Check another site</a>
             </div>
         </div>
 

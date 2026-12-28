@@ -1465,7 +1465,17 @@ html:not(.js) .wt { display: none; }
 .av-speed { margin-top: 10px; font-size: 14px; color: var(--ink-2); }
 .av-speed b { color: var(--deep); font-weight: 500; }
 .av-rep__fill { flex: 1 0 28px; }
-.av-rep__tools { display: flex; flex-wrap: wrap; gap: 8px 26px; }
+.av-rep__tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+/* what to do with the report: the main one as the site's button (dark pill, lime arrow circle), the
+   rest as outlined pills */
+.av-tool { display: inline-flex; align-items: center; height: 46px; padding: 0 20px; border: 1px solid rgb(16 32 27 / .28); border-radius: 999px; background: none; color: var(--deep); font: inherit; font-size: 15px; font-weight: 500; text-decoration: none; cursor: pointer; transition: background-color .25s, border-color .25s, color .25s, transform .25s var(--av-ease); }
+.av-tool:hover { background: var(--ink); border-color: var(--ink); color: var(--white); }
+.av-tool:active { transform: scale(.97); }
+.av-tool.is-copied { background: var(--lime); border-color: var(--lime); color: var(--ink); animation: avPop .4s var(--av-ease); }
+.av-tool--main { gap: 12px; height: 52px; padding: 0 6px 0 22px; border: 0; background: var(--ink); color: var(--white); }
+.av-tool--main .av-go__ic { width: 40px; height: 40px; }
+.av-tool--main:hover { background: var(--space); }
+.av-tool--main:hover .av-go__ic { transform: rotate(45deg); }
 /* the read-out, on the page: results in darker greens, ambers and reds that hold up on paper */
 .av-read { --t-pass: var(--lime); --t-warn: #d9951f; --t-fail: #d23f57; display: flex; flex-direction: column; color: var(--deep); }
 .av-ring { container-type: inline-size; position: relative; width: min(100%, 320px); aspect-ratio: 1; margin: 0 auto; }
