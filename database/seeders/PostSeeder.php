@@ -954,6 +954,7 @@ HTML,
 <p>Make it easy for them to find you, check you and trust you. Google and the AI assistants rely on the same signals: a complete Google Business Profile, matching business details everywhere you are listed, reviews that describe real work, and a website that answers real customer questions directly.</p>
 <p>More people now ask ChatGPT "who is a good electrician in Durbanville" instead of scrolling through ten Google results. The assistant gives three names, not ten. If you are not one of the three, that customer never sees you.</p>
 <p>Run the test from the top of this post. Ask ChatGPT, Gemini and Perplexity to recommend a business like yours in your area. Note who comes up and why. Then look at what those businesses have that you do not. It is usually not a bigger budget. It is detail.</p>
+<p>Then look at your own site the way an assistant does. Our <a href="/ai-visibility-check">free AI visibility check</a> reads your homepage like ChatGPT and Gemini do, runs 20 checks, and lists what to fix first, with the code written out. All it needs is your web address. No email.</p>
 <div class="qa-steps">
 <h3>Visibility checklist</h3>
 <ul>

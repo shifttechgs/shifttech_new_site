@@ -128,6 +128,9 @@
                             </li>
                         @endforeach
                     </ol>
+                    @if (! empty($b['cta']))
+                        <p class="sp-lk__cta sp-chk__cta sp-up"><span>{{ $b['cta']['p'] }}</span> <a class="pc-start" href="{{ url($b['cta']['href']) }}" data-track="{{ $b['cta']['track'] ?? 'service_check' }}">{{ $b['cta']['l'] }} <span aria-hidden="true">→</span></a></p>
+                    @endif
                 </section>
                 @break
 

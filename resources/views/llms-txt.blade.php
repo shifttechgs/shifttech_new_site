@@ -19,6 +19,11 @@
 - [{!! $s['name'] !!}]({!! url('/services/' . $slug) !!}): {!! $s['description'] !!}
 @endforeach
 
+## Free tools
+
+- [Free AI visibility check]({!! url('/ai-visibility-check') !!}): Enter a website address and see the homepage the way ChatGPT, Gemini and Perplexity read it. It runs 20 checks (can AI crawlers get in, does the page say what you do and where, reviews, questions answered, business details marked up), scores them out of 100, and writes out the fixes with ready-to-paste code. Free, no sign-up or email address needed.
+- [Free potential check]({!! url('/potential-check') !!}): Seven short questions, about two minutes. Shows whether a business's biggest lever is being found, turning visitors into enquiries, or the work after the sale, with a first step. Free, with an optional free review of the site.
+
 ## Company
 
 - [Our work]({!! url('/work') !!}): Case studies from live projects: {!! collect($caseStudies)->pluck('title')->implode(', ') !!}.

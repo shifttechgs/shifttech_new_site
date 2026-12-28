@@ -146,6 +146,25 @@
 </article>
 @endsection
 
+
+@push('schema')
+<script type="application/ld+json">
+{!! json_encode([
+    '@' . 'context' => 'https://schema.org',   // split: Blade 11 treats @ context as a directive
+    '@type' => 'WebApplication',
+    'name' => 'Free AI visibility check',
+    'url' => url('/ai-visibility-check'),
+    'description' => 'Shows a homepage the way ChatGPT, Gemini and Perplexity read it, runs 20 checks that decide whether AI assistants can name the business, and writes out the fixes with ready-to-paste code. No sign-up needed.',
+    'applicationCategory' => 'BusinessApplication',
+    'operatingSystem' => 'Any (runs in a web browser)',
+    'isAccessibleForFree' => true,
+    'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'ZAR'],
+    'featureList' => collect(config('ai-visibility-check.areas'))->map(fn ($a) => $a['q'])->values()->all(),
+    'provider' => ['@type' => 'Organization', 'name' => 'ShiftTech', 'url' => url('/')],
+    'inLanguage' => 'en-ZA',
+], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
+</script>
+@endpush
 @push('scripts')
 <script src="/redesign/v2/aivis.js?v={{ $ver('aivis.js') }}" defer></script>
 @endpush
