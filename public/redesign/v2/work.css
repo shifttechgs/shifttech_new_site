@@ -1426,7 +1426,7 @@ html:not(.js) .wt { display: none; }
    one white tile (sticky on wide screens). Radii follow the site: --r-tile, --r-card, --r-field. Motion: the ring draws on once, tabs slide their underline and
    cross-fade their panels, fixes open in place. All of it off for reduced motion. */
 #av-result:focus { outline: none; }
-.av-res { --av-ease: cubic-bezier(.2, .8, .2, 1); display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; width: min(1280px, 100%); margin: 0 auto; padding: clamp(110px, 16vh, 150px) var(--sp-x) clamp(90px, 14vh, 160px); }
+.av-res { --av-ease: cubic-bezier(.2, .8, .2, 1); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; width: min(1280px, 100%); margin: 0 auto; padding: clamp(110px, 16vh, 150px) var(--sp-x) 0; }
 .av-link { padding: 0; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 14px; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; cursor: pointer; transition: color .2s, text-decoration-color .2s; }
 .av-link:hover { color: var(--deep); text-decoration-color: currentColor; }
 .av-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 52px; padding: 0 24px; border: 0; border-radius: 999px; background: var(--lime); color: var(--ink); font: inherit; font-size: 16px; font-weight: 400; text-decoration: none; cursor: pointer; transition: background-color .25s, color .25s, transform .25s var(--av-ease, ease); }
@@ -1439,7 +1439,7 @@ html:not(.js) .wt { display: none; }
 /* the header: no card. The site, who we think you are and the verdict on the left; the read-out
    (the 20-tick ring around the score, then the six areas) on the page to the right, as the
    landing page's ring. A dark rule closes the header. */
-.av-rep { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); gap: 40px clamp(40px, 6vw, 100px); align-items: start; padding-bottom: clamp(36px, 5vh, 56px); border-bottom: 1.5px solid var(--ink); }
+.av-rep { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); gap: 40px clamp(40px, 6vw, 100px); align-items: start; padding-bottom: clamp(56px, 8vh, 90px); }
 .av-rep__site { container-type: inline-size; display: flex; flex-direction: column; min-width: 0; align-self: stretch; }
 
 /* sized to the name: a long domain gets smaller instead of breaking mid-word */
@@ -1541,9 +1541,11 @@ html:not(.js) .wt { display: none; }
 .av-res.is-revealing.is-shown.is-settled .av-ring__w { transition: opacity .2s ease; }
 /* the workspace: tabs and their panel straight on the page; the fix plan beside it, the one
    white tile */
-.av-work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); gap: 30px clamp(40px, 5vw, 80px); align-items: start; margin-top: clamp(8px, 2vh, 20px); }
+/* the workspace sits on a full-width white band, as the landing page's second section: the
+   shadow paints the white out to the window edges without widening the page */
+.av-work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); gap: 30px clamp(40px, 5vw, 80px); align-items: start; padding: clamp(20px, 3vh, 36px) 0 clamp(100px, 15vh, 170px); background: #fff; box-shadow: 0 0 0 100vmax #fff; clip-path: inset(0 -100vmax); }
 .av-main { min-width: 0; }
-.av-tabs { position: sticky; top: 84px; z-index: 5; display: flex; gap: clamp(20px, 2.6vw, 38px); border-bottom: 1px solid var(--line); background: var(--paper); overflow-x: auto; scrollbar-width: none; }
+.av-tabs { position: sticky; top: 84px; z-index: 5; display: flex; gap: clamp(20px, 2.6vw, 38px); border-bottom: 1px solid var(--line); background: #fff; overflow-x: auto; scrollbar-width: none; }
 .av-tabs::-webkit-scrollbar { display: none; }
 .av-tab { position: relative; flex: none; display: inline-flex; align-items: baseline; gap: 6px; padding: 22px 0 18px; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 16px; font-weight: 500; letter-spacing: -.01em; cursor: pointer; transition: color .25s; }
 .av-tab:hover, .av-tab[aria-selected="true"] { color: var(--deep); }
@@ -1611,7 +1613,7 @@ html:not(.js) .wt { display: none; }
 .av-kit-item__body { padding-bottom: 24px; }
 .av-code-wrap { position: relative; }
 .av-code { margin: 0; padding: 20px 22px; padding-right: 90px; overflow: auto; max-height: 340px; border-radius: var(--r-card); background: var(--space); color: #e3ece6; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; line-height: 1.6; white-space: pre; scrollbar-color: rgb(244 242 234 / .3) transparent; }
-.av-code--text { font-family: inherit; background: #fff; color: var(--deep); font-size: 18px; line-height: 1.5; white-space: pre-wrap; }
+.av-code--text { font-family: inherit; background: var(--paper); color: var(--deep); font-size: 18px; line-height: 1.5; white-space: pre-wrap; }
 .av-code--text code { font-family: inherit; }
 .av-copy { position: absolute; top: 10px; right: 10px; height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--lime); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: background-color .2s, transform .2s var(--av-ease); }
 .av-copy:hover { background: var(--white); }
@@ -1654,14 +1656,15 @@ html:not(.js) .wt { display: none; }
 .av-chip { display: inline-flex; align-items: center; height: 36px; padding: 0 15px; border: 1px solid rgb(16 32 27 / .22); border-radius: 999px; background: none; color: var(--deep); font: inherit; font-size: 14px; text-decoration: none; cursor: pointer; transition: background-color .2s, border-color .2s, color .2s; }
 .av-chip:hover { background: var(--ink); border-color: var(--ink); color: var(--white); }
 .av-chip.is-copied { background: var(--lime); border-color: var(--lime); color: var(--ink); animation: avPop .4s var(--av-ease); }
-/* the fix plan, beside the workspace: the report's one tile, white, the site's tile radius */
-.av-plan { position: sticky; top: 100px; margin-top: 18px; padding: clamp(24px, 2.6vw, 34px); border-radius: var(--r-tile); background: #fff; }
+/* the fix plan, beside the workspace: the report's one tile, on the page colour against the white
+   band, the site's tile radius */
+.av-plan { position: sticky; top: 100px; margin-top: 18px; padding: clamp(24px, 2.6vw, 34px); border-radius: var(--r-tile); background: var(--paper); }
 .av-plan__h { color: var(--deep); font-size: clamp(26px, 2.3vw, 34px); line-height: 1.04; font-weight: 300; letter-spacing: -.05em; }
 .av-plan__h:focus { outline: none; }
 .av-plan__p { margin-top: 12px; font-size: 15px; line-height: 1.55; color: var(--ink-2); }
 .av-plan__form { display: grid; gap: 12px; margin-top: 20px; }
 .av-plan__form .field label { display: block; margin: 0 0 6px; padding: 0; font-size: 13px; color: var(--ink-2); }
-.av-plan__form .field input { width: 100%; border-radius: var(--r-field); }
+.av-plan__form .field input { width: 100%; border-radius: var(--r-field); background: #fff; }
 .av-plan .btn-submit { height: 52px; border-radius: 999px; background: var(--ink); color: var(--paper); font-size: 16px; font-weight: 400; letter-spacing: 0; opacity: .55; transition: opacity .25s, background-color .25s, color .25s; }
 .av-plan .form.is-complete .btn-submit { opacity: 1; }
 .av-plan .form.is-complete .btn-submit:hover { background: var(--lime); color: var(--ink); }
