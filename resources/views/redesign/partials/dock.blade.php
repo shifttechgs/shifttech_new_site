@@ -15,7 +15,7 @@
     // the free tools dropdown: the potential check and the AI visibility check
     $tools = [
         ['url' => url('/potential-check'), 'on' => request()->routeIs('potential-check'), 'name' => 'Potential check', 'side' => 'Where are you losing customers?', 'track' => 'dock_check'],
-        ['url' => url('/ai-visibility-check'), 'on' => request()->routeIs('ai-visibility-check', 'ai-visibility-check.show'), 'name' => 'AI visibility check', 'side' => 'Can ChatGPT find you?', 'track' => 'dock_aivis'],
+        ['url' => url('/ai-visibility-check'), 'on' => request()->routeIs('ai-visibility-check', 'ai-visibility-check.show'), 'name' => 'AI visibility check', 'side' => 'Can AI assistants find you?', 'track' => 'dock_aivis'],
     ];
     // the services dropdown: every service page, in the order /services tells them
     $servicePages = collect(config('service-pages'))->sortBy('n');

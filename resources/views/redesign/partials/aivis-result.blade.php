@@ -4,7 +4,7 @@
       header: the site, how AI reads it (correctable), the verdict, and the read-out: a ring of
         20 ticks, one per check, grouped by area and coloured by result, around the score; plus
         the six areas, each opening its checks
-      tabs: Fix first (the top fixes) | What AI reads (through ChatGPT's eyes) | Fix kit (the
+      tabs: Fix first (the top fixes) | What AI reads (through an assistant's eyes) | Fix kit (the
         fixes written out, App\Services\AiVisibility\FixKit, with send to my developer) |
         All checks (one area at a time) | Ask AI yourself
       beside the tabs (sticky on wide screens): the fix-plan call to action, which creates a Lead
@@ -21,7 +21,7 @@
     [$word, $tone, $meaning] = match (true) {
         $check->score >= 80 => ['In good shape', 'good', "Your site gives AI assistants most of what they need. Closing the last gaps makes you an easier pick when someone asks for {$who}."],
         $check->score >= 55 => ['Some gaps', 'mid', "Assistants can read your site, but they are missing things they rely on. When someone asks for {$who}, each gap is a reason to name someone else."],
-        default             => ['Needs work', 'low', "When someone asks ChatGPT for {$who}, your site gives it very little to go on, so it is more likely to recommend a competitor."],
+        default             => ['Needs work', 'low', "When someone asks an AI assistant for {$who}, your site gives it very little to go on, so it is more likely to recommend a competitor."],
     };
     $open = collect($r['checks'])->filter(fn ($c) => $c['status'] !== 'pass');
     $needs = $open->count();

@@ -17,7 +17,7 @@
     $ver = fn ($f) => substr(md5_file(public_path("redesign/v2/$f")), 0, 10);
 @endphp
 
-@section('title', $check ? 'AI visibility report: ' . $check->label() . ' | ShiftTech' : 'Free AI visibility check: will ChatGPT find your business? | ShiftTech')
+@section('title', $check ? 'AI visibility report: ' . $check->label() . ' | ShiftTech' : 'Free AI visibility check: will AI assistants find your business? | ShiftTech')
 @section('description', 'Free check of whether ChatGPT, Gemini, Perplexity and Google can read, understand and trust your website. Enter your web address: a score, six areas, what to fix first and who can fix it.')
 @section('body_class', 'pg--check pg--aivis')
 
