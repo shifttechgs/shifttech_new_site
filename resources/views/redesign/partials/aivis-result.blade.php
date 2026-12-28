@@ -41,6 +41,8 @@
         . "\n\nThe full report, with ready-to-paste code for each fix (see \"Fix kit\"):\n{$link}"
         . ($firstFixes ? "\n\nWhat to fix first:\n{$firstFixes}" : '') . "\n\nThanks";
     $mailto = 'mailto:?subject=' . rawurlencode("Website fixes for {$host} (AI visibility report)") . '&body=' . rawurlencode($mailBody);
+    // the score ring (App\Services\AiVisibility\Ring): 20 ticks, one per check, grouped by area, coloured by result
+    $ring = array_map(fn ($t) => $t + ['status' => $r['checks'][$t['key']]['status'] ?? 'fail'], \App\Services\AiVisibility\Ring::ticks());
     $worstArea = collect($r['areas'] ?? [])->sort()->keys()->first() ?? array_key_first($cfg['areas']);
     $whatsapp = 'https://wa.me/?text=' . rawurlencode("Could you look at these website fixes for {$host}? The report has ready-to-paste code for each one: {$link}");
 @endphp
@@ -77,15 +79,31 @@
     <header class="av-rep">
         <div class="av-rep__site">
             <h1 class="av-rep__host" style="--len: {{ max(8, mb_strlen($host)) }}">{{ $host }}</h1>
-            <p class="av-rep__score av-rep__score--{{ $tone }}"><b>{{ $check->score }}</b> out of 100. {{ $word }}.</p>
-            <p class="av-rep__count">
-                @if ($needs)
-                    {{ $needs }} of {{ count($r['checks']) }} checks need work{{ $selfFix ? ", {$selfFix} of them you can fix yourself" : '' }}.
-                @else
-                    Every check passed.
-                @endif
-                Checked {{ $check->created_at->format('j M Y') }}.
-            </p>
+            <div class="av-dial av-dial--{{ $tone }}">
+                <figure class="av-ring" aria-label="Score {{ $check->score }} out of 100, {{ $word }}. {{ $needs }} of {{ count($r['checks']) }} checks need work.">
+                    <svg viewBox="0 0 220 220" aria-hidden="true">
+                        @foreach ($ring as $t)
+                            <path class="av-tick av-tick--{{ $t['status'] }}" d="{{ $t['d'] }}" pathLength="1" style="--i: {{ $t['i'] }}" data-label="{{ $t['label'] }}" data-status="{{ $t['status'] }}" data-mark="{{ $mark[$t['status']] }}" data-area="{{ $t['area'] }}"></path>
+                        @endforeach
+                    </svg>
+                    <figcaption class="av-ring__mid">
+                        <span class="av-ring__n">{{ $check->score }}</span>
+                        <span class="av-ring__w">{{ $word }}</span>
+                        <span class="av-ring__tip" aria-hidden="true"></span>
+                    </figcaption>
+                </figure>
+                <div class="av-dial__txt">
+                    <p class="av-rep__count">
+                        @if ($needs)
+                            <b>{{ $needs }} of {{ count($r['checks']) }}</b> checks need work{{ $selfFix ? ", {$selfFix} of them you can fix yourself" : '' }}.
+                        @else
+                            Every check passed.
+                        @endif
+                    </p>
+                    <p class="av-dial__hint">Each mark is one check: <b class="av-hint--pass" data-peek="pass">green</b> passed, <b class="av-hint--warn" data-peek="warn">amber</b> is partly there, <b class="av-hint--fail" data-peek="fail">red</b> is missing. Point at one to see it.</p>
+                    <p class="av-dial__date">Checked {{ $check->created_at->format('j M Y') }}.</p>
+                </div>
+            </div>
             <p class="av-rep__meaning">{{ $meaning }}</p>
 
             <div class="av-id">

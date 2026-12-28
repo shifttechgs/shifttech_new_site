@@ -1533,6 +1533,47 @@ dd.av-ex__note--warn { color: #e8a23c; }
 dd.av-ex__note--fail { color: #ef5d74; }
 .av-ex__more { margin: 14px 0 4px; padding: 0; border: 0; background: none; color: rgb(244 242 234 / .8); font: inherit; font-size: 14px; text-decoration: underline; text-decoration-color: rgb(244 242 234 / .35); text-underline-offset: 4px; cursor: pointer; transition: color .2s; }
 .av-ex__more:hover { color: var(--lime); }
+/* the score ring beside its reading: 20 ticks, one per check, grouped by area, coloured by result.
+   Pointing at a tick, a colour word or an area bar lights those ticks and says what they are. */
+.av-dial { --t-pass: var(--lime); --t-warn: #d9951f; --t-fail: #d23f57; display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 26px; align-items: center; margin-top: 22px; color: var(--deep); }
+.av-ring { container-type: inline-size; position: relative; width: 100%; aspect-ratio: 1; margin: 0; }
+.av-ring svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.av-tick { fill: none; stroke-width: 11; stroke-dasharray: 1; stroke-dashoffset: 0; cursor: pointer; transition: opacity .25s ease, stroke-width .25s ease; }
+.av-tick--pass { stroke: var(--t-pass); }
+.av-tick--warn { stroke: var(--t-warn); }
+.av-tick--fail { stroke: var(--t-fail); }
+.av-ring__mid { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
+.av-ring__n { font-size: 34cqi; line-height: .85; font-weight: 200; letter-spacing: -.07em; font-variant-numeric: tabular-nums; }
+.av-ring__w { margin-top: 6px; font-size: 14px; font-weight: 500; transition: opacity .2s ease; }
+.av-dial--good .av-ring__w { color: var(--av-good); }
+.av-dial--mid .av-ring__w { color: var(--av-mid); }
+.av-dial--low .av-ring__w { color: var(--av-low); }
+.av-ring.is-peek .av-tick:not(.is-hi) { opacity: .16; }
+.av-ring.is-peek .av-tick.is-hi { stroke-width: 15; }
+.av-ring__tip { position: absolute; top: calc(50% + 12cqi); left: 50%; width: 70cqi; transform: translate(-50%, 4px); font-size: 12px; line-height: 1.3; color: var(--deep); text-align: center; opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; }
+.av-ring__tip b { display: block; margin-top: 2px; font-weight: 600; }
+.av-ring__tip[data-tone="pass"] b { color: var(--av-good); }
+.av-ring__tip[data-tone="warn"] b { color: var(--av-mid); }
+.av-ring__tip[data-tone="fail"] b { color: var(--av-low); }
+.av-ring.is-peek .av-ring__tip { opacity: 1; transform: translate(-50%, 0); }
+.av-ring.is-peek .av-ring__w { opacity: 0; }
+.av-dial .av-rep__count { margin: 0; font-size: 17px; color: var(--ink); }
+.av-dial .av-rep__count b { color: var(--deep); font-weight: 600; }
+.av-dial__hint { margin-top: 10px; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+.av-dial__hint [data-peek] { font-weight: 600; cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; }
+.av-hint--pass { color: var(--av-good); }
+.av-hint--warn { color: var(--av-mid); }
+.av-hint--fail { color: var(--av-low); }
+.av-dial__date { margin-top: 10px; font-size: 13px; color: var(--ink-3); }
+/* the reveal: the ticks draw on in order, then the word shows (aivis.js adds the classes) */
+.av-res.is-revealing:not(.is-shown) .av-tick { stroke-dashoffset: 1; }
+.av-res.is-revealing:not(.is-shown) .av-ring__w { opacity: 0; }
+.av-res.is-revealing.is-shown .av-tick { transition: stroke-dashoffset .55s var(--av-ease) calc(120ms + var(--i) * 55ms); }
+.av-res.is-revealing.is-shown .av-ring__w { transition: opacity .5s ease 1.3s; }
+.av-res.is-revealing.is-shown.is-settled .av-tick { transition: opacity .25s ease, stroke-width .25s ease; }
+.av-res.is-revealing.is-shown.is-settled .av-ring__w { transition: opacity .2s ease; }
+@media (max-width: 520px) { .av-dial { grid-template-columns: 150px minmax(0, 1fr); gap: 18px; } .av-dial__hint { font-size: 13px; } }
+
 /* the six areas as flat bars under the read-out: square ends, the result colour, the score; each
    row opens that area's checks. The bars fill once when the report opens. */
 .av-bars { display: grid; margin: 0; padding: 0; list-style: none; border-top: 1.5px solid var(--ink); }

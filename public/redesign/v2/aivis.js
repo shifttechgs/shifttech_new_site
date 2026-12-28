@@ -301,10 +301,10 @@
             w.addEventListener('pointerenter', () => show(lit, `<b>${lit.length} of ${ticks.length}</b> ${lit.length === 1 ? 'check' : 'checks'} ${words[st][0]}`, st));
             w.addEventListener('pointerleave', hide);
         });
-        res.querySelectorAll('.av-ar[data-area-go]').forEach((a) => {
+        res.querySelectorAll('.av-bar[data-area-go]').forEach((a) => {
             const lit = ticks.filter((t) => t.dataset.area === a.dataset.areaGo);
             const ok = lit.filter((t) => t.dataset.status === 'pass').length;
-            const name = a.querySelector('.av-ar__t')?.textContent || '';
+            const name = a.querySelector('.av-bar__t')?.textContent || '';
             const on = () => show(lit, `${esc(name)}<b>${ok} of ${lit.length} passed</b>`, ok === lit.length ? 'pass' : (ok ? 'warn' : 'fail'));
             a.addEventListener('pointerenter', on);
             a.addEventListener('focus', on);
