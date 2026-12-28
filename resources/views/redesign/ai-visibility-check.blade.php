@@ -85,6 +85,7 @@
 
         {{-- 2. the problems the check looks for: an index, one row per area --}}
         <section class="av-probs" aria-labelledby="av-probs-h">
+          <div class="av-probs__in">
             <div class="av-probs__head">
                 <h2 class="av-probs__h" id="av-probs-h">Six problems that make an assistant name someone else</h2>
                 <p class="av-probs__p">Assistants recommend the businesses they can read, understand and trust. The check runs 20 tests on your homepage, grouped into the six things that get in the way.</p>
@@ -109,6 +110,7 @@
                 <a class="av-go av-go--link" href="#av-url" data-focus-url data-track="aivis_start_lower"><span>Check my site</span><i class="av-go__ic" aria-hidden="true"></i></a>
                 <p class="av-probs__fine">We only read your public homepage and the files any search engine reads. Reports are kept for {{ config('ai-visibility-check.keep_days') }} days. <a class="ln" href="{{ url('/privacy') }}">Privacy notice</a></p>
             </div>
+          </div>
         </section>
     </div>
 
