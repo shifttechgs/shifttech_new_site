@@ -1347,6 +1347,12 @@ html:not(.js) .wt { display: none; }
 .av-go:hover .av-go__ic, .av-tool--main:hover .av-go__ic { transform: rotate(45deg); background-color: var(--ink); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 12 12 4M5.5 4H12v6.5' fill='none' stroke='%2384b63a' stroke-width='1.7'/%3E%3C/svg%3E"); }
 .av-go:active { transform: scale(.97); }
 .av-go[disabled] { opacity: .55; cursor: progress; }
+/* working: the button stays solid, its circle becomes a spinner */
+.av-go.is-busy { opacity: 1; }
+.av-go.is-busy .av-go__ic { position: relative; background-image: none; transform: none; }
+.av-go.is-busy .av-go__ic::after { content: ""; position: absolute; inset: 9px; border: 2px solid rgb(16 32 27 / .25); border-top-color: var(--ink); border-radius: 50%; animation: avSpin .8s linear infinite; }
+@keyframes avSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .av-go.is-busy .av-go__ic::after { animation-duration: 2.4s; } }
 .av-form .field__err:not(:empty) { display: block; margin-top: 10px; }
 .av-form .pc__err:not(:empty) { margin-top: 12px; }
 .av-facts { margin-top: 16px; font-size: 14px; color: var(--ink-2); }

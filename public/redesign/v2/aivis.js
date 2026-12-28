@@ -158,9 +158,17 @@
         const url = form.elements.url.value.trim();
         if (!url) { showErr('Please enter your website address.'); form.elements.url.focus(); return; }
         showErr('');
+        // the button shows it is working: a spinner in its circle and "Checking…"
+        const label = go.querySelector('span'), was = label.textContent;
         go.disabled = true;
+        go.classList.add('is-busy');
+        go.setAttribute('aria-busy', 'true');
+        label.textContent = 'Checking…';
         const bad = await runCheck(url);
         go.disabled = false;
+        go.classList.remove('is-busy');
+        go.removeAttribute('aria-busy');
+        label.textContent = was;
         if (bad) { showErr(bad.url || ''); err.textContent = bad.url ? '' : bad.other; }
     });
 
