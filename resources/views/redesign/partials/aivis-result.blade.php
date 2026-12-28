@@ -1,10 +1,9 @@
 {{--
     The AI visibility report: a header, then a tabbed workspace, so the visitor reads one thing at
     a time instead of scrolling through everything.
-      header: the site, how AI reads it (correctable), the verdict, and the read-out: a ring of
-        20 ticks, one per check, grouped by area and coloured by result, around the score; plus
-        the six areas, each opening its checks
-      tabs: Fix first (the top fixes) | What AI reads (through an assistant's eyes) | Fix kit (the
+      header: the site, the score in words, who we read you as (correctable), and beside it what
+        an assistant read on the homepage, each line noted (as the check page's worked example)
+      tabs: Fix first (the top fixes) | Everything it read | Fix kit (the
         fixes written out, App\Services\AiVisibility\FixKit, with send to my developer) |
         All checks (one area at a time) | Ask AI yourself
       beside the tabs (sticky on wide screens): the fix-plan call to action, which creates a Lead
@@ -42,26 +41,58 @@
         . "\n\nThe full report, with ready-to-paste code for each fix (see \"Fix kit\"):\n{$link}"
         . ($firstFixes ? "\n\nWhat to fix first:\n{$firstFixes}" : '') . "\n\nThanks";
     $mailto = 'mailto:?subject=' . rawurlencode("Website fixes for {$host} (AI visibility report)") . '&body=' . rawurlencode($mailBody);
-    // the read-out ring (App\Services\AiVisibility\Ring), each tick coloured by its check's result
-    $ring = array_map(fn ($t) => $t + ['status' => $r['checks'][$t['key']]['status'] ?? 'fail'], \App\Services\AiVisibility\Ring::ticks());
     $worstArea = collect($r['areas'] ?? [])->sort()->keys()->first() ?? array_key_first($cfg['areas']);
     $whatsapp = 'https://wa.me/?text=' . rawurlencode("Could you look at these website fixes for {$host}? The report has ready-to-paste code for each one: {$link}");
 @endphp
 
 <div class="av-res" data-id="{{ $check->id }}" data-url="{{ $check->url }}" data-speed="{{ $check->speed ?? '' }}" data-psi-key="{{ $cfg['pagespeed_key'] }}">
 
-    {{-- the header: who we think you are, the verdict, and the read-out --}}
+    {{-- the header: the site and the score in words, who we read you as, and beside it what an
+         assistant actually read on the homepage, each line with what is wrong in the margin (as
+         the worked example on the check page) --}}
+    @php
+        $h1 = collect($page['outline'] ?? [])->firstWhere('level', 1)['text'] ?? null;
+        $text = trim((string) ($page['text'] ?? ''));
+        $blocked = collect($r['crawlers'] ?? [])->filter(fn ($ok) => ! $ok)->keys();
+        $st = fn (string $k) => $r['checks'][$k]['status'] ?? 'fail';
+        $notes = [
+            'title_service'    => ['pass' => 'Says what you do', 'warn' => 'Only partly says what you do', 'fail' => 'Doesn\'t say what you do'],
+            'meta_description' => ['pass' => 'A clear summary', 'warn' => 'A weak summary', 'fail' => 'No summary'],
+            'h1_service'       => ['pass' => 'Names your service', 'warn' => 'Only partly names it', 'fail' => 'Doesn\'t name your service'],
+            'area_on_page'     => ['pass' => 'Names where you work', 'warn' => 'Only part of your area', 'fail' => 'No suburb or town'],
+            'phone'            => ['pass' => 'A number it can use', 'warn' => 'Not a tappable link', 'fail' => 'No number it can read'],
+            'testimonials'     => ['pass' => 'Something to go on', 'warn' => 'Very little to go on', 'fail' => 'Nothing to go on'],
+            'ai_crawlers'      => ['pass' => 'All let in', 'warn' => 'Some turned away', 'fail' => 'Turned away'],
+        ];
+        $rows = [
+            ['Title', $page['title'] ?? null, 'title_service'],
+            ['Summary', $page['description'] ?? null, 'meta_description'],
+            ['Heading', $h1, 'h1_service'],
+            ['Text', $text !== '' ? \Illuminate\Support\Str::limit($text, 170) : null, 'area_on_page'],
+            ['Phone', $page['phone'] ?? null, 'phone'],
+            ['Reviews', $st('testimonials') === 'pass' ? 'on the page' : null, 'testimonials'],
+            ['AI crawlers', $blocked->isEmpty() ? 'all allowed' : $blocked->implode(', ') . ' blocked', 'ai_crawlers'],
+        ];
+    @endphp
     <header class="av-rep">
         <div class="av-rep__site">
-            <p class="av-rep__date sp-k">AI visibility report, {{ $check->created_at->format('j M Y') }}</p>
             <h1 class="av-rep__host" style="--len: {{ max(8, mb_strlen($host)) }}">{{ $host }}</h1>
+            <p class="av-rep__score av-rep__score--{{ $tone }}"><b>{{ $check->score }}</b> out of 100. {{ $word }}.</p>
+            <p class="av-rep__count">
+                @if ($needs)
+                    {{ $needs }} of {{ count($r['checks']) }} checks need work{{ $selfFix ? ", {$selfFix} of them you can fix yourself" : '' }}.
+                @else
+                    Every check passed.
+                @endif
+                Checked {{ $check->created_at->format('j M Y') }}.
+            </p>
+            <p class="av-rep__meaning">{{ $meaning }}</p>
 
             <div class="av-id">
-                <p class="av-id__k sp-k">How AI reads your site</p>
-                <p class="av-id__line">
+                <p class="av-id__line">We read you as
                     <b @class(['av-id__v', 'av-id__v--none' => blank($check->business_name)])>{{ $check->business_name ?: 'name unclear' }}</b>,
                     <b @class(['av-id__v', 'av-id__v--none' => blank($check->service)])>{{ $service ?: 'service unclear' }}</b>
-                    in <b @class(['av-id__v', 'av-id__v--none' => blank($check->area)])>{{ $check->area ?: 'area unclear' }}</b>
+                    in <b @class(['av-id__v', 'av-id__v--none' => blank($check->area)])>{{ $check->area ?: 'area unclear' }}</b>.
                 </p>
                 @if ($unknown)
                     <p class="av-id__note">We could not tell {{ \Illuminate\Support\Arr::join($unknown, ', ', ' or ') }} from your homepage. If we can't, an AI assistant probably can't either.</p>
@@ -80,8 +111,6 @@
                 </details>
             </div>
 
-            <p class="av-rep__meaning">{{ $meaning }}</p>
-
             @if ($check->speed !== null || $cfg['pagespeed_key'])
                 <p class="av-speed" id="av-speed">Mobile speed (Google PageSpeed, not in the score): <b data-speed-out>@if ($check->speed !== null){{ $check->speed }}/100 @else measuring, this takes up to a minute… @endif</b></p>
             @endif
@@ -95,56 +124,29 @@
             </div>
         </div>
 
-        <div class="av-read av-read--{{ $tone }}">
-            <figure class="av-ring" aria-label="Score {{ $check->score }} out of 100, {{ $word }}. {{ $needs }} of {{ count($r['checks']) }} checks need work.">
-                <svg viewBox="0 0 220 220" aria-hidden="true">
-                    @foreach ($ring as $t)
-                        <path class="av-tick av-tick--{{ $t['status'] }}" d="{{ $t['d'] }}" pathLength="1" style="--i: {{ $t['i'] }}" data-label="{{ $t['label'] }}" data-status="{{ $t['status'] }}" data-mark="{{ $mark[$t['status']] }}" data-area="{{ $t['area'] }}"></path>
+        <figure class="av-ex av-ex--you">
+            <div class="av-ex__read">
+                <p class="av-ex__who">What an assistant read on your homepage</p>
+                <dl class="av-ex__page">
+                    @foreach ($rows as $i => [$label, $value, $key])
+                        @php $s = $st($key); @endphp
+                        <div class="av-ex__row" style="--n: {{ $i }}">
+                            <dt>{{ $label }}</dt>
+                            @if (filled($value))<dd>{{ $value }}</dd>@else<dd class="av-ex__none">none it can find</dd>@endif
+                            <dd class="av-ex__note av-ex__note--{{ $s }}">{{ $notes[$key][$s] }}</dd>
+                        </div>
                     @endforeach
-                </svg>
-                <figcaption class="av-ring__mid">
-                    <span class="av-ring__n" data-count="{{ $check->score }}">{{ $check->score }}</span>
-                    <span class="av-ring__w">{{ $word }}</span>
-                    {{-- what a hovered mark, colour or area is (aivis.js) --}}
-                    <span class="av-ring__tip" aria-hidden="true"></span>
-                </figcaption>
-            </figure>
-            <p class="av-read__count">
-                @if ($needs)
-                    <b>{{ $needs }} of {{ count($r['checks']) }}</b> {{ $needs === 1 ? 'check needs' : 'checks need' }} work{{ $selfFix ? ',' : '.' }}
-                    @if ($selfFix) <b>{{ $selfFix }}</b> you can fix yourself. @endif
-                @else
-                    Every check passed.
-                @endif
-            </p>
-            <ul class="av-areas" aria-label="Scores by area">
-                @foreach ($cfg['areas'] as $akey => $area)
-                    @php $s = $r['areas'][$akey] ?? 0; @endphp
-                    <li>
-                        <button class="av-ar av-ar--{{ $band($s) }}" type="button" data-area-go="{{ $akey }}" style="--v: {{ $s }}%">
-                            <span class="av-ar__t">{{ $area['t'] }}</span>
-                            <span class="av-ar__bar" aria-hidden="true"><i></i></span>
-                            <span class="av-ar__n">{{ $s }}</span>
-                        </button>
-                    </li>
-                @endforeach
-            </ul>
-            {{-- hints: what the score, its word and the marks mean, and that the areas open their checks --}}
-            <div class="av-read__hint">
-                <p>Your score is out of 100.
-                    <span @class(['is-on' => $tone === 'good'])>80 and up is in good shape</span>,
-                    <span @class(['is-on' => $tone === 'mid'])>55 to 79 has some gaps</span>,
-                    <span @class(['is-on' => $tone === 'low'])>under 55 needs work</span>.</p>
-                <p>Each mark around it is one of the {{ count($r['checks']) }} checks: <b class="av-hint--pass" data-peek="pass">green</b> passed, <b class="av-hint--warn" data-peek="warn">amber</b> is partly there, <b class="av-hint--fail" data-peek="fail">red</b> is missing. Point at a mark or a colour to see what it is, and tap an area to see its checks.</p>
+                </dl>
+                @if ($page)<button class="av-ex__more" type="button" data-tab-go="reads">See everything it read</button>@endif
             </div>
-        </div>
+        </figure>
     </header>
 
     {{-- the workspace: one tab at a time, with the fix plan beside it --}}
     @php
         $tabs = array_filter([
             'fix'    => $top ? ['Fix first', count($top)] : null,
-            'reads'  => $page ? ['What AI reads', null] : null,
+            'reads'  => $page ? ['Everything it read', null] : null,
             'kit'    => ['Fix kit', count($kit) ?: null],
             'checks' => ['All checks', $needs ?: null],
             'ask'    => ['Ask AI yourself', null],
