@@ -675,7 +675,7 @@ HTML,
 <p>BSL runs vehicle and machinery auctions, where a single sale day generates more records than most businesses produce in a month. Lots, bidders, bids and settlements were being recorded by hand, and the record only became complete once someone had gone back afterwards and pieced it together. A bigger sale day did not just mean more revenue. It meant proportionally more filing, arriving after the auction instead of during it.</p>
 <p>Generic auction or e-commerce platforms exist, and they can list items and take bids. What they do not do is run bidding, listings, and settlements as one operational record that a small admin team can read in real time on a sale day, rather than reconstruct afterwards. Bending BSL's operation to fit a generic tool would have meant giving up the parts of the business that make it BSL, in exchange for software that was never built for an auction house's sale day.</p>
 <p>So we built one platform instead of buying one: a public auction site where bidding opens up beyond whoever can be in the room, and an operations dashboard where listings, bids and records live together, captured the moment they happen rather than written up once the day is over. A bid placed by a customer on the public site is already in the record the team works from. That is the part no off-the-shelf tool was going to give them, because it is specific to how an auction actually runs.</p>
-<blockquote>ShiftTech built our auction website and admin platform exactly to our needs. They understood our business and delivered a system that simplified operations and reduced manual work. We're very happy with the result.<br>&mdash; Conrad, Operations Manager, BSL Services</blockquote>
+<blockquote>ShiftTech built our auction website and admin platform exactly to our needs. They understood our business and delivered a system that simplified operations and reduced manual work. We're very happy with the result.<br>Conrad, Operations Manager, BSL Services</blockquote>
 <p>The result, in BSL's own terms: the filing that used to follow every sale is now largely produced by the system as the sale happens, the bidding pool is no longer limited to people who can attend in person, and lots, bids and settlements stopped living in separate paper records. Read the <a href="/work/bsl-auction-services">full BSL Auction Services case study</a> for the detail on how the platform is built.</p>
 
 <h2>The questions that actually decide it</h2>
@@ -756,7 +756,7 @@ HTML,
 <h2>What this looked like for Peekaboo Daycare</h2>
 <p>Peekaboo Daycare & Preschool had twenty years of reputation and admissions that ran entirely on paper. Forms, records and enrolment status lived in folders, and the actual state of an intake was whatever the person holding the file happened to remember. A bigger enrolment season did not just mean more children. It meant more folders, more forms, and more chances for a record to go missing between two staff members.</p>
 <p>The process mapping mattered before anything else here, because the risk was not technical. Anything that did not make immediate sense to non-technical staff running admissions day to day would be back on paper within a month, no matter how well it was built. So the dashboard was shaped around how intake actually happens: a status you look up, not one you ask the person holding the folder about. Existing enrolment records moved into the new system deliberately, not wholesale, so what the staff needed on day one was there and nothing else added noise.</p>
-<blockquote>For twenty years we ran on paper and phone calls, with almost no way for parents to find us online. ShiftTech built us a website that actually gets found and an admissions dashboard that replaced the paperwork. Our team can finally keep up.<br>&mdash; Peekaboo Daycare &amp; Preschool</blockquote>
+<blockquote>For twenty years we ran on paper and phone calls, with almost no way for parents to find us online. ShiftTech built us a website that actually gets found and an admissions dashboard that replaced the paperwork. Our team can finally keep up.<br>Peekaboo Daycare &amp; Preschool</blockquote>
 <p>Intake status became something staff could look up instead of something they had to ask about, records stopped being spread across folders, and administrative time moved back toward the children instead of the paperwork. Read the <a href="/work/peekaboo-daycare">full Peekaboo Daycare case study</a> for how the admissions dashboard and the site that finally gets found were built.</p>
 
 <h2>What happens after go-live</h2>
@@ -769,6 +769,160 @@ HTML,
 <h2>Still running on a spreadsheet or a filing cabinet?</h2>
 <p>Tell us what the manual process actually looks like today, exceptions included. Within 48 hours you get a fixed price, a timeline, and what the migration and cutover would involve.</p>
 <a class="btn btn-lime" href="/contact">Book a Discovery Call <span aria-hidden="true">&rarr;</span></a>
+</div>
+HTML,
+            ],
+            [
+                'title'            => 'How to Get More Clients in 2027: 5 Things to Fix Before You Spend Another Rand on Marketing',
+                'meta_title'       => 'How to Get More Clients in 2027: 5 Things to Fix First | ShiftTech',
+                'slug'             => 'how-to-get-more-clients-in-2027',
+                'category'         => 'Company',
+                'author_name'      => 'Prosper Tinarwo',
+                'excerpt'          => 'Before you raise your marketing budget for 2027, find out where your business is already losing customers. Five things to fix before January, with the sums to work out what each one is costing you and a checklist for each.',
+                'meta_description' => 'Five things to fix before spending more on marketing in 2027: your website, Google and AI visibility, enquiry follow-up, manual admin and tracking.',
+                'published_at'     => '2026-12-29 09:15:00',
+                'is_published'     => true,
+                'faqs'             => [
+                    [
+                        'question' => 'What is the fastest way to get more clients without spending more on marketing?',
+                        'answer'   => 'Reply to every enquiry faster. Most small businesses lose more customers to slow follow-up than to weak advertising. Answering the same business day, and following up on quotes on day one, three and seven, often wins more work in a month than a bigger ad budget would.',
+                    ],
+                    [
+                        'question' => 'How do I get my business recommended by ChatGPT, Gemini and Perplexity?',
+                        'answer'   => 'AI assistants recommend businesses they can find and trust. That means a complete Google Business Profile, the same name, address and phone number everywhere you are listed, detailed reviews, and a website with a page for each service that answers real customer questions directly. Ask an assistant to recommend a business like yours to see where you stand today.',
+                    ],
+                    [
+                        'question' => 'How do I know if my website is losing me customers?',
+                        'answer'   => 'Open it on your phone on mobile data and try to request a quote. If it takes more than a few seconds to load, if it is unclear what you do from the first screen, or if contacting you takes more than a minute, it is costing you enquiries. Then compare monthly visitors in Google Analytics with the enquiries you actually received.',
+                    ],
+                    [
+                        'question' => 'Which business processes should a small business automate first?',
+                        'answer'   => 'The ones you do the same way every time: confirming bookings, acknowledging enquiries, following up on quotes, sending invoice reminders and collecting the same details from every new customer. Write the process down first. Automating a process nobody has agreed on just makes the mess happen faster.',
+                    ],
+                    [
+                        'question' => 'What should a small business track to know where its revenue comes from?',
+                        'answer'   => 'Three numbers per month, split by where each customer found you: enquiries, customers won, and revenue. Ask every new enquiry how they heard about you and record the answer in one place. After three months you will know which channels pay for themselves and which do not.',
+                    ],
+                ],
+                'body'             => <<<'HTML'
+<h2>What should you fix before spending more on marketing in 2027?</h2>
+<p>Fix the places where your business already loses customers: a website that gets visits but no enquiries, weak visibility on Google and AI assistants, slow replies after someone gets in touch, manual admin that limits how many customers you can take on, and no record of where your revenue comes from. Spending more on marketing just sends more people into the same gaps.</p>
+
+<h2>Before you spend anything, become a customer of your own business</h2>
+<p>Do this before January. It takes about an hour.</p>
+<ol>
+<li>Search Google for your service and your area, the way a stranger would.</li>
+<li>Ask ChatGPT to recommend a business like yours in your city.</li>
+<li>Open your website on your phone, on mobile data, not office Wi-Fi.</li>
+<li>Request a quote.</li>
+<li>Wait for the reply, and time it.</li>
+</ol>
+<p>Would you honestly buy from yourself?</p>
+<p>As 2026 closes, a lot of business owners are setting bigger revenue targets and bigger marketing budgets for next year. That makes sense. But some of the money you are hoping to find in 2027 is probably already slipping through gaps in your business today, and more marketing will not close them.</p>
+<p>Here is a sum to show why. These are example numbers, so swap in your own:</p>
+<div class="qa-steps">
+<h3>The example business</h3>
+<p>1,000 website visitors a month. 1% of them enquire, which is 10 enquiries. You win 3 in 10, so 3 new customers. At R15,000 per job, that is <strong>R45,000 a month</strong>.</p>
+<h3>Option A: double the marketing</h3>
+<p>Pay for 2,000 visitors instead of 1,000. You get 20 enquiries, 6 customers, R90,000 a month, and you keep paying for those extra visitors every month.</p>
+<h3>Option B: fix the leaks</h3>
+<p>Keep 1,000 visitors and get 2% of them to enquire instead of 1%. Same 20 enquiries, same 6 customers, same R90,000. You pay for that once, and every rand you spend on marketing later works twice as hard.</p>
+</div>
+<p>Here are the five things I would fix before January.</p>
+
+<h2>1. Fix your website: why does it get visitors but no customers?</h2>
+<p>Usually because a visitor cannot tell within a few seconds what you do, whether you serve their area, and how to get in touch. Most of the business websites I review were built to look good on a large desktop screen. Most of their visitors arrive on a phone, often on mobile data, and leave before the page finishes loading.</p>
+<p>A website that is a few years old is not a problem in itself. It becomes one when it is slow, vague or hard to act on. Look for these:</p>
+<div class="qa-steps">
+<h3>Website checklist</h3>
+<ul>
+<li>The page loads in under three seconds on mobile data.</li>
+<li>The first screen says what you do and where, in plain words. "Plumbing repairs in Milnerton and Table View" beats "Excellence in every drop".</li>
+<li>Your phone number can be tapped to call, and there is a WhatsApp button.</li>
+<li>The quote form asks for five fields or fewer.</li>
+<li>Real proof sits near the top: reviews with names, photos of real jobs, the clients you have worked for.</li>
+<li>Every main service has its own page, not one line in a list.</li>
+<li>There is at least a starting price or a price range for your main services. People who cannot get any idea of cost usually leave without asking.</li>
+</ul>
+</div>
+<p>If you fail three or more of these, that is your first project for 2027. It is the kind of thing our <a href="/services/web-design">website design work</a> starts with, but most of this list you can fix yourself.</p>
+
+<h2>2. Fix your visibility: how do you get recommended by Google, ChatGPT, Gemini and Perplexity?</h2>
+<p>Make it easy for them to find you, check you and trust you. Google and the AI assistants rely on the same signals: a complete Google Business Profile, matching business details everywhere you are listed, reviews that describe real work, and a website that answers real customer questions directly.</p>
+<p>More people now ask ChatGPT "who is a good electrician in Durbanville" instead of scrolling through ten Google results. The assistant gives three names, not ten. If you are not one of the three, that customer never sees you.</p>
+<p>Run the test from the top of this post. Ask ChatGPT, Gemini and Perplexity to recommend a business like yours in your area. Note who comes up and why. Then look at what those businesses have that you do not. It is usually not a bigger budget. It is detail.</p>
+<div class="qa-steps">
+<h3>Visibility checklist</h3>
+<ul>
+<li>Your Google Business Profile is claimed, verified, has every service listed, real photos and correct opening hours.</li>
+<li>Your business name, address and phone number are spelled the same way on your website, Google, Facebook, LinkedIn and every directory.</li>
+<li>You ask every happy customer for a Google review and suggest they mention the job and the area.</li>
+<li>You have one page per service, and where it makes sense, per area you serve.</li>
+<li>Your pages answer the questions customers actually ask you: what it costs, how long it takes, what is included.</li>
+<li>You reply to every review, good and bad.</li>
+</ul>
+</div>
+<p>This is the work behind our <a href="/services/ai-visibility">AI visibility service</a>. Start with the Google Business Profile. It is free and it feeds almost everything else.</p>
+
+<h2>3. Fix what happens after the click: how do you turn visitors into paying customers?</h2>
+<p>Reply fast, reply properly, and follow up. Most small businesses do not lose customers at the advertising stage. They lose them in the gap between "I sent an enquiry" and "someone got back to me". The first business to give a clear answer usually wins the job, even if it is not the cheapest.</p>
+<p>A common scenario: someone fills in your quote form at 7pm on a Thursday. You see it on Monday morning and reply by lunchtime. By then they have already booked the business that called them back on Friday.</p>
+<p>Put a number on it. Say you get 20 enquiries a month and slow replies lose you 5 of them. If you would have won 3 in 10 of those, that is 1.5 jobs a month. At R15,000 per job, that is <strong>R22,500 a month, or R270,000 a year</strong>. You already paid to bring those people in.</p>
+<div class="qa-steps">
+<h3>Follow-up checklist</h3>
+<ul>
+<li>Every enquiry gets an automatic reply straight away, saying what happens next and by when.</li>
+<li>A real person replies the same business day.</li>
+<li>Quotes go out within 48 hours, using a template so they are quick to put together.</li>
+<li>Every quote gets a follow-up on day 1, day 3 and day 7. Most people do not say no. They just get busy.</li>
+<li>All enquiries go into one list, not spread across your inbox, WhatsApp and a notebook.</li>
+<li>You know your numbers: how many enquiries you got last month, and how many became customers.</li>
+</ul>
+</div>
+
+<h2>4. Fix your manual processes: how do you handle more customers without hiring more staff?</h2>
+<p>Take the work you do the same way every time and let software do it. Booking confirmations, quote follow-ups, invoice reminders, and capturing the same details from every new customer do not need a person. When those run by themselves, your team can take on more customers without longer days or another salary.</p>
+<p>Here is the test I use. If your enquiries doubled tomorrow, could your business handle them? Or would quotes go out late, bookings get double-booked and invoices get forgotten?</p>
+<p>Trax Boats & Trailers ran their inventory and sales on spreadsheets. We replaced them with a custom CRM and inventory system, and sales are up 40% since launch. Peekaboo Daycare ran admissions on paper for twenty years before <a href="/work/peekaboo-daycare">moving to an admissions dashboard</a>. In both cases the owners already had the customers. The admin was what held them back.</p>
+<p>Put a number on your own time. If you spend 10 hours a week on quotes, invoices and chasing payments, that is about 480 hours a year. If your time is worth R500 an hour, that is <strong>R240,000 a year</strong> spent on work a system could do.</p>
+<div class="qa-steps">
+<h3>Process checklist</h3>
+<ul>
+<li>List every task you or your staff repeat each week, and how long each one takes.</li>
+<li>Write down how each one is done today, step by step. If nobody agrees on the steps, sort that out first.</li>
+<li>Start with whatever is repetitive and annoying and has no judgement call in it.</li>
+<li>Check what your current tools already do. Your accounting or booking software may already send reminders you are doing by hand.</li>
+<li>Where nothing off the shelf fits how you work, that is when <a href="/services/custom-software-development">custom software built around your process</a> pays for itself.</li>
+<li>Run the old way and the new way side by side for a few weeks before you switch.</li>
+</ul>
+</div>
+<p>If you want to see what that switch looks like in practice, we wrote up <a href="/blog/replacing-a-manual-process-with-software-start-to-finish">what replacing a manual process looks like, start to finish</a>.</p>
+
+<h2>5. Fix your tracking: how do you know where your customers and revenue come from?</h2>
+<p>Ask every new enquiry how they found you, record it in one place, and check the totals every month. Split three numbers by source: enquiries, customers won and revenue. After three months you will know which marketing pays for itself and which is just costing you money.</p>
+<p>A common scenario: a business spends R5,000 a month on Facebook ads. When they finally ask, it turns out most of last quarter's customers came from Google reviews and referrals, and the ads brought in almost nobody. That is R60,000 a year that could have gone into asking for more reviews and looking after referrers.</p>
+<div class="qa-steps">
+<h3>Tracking checklist</h3>
+<ul>
+<li>Your enquiry form has a "How did you hear about us?" field, and you ask the same question on the phone.</li>
+<li>Every enquiry, from any channel, lands in one list with its source.</li>
+<li>Google Analytics is set up and counts a form submission as a conversion.</li>
+<li>Google Search Console is connected, so you can see which searches bring people to your site.</li>
+<li>Once a month you check enquiries, customers won and revenue for each source.</li>
+<li>You stop or cut back on any channel that has not brought in a customer in three months.</li>
+</ul>
+</div>
+
+<h2>Three questions to ask yourself for 2027</h2>
+<p><strong>Visibility:</strong> can potential customers find you?</p>
+<p><strong>Efficiency:</strong> what happens when they do?</p>
+<p><strong>Scalability:</strong> if your enquiries doubled tomorrow, could your business handle them?</p>
+<p>If you work through the five checklists above, you will know exactly where your business stands on all three, whether or not you ever work with us. That is what we help businesses fix at ShiftTech Global Solutions.</p>
+
+<div class="section-cta">
+<h2>Get your free 2027 Business Readiness Audit</h2>
+<p>We go through your website, your Google and AI visibility, your enquiry follow-up, your admin and your tracking, and send you a plain list of what to fix first and what it is likely costing you now.</p>
+<a class="btn btn-lime" href="/potential-check">Request Your Free Audit <span aria-hidden="true">&rarr;</span></a>
 </div>
 HTML,
             ],
