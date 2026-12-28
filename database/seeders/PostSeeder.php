@@ -872,12 +872,12 @@ HTML,
             ],
             [
                 'title'            => 'How to Get More Clients in 2027: 5 Things to Fix Before You Spend Another Rand on Marketing',
-                'meta_title'       => 'How to Get More Clients in 2027: 5 Things to Fix First | ShiftTech',
+                'meta_title'       => 'Get More Clients in 2027: 5 Things to Fix First | ShiftTech',
                 'slug'             => 'how-to-get-more-clients-in-2027',
                 'category'         => 'Company',
                 'author_name'      => 'Prosper Tinarwo',
                 'excerpt'          => 'Before you raise your marketing budget for 2027, find out where your business is already losing customers. Five things to fix before January, with the sums to work out what each one is costing you and a checklist for each.',
-                'meta_description' => 'Five things to fix before spending more on marketing in 2027: your website, Google and AI visibility, enquiry follow-up, manual admin and tracking.',
+                'meta_description' => 'How to get more clients in 2027: fix these five things before you spend more on marketing, from your website and AI visibility to follow-up and tracking.',
                 'published_at'     => '2026-12-29 09:15:00',
                 'is_published'     => true,
                 'faqs'             => [
@@ -900,6 +900,10 @@ HTML,
                     [
                         'question' => 'What should a small business track to know where its revenue comes from?',
                         'answer'   => 'Three numbers per month, split by where each customer found you: enquiries, customers won, and revenue. Ask every new enquiry how they heard about you and record the answer in one place. After three months you will know which channels pay for themselves and which do not.',
+                    ],
+                    [
+                        'question' => 'How do I get more customers for my small business without spending more on ads?',
+                        'answer'   => 'Start with the people who already know you. Ask every happy customer for a Google review and for one referral, and get back in touch with past customers who have not bought in a while. Then fix the leaks in this guide, so the enquiries those people send you actually turn into work. Ads are worth more once those basics are in place.',
                     ],
                 ],
                 'body'             => <<<'HTML'
@@ -926,6 +930,7 @@ HTML,
 <h3>Option B: fix the leaks</h3>
 <p>Keep 1,000 visitors and get 2% of them to enquire instead of 1%. Same 20 enquiries, same 6 customers, same R90,000. You pay for that once, and every rand you spend on marketing later works twice as hard.</p>
 </div>
+<blockquote>More marketing does not fix a leak. It just sends more people through it.</blockquote>
 <p>Here are the five things I would fix before January.</p>
 
 <h2>1. Fix your website: why does it get visitors but no customers?</h2>
@@ -943,7 +948,7 @@ HTML,
 <li>There is at least a starting price or a price range for your main services. People who cannot get any idea of cost usually leave without asking.</li>
 </ul>
 </div>
-<p>If you fail three or more of these, that is your first project for 2027. It is the kind of thing our <a href="/services/web-design">website design work</a> starts with, but most of this list you can fix yourself.</p>
+<p>If you fail three or more of these, that is your first project for 2027. To find exactly where visitors give up, work through our guide to <a href="/blog/website-traffic-but-no-enquiries">website traffic but no enquiries</a>. It is the kind of thing our <a href="/services/web-design">website design work</a> starts with, but most of this list you can fix yourself.</p>
 
 <h2>2. Fix your visibility: how do you get recommended by Google, ChatGPT, Gemini and Perplexity?</h2>
 <p>Make it easy for them to find you, check you and trust you. Google and the AI assistants rely on the same signals: a complete Google Business Profile, matching business details everywhere you are listed, reviews that describe real work, and a website that answers real customer questions directly.</p>
@@ -1019,8 +1024,8 @@ HTML,
 
 <div class="section-cta">
 <h2>Get your free 2027 Business Readiness Audit</h2>
-<p>We go through your website, your Google and AI visibility, your enquiry follow-up, your admin and your tracking, and send you a plain list of what to fix first and what it is likely costing you now.</p>
-<a class="btn btn-lime" href="/potential-check">Request Your Free Audit <span aria-hidden="true">&rarr;</span></a>
+<p>Start with our free potential check. Seven questions, about two minutes, and you will see whether your biggest gap is being found, turning visitors into enquiries, or the work after the sale.</p>
+<a class="btn btn-lime" href="/potential-check">Start the free check <span aria-hidden="true">&rarr;</span></a>
 </div>
 HTML,
             ],
