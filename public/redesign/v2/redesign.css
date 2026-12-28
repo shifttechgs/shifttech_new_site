@@ -2425,6 +2425,10 @@ html:not(.js) .fx__flag i { opacity: 1; translate: 0 0; }
 /* the free potential check in the dock (a small lime dot marks it) and in the phone services sheet */
 .dock__links a.dock__check { gap: 8px; white-space: nowrap; }
 .dock__links a.dock__check::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: #84b63a; }
+/* free tools: its trigger is an <a> without href, so give it the pointer and a caret */
+.dock__drop--tools > a { cursor: pointer; }
+.dock__drop--tools > a::after { content: ""; width: 6px; height: 6px; margin: -3px 0 0 2px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; rotate: 45deg; opacity: .6; }
+.dock__drop--tools .dock__sub ul { width: 270px; }
 @media (max-width: 900px) {
     .tb-sheet__check { margin-top: 0; border-top: 0; color: #84b63a; }
 }
