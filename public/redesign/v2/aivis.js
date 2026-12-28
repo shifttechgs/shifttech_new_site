@@ -40,7 +40,52 @@
     const steps = ['Opening your homepage', 'Reading robots.txt for the AI crawlers', 'Looking for your sitemap and llms.txt', 'Reading your headings, text and labels', 'Working out what you do and where', 'Scoring 20 checks'];
     const showSteps = (n) => {
         working.innerHTML = steps.map((t, i) => `<li class="av-step${i < n ? ' is-done' : i === n ? ' is-now' : ''}"><span class="av-step__dot" aria-hidden="true"></span>${t}</li>`).join('');
+        demo.live(n);
     };
+
+    // ---- the hero's ring: idle, it sweeps through the 20 checks naming each; while a check
+    // runs, it follows the scan steps. Paused off screen; still for reduced motion.
+    const demo = (() => {
+        const box = document.querySelector('.av-demo');
+        const none = { live() {}, stop() {} };
+        if (!box) return none;
+        const ticks = [...box.querySelectorAll('.av-dt')];
+        const txt = box.querySelector('.av-demo__txt'), num = box.querySelector('.av-demo__n');
+        const areas = [...box.querySelectorAll('.av-demo__areas li')];
+        let i = 0, timer = null, live = false, seen = true;
+        const light = (n, label) => {
+            ticks.forEach((t, j) => t.classList.toggle('is-on', j < n));
+            const cur = ticks[Math.max(0, n - 1)];
+            areas.forEach((a) => a.classList.toggle('is-now', n > 0 && a.dataset.area === cur.dataset.area));
+            num.textContent = String(n);
+            if (label) txt.textContent = label;
+        };
+        if (reduced) { light(ticks.length, '20 checks across six areas'); return none; }
+        const tick = () => {
+            if (live || !seen || document.hidden) { timer = setTimeout(tick, 400); return; }
+            if (i >= ticks.length) { box.classList.add('is-full'); i = 0; timer = setTimeout(() => { box.classList.remove('is-full'); light(0); tick(); }, 2200); return; }
+            i += 1;
+            light(i, 'Checking: ' + ticks[i - 1].dataset.label);
+            timer = setTimeout(tick, 380);
+        };
+        new IntersectionObserver(([e]) => { seen = e.isIntersecting; }).observe(box);
+        timer = setTimeout(tick, 900);
+        return {
+            live(step) {   // a real check is running: light the ring in step with it
+                live = true;
+                box.classList.add('is-live');
+                light(Math.round(ticks.length * (step + 1) / steps.length), steps[step] + '…');
+            },
+            stop() { live = false; i = 0; box.classList.remove('is-live'); light(0, 'Checking: ' + ticks[0].dataset.label); },
+        };
+    })();
+
+    // "check my site" lower down: back to the address box
+    document.querySelectorAll('[data-focus-url]').forEach((a) => a.addEventListener('click', (e) => {
+        e.preventDefault();
+        window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+        setTimeout(() => form.elements.url.focus({ preventScroll: true }), reduced ? 0 : 450);
+    }));
 
     // runs the check and shows the result; extra: the visitor's corrections (service, area, name).
     // Resolves to null when it worked, or to { url, other } error messages.
@@ -76,6 +121,7 @@
         } finally {
             clearInterval(tick);
             working.innerHTML = '';
+            demo.stop();
         }
     }
 

@@ -42,22 +42,8 @@
         . "\n\nThe full report, with ready-to-paste code for each fix (see \"Fix kit\"):\n{$link}"
         . ($firstFixes ? "\n\nWhat to fix first:\n{$firstFixes}" : '') . "\n\nThanks";
     $mailto = 'mailto:?subject=' . rawurlencode("Website fixes for {$host} (AI visibility report)") . '&body=' . rawurlencode($mailBody);
-    // the read-out ring: one tick per check, in area order, a small gap between ticks and a wider
-    // one between areas. Each tick is an SVG arc path, drawn on in order when the report opens.
-    $ring = [];
-    $order = collect($cfg['areas'])->keys()->flatMap(fn ($a) => collect($cfg['checks'])->filter(fn ($d) => $d['area'] === $a)->keys())->values();
-    $areaCount = count($cfg['areas']);
-    $tickGap = 2.2; $areaGap = 7;
-    $tickDeg = (360 - $areaCount * $areaGap - ($order->count() - $areaCount) * $tickGap) / max(1, $order->count());
-    $deg = $areaGap / 2; $prevArea = null;
-    $pt = fn (float $d, float $rad = 92) => [round(110 + $rad * sin(deg2rad($d)), 2), round(110 - $rad * cos(deg2rad($d)), 2)];
-    foreach ($order as $i => $ckey) {
-        $carea = $cfg['checks'][$ckey]['area'];
-        if ($prevArea !== null) $deg += $carea === $prevArea ? $tickGap : $areaGap;
-        [$x1, $y1] = $pt($deg); [$x2, $y2] = $pt($deg + $tickDeg);
-        $ring[] = ['key' => $ckey, 'status' => $r['checks'][$ckey]['status'] ?? 'fail', 'd' => "M{$x1} {$y1} A92 92 0 0 1 {$x2} {$y2}", 'label' => $cfg['checks'][$ckey]['label'], 'i' => $i];
-        $deg += $tickDeg; $prevArea = $carea;
-    }
+    // the read-out ring (App\Services\AiVisibility\Ring), each tick coloured by its check's result
+    $ring = array_map(fn ($t) => $t + ['status' => $r['checks'][$t['key']]['status'] ?? 'fail'], \App\Services\AiVisibility\Ring::ticks());
     $worstArea = collect($r['areas'] ?? [])->sort()->keys()->first() ?? array_key_first($cfg['areas']);
     $whatsapp = 'https://wa.me/?text=' . rawurlencode("Could you look at these website fixes for {$host}? The report has ready-to-paste code for each one: {$link}");
 @endphp
