@@ -1348,7 +1348,7 @@ html:not(.js) .wt { display: none; }
 
 /* ---- the report ---- */
 #av-result:focus { outline: none; }
-.av-res { display: grid; gap: 12px; width: min(1280px, 100%); margin: 0 auto; padding: clamp(120px, 18vh, 160px) var(--sp-x) clamp(100px, 16vh, 180px); }
+.av-res { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; width: min(1280px, 100%); margin: 0 auto; padding: clamp(120px, 18vh, 160px) var(--sp-x) clamp(100px, 16vh, 180px); }
 .av-res .sp-k { font-size: 11px; }
 .av-link { padding: 0; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .av-link:hover { color: var(--deep); }
@@ -1360,7 +1360,7 @@ html:not(.js) .wt { display: none; }
 /* 1. header */
 .av-rep { padding: clamp(24px, 3vw, 44px); border-radius: var(--r-tile); background: #fff; }
 .av-rep__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; }
-.av-rep__tools { display: flex; gap: 22px; }
+.av-rep__tools { display: flex; flex-wrap: wrap; gap: 8px 22px; }
 .av-rep__grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 28px 48px; align-items: start; margin-top: 22px; }
 .av-rep__host { color: var(--deep); font-size: clamp(32px, 4.4vw, 64px); line-height: 1; font-weight: 300; letter-spacing: -.05em; overflow-wrap: anywhere; }
 .av-id { margin-top: 22px; }
@@ -1432,6 +1432,29 @@ html:not(.js) .wt { display: none; }
 .av-issue__fix b { font-weight: 600; color: var(--deep); }
 .av-top__more { padding-top: 18px; border-top: 1px solid var(--line); font-size: 15px; color: var(--ink-2); }
 
+/* through ChatGPT's eyes: facts on the left, the page as a machine reads it on the right */
+.av-eyes { padding: clamp(24px, 3vw, 44px); border-radius: var(--r-tile); background: #fff; }
+.av-eyes__p { margin-top: 12px; max-width: 64ch; font-size: 16px; line-height: 1.6; color: var(--ink-2); }
+.av-eyes__grid { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 24px; margin-top: 24px; align-items: start; }
+.av-eyes__facts { display: grid; gap: 0; margin: 0; }
+.av-fact { padding: 14px 0; border-top: 1px solid var(--line); }
+.av-fact dt { font-size: 13px; color: var(--ink-2); }
+.av-fact dd { margin: 4px 0 0; color: var(--deep); font-size: 20px; font-weight: 500; letter-spacing: -.02em; }
+.av-fact dd small { margin-left: 8px; font-size: 13px; font-weight: 600; color: var(--av-low); }
+.av-fact p { margin-top: 4px; font-size: 14px; line-height: 1.45; color: var(--ink-2); }
+.av-fact--bad dd { color: var(--av-low); }
+.av-doc { max-height: 560px; overflow: hidden auto; overflow-wrap: anywhere; padding: 20px 22px; border-radius: var(--r-card); background: var(--paper); font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; line-height: 1.6; color: var(--ink); }
+.av-doc__k { margin-bottom: 12px; font-family: inherit; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); }
+.av-doc__row { display: grid; grid-template-columns: 84px 1fr; gap: 10px; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+.av-doc__row span, .av-doc__lbl { color: var(--ink-3); }
+.av-doc__lbl { display: block; margin: 14px 0 6px; }
+.av-doc__h { display: flex; gap: 10px; padding: 2px 0; }
+.av-doc__h i { flex: none; width: 26px; font-style: normal; color: var(--lime-ink); }
+.av-doc__h--2 { padding-left: 14px; }
+.av-doc__h--3 { padding-left: 28px; color: var(--ink-2); }
+.av-doc__none { color: var(--av-low); }
+.av-doc__text p { color: var(--ink-2); }
+
 /* 4. the fix plan */
 .av-plan { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 32px clamp(32px, 5vw, 80px); padding: clamp(28px, 4vw, 60px); border-radius: var(--r-tile); background: var(--deep); color: var(--white); scroll-margin-top: 100px; }
 .av-plan .sp-k { color: var(--lime); }
@@ -1448,6 +1471,28 @@ html:not(.js) .wt { display: none; }
 .av-plan .btn-submit { height: 52px; border-radius: 999px; background: var(--lime); color: var(--ink); font-size: 16px; opacity: .55; }
 .av-plan .form.is-complete .btn-submit { opacity: 1; }
 .av-plan .form.is-complete .btn-submit:hover { background: var(--deep); color: var(--white); }
+
+/* the fix kit */
+.av-kit { padding: clamp(24px, 3vw, 44px); border-radius: var(--r-tile); background: #fff; scroll-margin-top: 100px; }
+.av-kit__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px 40px; }
+.av-send { padding: 16px 18px; border-radius: var(--r-card); background: var(--paper); }
+.av-send__k { font-size: 13px; color: var(--ink-2); }
+.av-send__go { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.av-send .av-btn { background: var(--ink); color: var(--paper); }
+.av-send .av-btn:hover { background: var(--lime); color: var(--ink); }
+.av-kit__p { margin-top: 16px; max-width: 70ch; font-size: 16px; line-height: 1.6; color: var(--ink-2); }
+.av-kit__list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 22px 0 0; padding: 0; list-style: none; }
+.av-kit-item { padding: 20px; border: 1px solid var(--line); border-radius: var(--r-card); }
+.av-kit-item__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.av-kit-item h3 { color: var(--deep); font-size: 18px; font-weight: 500; letter-spacing: -.02em; }
+.av-kit-item__fixes { margin-top: 4px; font-size: 13px; color: var(--ink-2); }
+.av-code { margin: 14px 0 0; padding: 16px 18px; overflow: auto; max-height: 360px; border-radius: var(--r-card); background: var(--deep); color: #e6efe9; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; line-height: 1.6; white-space: pre; }
+.av-code--text code { font-family: inherit; }
+.av-code--text { background: var(--paper); color: var(--deep); font-family: inherit; font-size: 16px; white-space: pre-wrap; }
+.av-kit-item__where { margin-top: 12px; font-size: 14px; line-height: 1.5; color: var(--ink); }
+.av-kit-item__where b { font-weight: 600; color: var(--deep); }
+.av-kit-item__note { margin-top: 4px; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+.av-kit__fine { margin-top: 18px; font-size: 14px; color: var(--ink-2); }
 
 /* 5. ask them yourself */
 .av-ask { padding: clamp(24px, 3vw, 44px); border-radius: var(--r-tile); background: #fff; }
@@ -1523,6 +1568,28 @@ html:not(.js) .wt { display: none; }
     .av-end__go { grid-column: 1; grid-row: auto; align-items: flex-start; }
     .av-plan__form, .av-redo { padding: 18px; }
     .av-plan__form .field input, .av-redo input { font-size: 16px; }   /* no iOS zoom on focus */
+}
+
+@media (max-width: 900px) {
+    .av-eyes__grid { grid-template-columns: minmax(0, 1fr); }
+    .av-kit-item { padding: 16px; }
+    .av-code { font-size: 12px; }
+}
+
+/* save as PDF: the report only, on white, every section open (aivis.js opens folded ones) */
+@media print {
+    .dock, .tb, .tb-sheet, .fx, .cursor, .av-intro, .av-plan__form, .av-end, .av-rep__tools, .av-send, .av-id__fix, .av-prompt__go, .av-chip, .ck, .skip, .mbrand { display: none !important; }
+    .av-res { padding-top: 0 !important; }
+    .av-rep::before { content: "ShiftTech  ·  shifttechgs.com"; display: block; margin-bottom: 14px; font-size: 12px; color: var(--lime-ink); }
+    body, .av-res > * { background: #fff !important; }
+    .av-res { padding: 0; gap: 18px; }
+    .av-plan { background: #fff !important; color: var(--ink); border: 1px solid var(--line); grid-template-columns: 1fr; }
+    .av-plan .sp-k, .av-plan__p, .av-plan__alt, .av-plan__alt .ln { color: var(--ink); }
+    .av-plan__alt::after { content: " shifttechgs.com/contact"; }
+    .av-code { max-height: none; overflow: visible; white-space: pre-wrap; background: #f3f5f4 !important; color: #10201b !important; }
+    .av-doc { max-height: none; overflow: visible; }
+    .av-rep, .av-top, .av-eyes, .av-kit, .av-ask, .av-all { padding: 0; }
+    .av-kit-item, .av-issue, .av-check, .av-fact { break-inside: avoid; }
 }
 
 /* links into the potential check: under the strategy page's leak, and a card on the contact page */

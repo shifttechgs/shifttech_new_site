@@ -253,6 +253,7 @@ class SiteScanner
             'score'    => $max > 0 ? (int) round(100 * $got / $max) : 0,
             'fixes'    => $fixes,
             'crawlers' => $crawlers,
+            'page'     => $this->pageData($doc, $xp, $home, $title, $metaDesc, $body, $words, $types, $links, $profiles),
         ];
     }
 
@@ -445,6 +446,98 @@ class SiteScanner
         libxml_use_internal_errors($prev);
 
         return $doc;
+    }
+
+    /**
+     * What a machine reads from the page, for "through ChatGPT's eyes" and the fix kit: the heading
+     * outline, the start of the plain text, images without a description, structured data, contact
+     * details, profile and menu links, question-and-answer pairs, and the website builder. Kept
+     * small, since it is stored with every report.
+     */
+    private function pageData(DOMDocument $doc, DOMXPath $xp, array $home, string $title, string $metaDesc, string $body, int $words, array $types, array $links, array $profiles): array
+    {
+        $clip = fn (string $s, int $n) => mb_strimwidth(trim(preg_replace('/\s+/u', ' ', $s)), 0, $n, '…');
+        $host = strtolower((string) parse_url($home['url'], PHP_URL_HOST));
+
+        $outline = [];
+        foreach ($xp->query('//h1|//h2|//h3') as $h) {
+            $t = $clip($h->textContent, 90);
+            if ($t !== '' && count($outline) < 16) $outline[] = ['level' => (int) substr($h->nodeName, 1), 'text' => $t];
+        }
+
+        $imgs = iterator_to_array($xp->query('//body//img'));
+        $noAlt = array_filter($imgs, fn ($i) => trim($i->getAttribute('alt')) === '' && $i->getAttribute('role') !== 'presentation' && $i->getAttribute('aria-hidden') !== 'true');
+
+        // the phone number: a tel: link first, else a South African number written on the page
+        $phone = null;
+        foreach ($links as $h) {
+            if (str_starts_with(strtolower($h), 'tel:')) { $phone = trim(rawurldecode(substr($h, 4))); break; }
+        }
+        $phoneLinked = $phone !== null;
+        if (! $phone && preg_match('/(\+27|\b0)[\s-]?\(?\d{2}\)?[\s-]?\d{3}[\s-]?\d{4}\b/', $body, $m)) $phone = trim($m[0]);
+        $email = null;
+        foreach ($links as $h) {
+            if (str_starts_with(strtolower($h), 'mailto:')) { $email = strtok(substr($h, 7), '?'); break; }
+        }
+
+        // menu links on the same site, with their words, for llms.txt
+        $menu = [];
+        foreach ($xp->query('//nav//a[@href] | //header//a[@href]') ?: [] as $a) {
+            $href = trim($a->getAttribute('href'));
+            $text = $clip($a->textContent, 40);
+            if ($text === '' || $href === '' || preg_match('#^(\#|tel:|mailto:|javascript:)#i', $href)) continue;
+            $abs = str_starts_with($href, 'http') ? $href : rtrim($this->origin($home['url']), '/') . '/' . ltrim($href, '/');
+            if (strtolower((string) parse_url($abs, PHP_URL_HOST)) !== $host) continue;
+            $menu[$abs] ??= $text;
+            if (count($menu) >= 10) break;
+        }
+
+        // questions on the page with the text that follows them, for FAQ structured data
+        $qa = [];
+        foreach ($xp->query('//h2|//h3|//h4|//summary|//dt') as $h) {
+            $q = $clip($h->textContent, 140);
+            if (! str_ends_with($q, '?') || count($qa) >= 6) continue;
+            $answer = '';
+            for ($n = $h->nextSibling; $n && mb_strlen($answer) < 400; $n = $n->nextSibling) {
+                if ($n instanceof \DOMElement && preg_match('/^(h[1-6]|summary|dt)$/', $n->nodeName)) break;
+                $answer .= ' ' . $n->textContent;
+            }
+            if (trim($answer) === '' && $h->parentNode) {
+                for ($n = $h->parentNode->nextSibling; $n && trim($answer) === ''; $n = $n->nextSibling) $answer .= ' ' . $n->textContent;
+            }
+            $answer = $clip($answer, 300);
+            if ($answer !== '') $qa[] = ['q' => $q, 'a' => $answer];
+        }
+
+        $html = $home['html'];
+        $gen = strtolower((string) $this->attr($xp, '//meta[@name="generator"]', 'content'));
+        $platform = match (true) {
+            str_contains($gen, 'wordpress') || str_contains($html, '/wp-content/') => 'WordPress',
+            str_contains($gen, 'wix') || str_contains($html, 'static.wixstatic.com') => 'Wix',
+            str_contains($gen, 'squarespace') || str_contains($html, 'squarespace.com') => 'Squarespace',
+            str_contains($gen, 'webflow') || str_contains($html, 'webflow.com') => 'Webflow',
+            str_contains($html, 'cdn.shopify.com') => 'Shopify',
+            str_contains($gen, 'godaddy') || str_contains($html, 'img1.wsimg.com') => 'GoDaddy Website Builder',
+            default => null,
+        };
+
+        return [
+            'title'       => $clip($title, 120),
+            'description' => $clip($metaDesc, 200),
+            'outline'     => $outline,
+            'text'        => $clip($body, 700),
+            'words'       => $words,
+            'images'      => count($imgs),
+            'images_bare' => count($noAlt),
+            'types'       => array_values(array_unique($types)),
+            'phone'       => $phone,
+            'phone_link'  => $phoneLinked,
+            'email'       => $email,
+            'profiles'    => array_values(array_slice(array_unique($profiles), 0, 6)),
+            'menu'        => array_map(fn ($u, $t) => ['url' => $u, 'text' => $t], array_keys($menu), $menu),
+            'qa'          => $qa,
+            'platform'    => $platform,
+        ];
     }
 
     private function visibleText(DOMDocument $doc): string

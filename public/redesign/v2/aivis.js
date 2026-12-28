@@ -101,6 +101,16 @@
 
         res.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', () => copy(b.dataset.copy, b)));
         res.querySelectorAll('[data-copy-first]').forEach((a) => a.addEventListener('click', () => copy(a.dataset.copyFirst)));
+        // the fix kit: copy a snippet's exact text
+        res.querySelectorAll('[data-copy-from]').forEach((b) => b.addEventListener('click', () => {
+            const src = document.getElementById(b.dataset.copyFrom);
+            if (src) copy(src.textContent, b);
+        }));
+        // save as PDF: the browser's print dialog, with every folded section opened first
+        res.querySelectorAll('[data-print]').forEach((b) => b.addEventListener('click', () => {
+            track('aivis_print');
+            window.print();
+        }));
 
         // "check another site" / "check again" bring the address box back without a page load
         // ("check again" keeps this site's address in it)
@@ -213,6 +223,14 @@
             }
         });
     }
+
+    // print (save as PDF) shows every check, then folds them back the way they were
+    let folded = [];
+    window.addEventListener('beforeprint', () => {
+        folded = [...document.querySelectorAll('.av-res details:not([open])')];
+        folded.forEach((d) => { d.open = true; });
+    });
+    window.addEventListener('afterprint', () => folded.forEach((d) => { d.open = false; }));
 
     // back and forward between the form and a result reload the page for that address
     window.addEventListener('popstate', () => location.reload());
