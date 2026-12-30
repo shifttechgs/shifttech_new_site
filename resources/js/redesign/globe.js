@@ -302,7 +302,7 @@ export function createGlobe(root, { renderer, handoff }) {
     if (explore) explore.addEventListener('click', () => { vx += 0.09; });
 
     const v = new Vector3(), w = new Vector3();
-    const out = { x: 0, y: 0, fold: 0, background: new Color(0x07181a) };   // the page's night: Mads green blended with black
+    const out = { x: 0, y: 0, fold: 0, background: new Color(0x020e09) };   // the page’s night: --space in redesign.css
     let drift = 0, landed = false, flash = -1e9;
     const update = (now, dt, rect) => {
         readScroll();

@@ -586,7 +586,7 @@
             const y = Math.sin(ph) * amp * f + Math.sin(ph * 0.53 + 1.3) * amp * 0.35 * f;
             ctx.drawImage(tex, x, 0, 1, fh, x, top + y, 1.6, fh);
             const slope = Math.cos(ph) * f;                         // facing the light or turned away
-            ctx.fillStyle = slope > 0 ? `rgba(255,255,255,${slope * 0.16})` : `rgba(7,24,26,${-slope * 0.22})`;
+            ctx.fillStyle = slope > 0 ? `rgba(255,255,255,${slope * 0.16})` : `rgba(2,14,9,${-slope * 0.22})`;
             ctx.fillRect(x, top + y, 1.6, fh);
         }
     };

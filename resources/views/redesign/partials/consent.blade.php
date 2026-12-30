@@ -1,4 +1,6 @@
-{{-- Cookie popup ("Data protection"), bottom left, on every public page.
+{{-- Cookie popup ("Data protection"), bottom left, on every public page. On phones it is a slim
+     bar (short text, one row of buttons), at the top on the home page so the hero stays clear;
+     Settings opens it in full.
 
      Shown until the visitor chooses, then again after 12 months, or when they press
      "Cookie settings" in the footer (any element with [data-consent-open]).
@@ -12,7 +14,7 @@
     <p class="ck__eb" id="ck-title">Data protection</p>
     <div class="ck__main">
         <h2 class="ck__h">A quick note about cookies.</h2>
-        <p class="ck__p" id="ck-text">We only use what's necessary and, with your consent, statistics to improve the website. The choice is yours. More in our <a class="ln ln--on" href="{{ url('/privacy') }}#cookies">privacy notice</a>.</p>
+        <p class="ck__p" id="ck-text"><span class="ck__long">We only use what's necessary and, with your consent, statistics to improve the website. The choice is yours. More in our</span><span class="ck__short">OK to use cookies for visit statistics? See our</span> <a class="ln ln--on" href="{{ url('/privacy') }}#cookies">privacy notice</a>.</p>
     </div>
 
     <div class="ck__set" id="ck-set" hidden>

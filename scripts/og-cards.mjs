@@ -55,7 +55,7 @@ h1 { margin-top: 18px; font-weight: 400; font-size: ${size(c.h)}px; line-height:
 .pts b { display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: #00302e; }
 .pts b::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #84b63a; }
 .pts p { margin-top: 8px; font-size: 19px; line-height: 1.3; letter-spacing: -.01em; color: #10201b; }
-.art { position: relative; overflow: hidden; background: #07181a; }
+.art { position: relative; overflow: hidden; background: #020e09; }
 .art > img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .art--collage { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 6px; padding: 6px; }
 .art--collage img { width: 100%; height: 100%; object-fit: cover; display: block; }
