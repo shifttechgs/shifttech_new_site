@@ -2463,6 +2463,7 @@ body:has(.dock--top) .ck { bottom: 10px; }
 .ck__h { margin: 0 0 6px; font-size: 18px; font-weight: 600; letter-spacing: -.03em; line-height: 1.25; }
 .ck__p { margin: 0; color: rgb(244 242 234 / .74); }
 .ck__p a { color: var(--ice); }
+.ck__short { display: none; }
 .ck__set { display: grid; gap: 8px; margin-top: 16px; }
 .ck__set[hidden] { display: none; }
 .ck__opt {
@@ -2503,6 +2504,16 @@ label.ck__opt { cursor: pointer; }
     /* clear the tab bar and the start disc that rises 30px above it */
     .ck, body:has(.dock--top) .ck { left: 12px; right: 12px; width: auto; bottom: calc(var(--tb-gap) + var(--tb-h) + 40px); padding: 18px 18px 16px; }
     .ck__btn--go, .ck__btns .ck__btn:not(.ck__btn--ln) { flex: 1 1 auto; justify-content: center; }
+    /* a slim bar until Settings is opened */
+    .ck:not(.is-set) { padding: 12px 14px; font-size: 13px; line-height: 1.4; }
+    .ck:not(.is-set) :is(.ck__eb, .ck__h, .ck__long) { display: none; }
+    .ck:not(.is-set) .ck__short { display: inline; }
+    .ck:not(.is-set) .ck__btns { flex-wrap: nowrap; gap: 6px; margin-top: 10px; }
+    .ck:not(.is-set) .ck__btn { height: 44px; padding: 0 12px; white-space: nowrap; }
+    .ck:not(.is-set) .ck__btn--ln { padding: 0 6px; }
+    /* home: at the top, over the drum, so the hero's line and button are never covered */
+    body:has(.dr) .ck { top: calc(12px + env(safe-area-inset-top, 0px)); bottom: auto; translate: 0 -14px; }
+    body:has(.dr) .ck.is-in { translate: none; }
 }
 @media (prefers-reduced-motion: reduce) {
     .ck { transition: opacity .2s; translate: none; }
