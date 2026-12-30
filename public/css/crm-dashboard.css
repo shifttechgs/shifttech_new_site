@@ -1,0 +1,252 @@
+/* ==========================================================================
+   LUMINII DASHBOARD (/luminii). One solid card, the brief, in the home page green-black. Every other card is frosted
+   glass over a pale ground with a few flat shapes on it, which is what the glass has to blur.
+   ========================================================================== */
+
+.dsh {
+    --cream: #f4f2ea; --late: #b02c2c; --tint: rgb(16 32 27 / .055);
+    --t1: var(--lx-ink); --t2: rgb(16 32 27 / .72); --rule: var(--lx-line); --hover: var(--tint); --track: rgb(16 32 27 / .09);
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1rem;
+    font-size: 1rem; color: var(--t1); font-variant-numeric: tabular-nums;
+}
+.dsh :is(h1, h2, p, ul, ol) { margin: 0; padding: 0; }
+.dsh :is(ul, ol) { list-style: none; }
+.dsh [hidden] { display: none !important; }
+.dsh a { color: inherit; text-decoration: none; }
+.dsh :is(a, button):focus-visible { outline: 2px solid var(--lx-lime); outline-offset: 2px; }
+.dsh-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+.dsh-card { position: relative; min-width: 0; display: flex; flex-direction: column; padding: 1.5rem; border-radius: var(--lx-r); color: var(--t1); background: rgb(255 255 255 / .56); -webkit-backdrop-filter: blur(34px) saturate(1.2); backdrop-filter: blur(34px) saturate(1.2); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .75), 0 10px 30px -18px rgb(2 14 9 / .28); }
+@media (prefers-reduced-transparency: reduce) { .dsh-card { background: #fff; } }
+.lx-content:has(> .dsh) { animation: none; opacity: 1; transform: none; will-change: auto; } /* a fading parent would switch the frosting off */
+@media (min-width: 1240px) and (min-height: 660px) { .lx-main:has(.dsh:not(.is-page)) .lx-top { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+.dsh h2 { font-size: 1.3rem; font-weight: 450; letter-spacing: -.035em; line-height: 1.25; color: var(--t1); }
+.dsh header { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; color: var(--t2); white-space: nowrap; }
+.dsh :is(header, .dsh-fix) a { text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.dsh :is(header, .dsh-fix) a:hover { color: var(--t1); text-decoration-color: currentColor; }
+.dsh .dsh-foot { margin-top: auto; padding-top: .9rem; color: var(--t2); }
+.dsh .dsh-fix { margin-top: .9rem; line-height: 1.45; color: var(--t2); }
+.dsh-fix a { white-space: nowrap; color: var(--t1); }
+.dsh-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; height: 2.6rem; padding: 0 1.15rem; border-radius: var(--lx-r-sm); background: var(--lx-deep); color: #fff !important; font-weight: 500; white-space: nowrap; transition: background .18s; }
+.dsh-btn:hover, .dsh-todo a:hover .dsh-btn { background: var(--lx-deep-2); }
+
+/* the greeting sits in the top bar; small screens have no room there, so it opens the page */
+.dsh .dsh-hello { grid-column: 1 / -1; font-size: 2.1rem; font-weight: 350; letter-spacing: -.05em; line-height: 1.1; }
+.dsh-hello small { display: block; margin-bottom: .2rem; font-size: 1rem; font-weight: 400; letter-spacing: 0; color: var(--t2); }
+@media (min-width: 1024px) { .dsh .dsh-hello { display: none; } }
+
+/* ── the brief ── */
+.dsh-money { grid-column: 1 / -1; }
+.dsh > .dsh-money {
+    --t1: #fff; --t2: rgb(244 242 234 / .74); --rule: rgb(244 242 234 / .15); --tint: rgb(244 242 234 / .1); --late: #ffa38f; --in: #9ccb4e; --due: var(--cream);
+    background: var(--lx-deep); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 18px 40px -22px rgb(2 14 9 / .6);
+}
+.dsh-money .dsh-btn { background: var(--lx-lime); color: #020e09 !important; }
+.dsh-money .dsh-btn:hover { background: #9ccb4e; }
+.dsh-money .dsh-view { container-type: inline-size; }
+.dsh-switch { position: absolute; z-index: 1; top: 1.3rem; right: 1.5rem; display: flex; padding: 3px; border-radius: var(--lx-r-sm); background: var(--tint); }
+.dsh-switch button { padding: .35rem .85rem; border: 0; border-radius: 4px; background: none; font: inherit; line-height: 1.35; color: var(--t2); cursor: pointer; }
+.dsh-switch button:hover { color: var(--t1); }
+.dsh-switch button[aria-pressed="true"] { background: var(--cream); color: #020e09; font-weight: 500; }
+.dsh .dsh-money__say { padding-right: 15rem; font-size: clamp(1.7rem, 3.75cqi, 2.9rem); font-weight: 350; line-height: 1.14; letter-spacing: -.05em; font-variant-numeric: proportional-nums; }
+.dsh-money__say span { display: block; }
+.dsh-money__say [data-b] { color: var(--t2); }
+
+.dsh .dsh-facts { display: flex; margin-top: 1.2rem; }
+.dsh-facts li { flex: 1 1 auto; min-width: 0; }
+.dsh-facts li + li { padding-left: 1.1rem; border-left: 1px solid var(--rule); }
+.dsh-facts a { display: grid; grid-template-columns: auto 1fr; column-gap: .5rem; align-items: baseline; white-space: nowrap; }
+.dsh-facts span { grid-column: 1 / -1; font-size: .9375rem; color: var(--t2); }
+.dsh-facts a:hover span { color: var(--t1); }
+.dsh-facts b { font-size: 1.45rem; font-weight: 450; letter-spacing: -.035em; line-height: 1.3; }
+.dsh-facts em { font-style: normal; font-size: .9375rem; color: var(--t2); }
+.dsh-facts .is-late { color: var(--late); }
+
+.dsh-chart { --foot: 1.7rem; flex: 1; display: flex; margin-top: 1.4rem; padding-bottom: var(--foot); }
+.dsh-plot { position: relative; flex: 1; min-height: 190px; margin-left: 2.7rem; }
+.dsh-grid { position: absolute; bottom: calc(var(--v) * 100%); left: 0; right: 0; height: 0; border-top: 1px solid var(--rule); font-size: .875rem; line-height: 0; color: var(--t2); text-indent: -2.7rem; white-space: nowrap; }
+.dsh-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.dsh-plot path { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
+.dsh-plot .is-in-fill { fill: rgb(156 203 78 / .2); }
+.dsh-plot .is-due-fill { fill: rgb(244 242 234 / .08); }
+.dsh-plot path.is-in { stroke: var(--in); stroke-width: 2.5; }
+.dsh-plot path.is-due { stroke: var(--due); stroke-width: 2.25; stroke-dasharray: 1 6; }
+.dsh-months { position: absolute; inset: 0 0 calc(var(--foot) * -1); display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+.dsh-m { position: relative; padding: 0; border: 0; background: none; font: inherit; color: var(--t2); cursor: pointer; }
+.dsh .dsh-m:focus-visible { outline-offset: -2px; }
+.dsh-m > span { position: absolute; left: 0; right: 0; bottom: 0; line-height: 1; text-align: center; font-size: .9375rem; }
+.dsh-m::before { content: ""; position: absolute; left: 50%; top: 0; bottom: var(--foot); width: 1px; background: rgb(244 242 234 / .4); opacity: 0; }
+.dsh-m i { position: absolute; left: 50%; bottom: calc(var(--foot) - 6px + var(--v) * (100% - var(--foot))); width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; border: 2.5px solid var(--lx-deep); opacity: 0; transform: scale(.4); transition: opacity .15s, transform .15s; }
+.dsh-m i.is-in { background: var(--in); }
+.dsh-m i.is-due { background: var(--due); }
+.dsh-m.is-on { color: var(--t1); }
+.dsh-m.is-on > span { font-weight: 600; }
+.dsh-m.is-on::before, .dsh-m.is-on i { opacity: 1; transform: none; }
+
+.dsh-decide { display: flex; align-items: center; gap: .6rem 1.4rem; margin-top: 1rem; }
+.dsh-decide p { flex: 1; font-size: 1.0625rem; font-weight: 500; line-height: 1.3; }
+.dsh-key { display: flex; gap: 1.1rem; font-size: .9375rem; color: var(--t2); white-space: nowrap; }
+.dsh-key span { display: inline-flex; align-items: center; gap: .5rem; }
+.dsh-key i { width: 16px; border-top: 2.5px solid var(--in); }
+.dsh-key i.is-due { border-top: 2.5px dotted var(--due); }
+
+/* ── needs you ── */
+.dsh-todo { grid-column: 1 / -1; }
+.dsh .dsh-todo ol { flex: 1; display: flex; flex-direction: column; margin-top: .8rem; }
+.dsh-todo li { display: grid; align-items: center; }
+.dsh-todo li:nth-child(n + 3) { border-top: 1px solid var(--rule); }
+.dsh-todo li a { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 0 -.6rem; padding: .6rem; border-radius: var(--lx-r-sm); transition: background .15s; }
+.dsh-todo li a:hover { background: var(--hover); }
+.dsh-todo__what { min-width: 0; font-weight: 500; letter-spacing: -.01em; line-height: 1.28; overflow-wrap: anywhere; }
+.dsh-todo__what small { display: block; font-size: .9rem; font-weight: 400; letter-spacing: 0; color: var(--t2); }
+.dsh-todo__fig { flex: none; max-width: 45%; text-align: right; color: var(--t2); }
+.dsh-todo__fig.is-late { color: var(--late); font-weight: 500; }
+.dsh-todo li.is-first { margin-bottom: .4rem; }
+.dsh-todo .is-first a { flex-wrap: wrap; margin: 0; padding: 1rem; background: var(--tint); gap: .7rem 1rem; }
+.dsh-todo .is-first .dsh-todo__what { flex: 1; font-size: 1.2rem; font-weight: 450; letter-spacing: -.03em; }
+.dsh-todo .is-first small { margin-top: .15rem; letter-spacing: 0; }
+.dsh-todo .is-first .dsh-todo__fig { align-self: flex-start; font-size: 1.2rem; letter-spacing: -.03em; }
+.dsh-todo .is-first .dsh-btn { width: 100%; }
+
+/* ── the four below ── */
+.dsh-inv, .dsh-rec, .dsh-leads { grid-column: span 2; }
+
+.dsh-donut { margin-top: 1rem; }
+.dsh-donut__pic { position: relative; width: min(12rem, 100%); margin: 0 auto; }
+.dsh-donut svg { display: block; width: 100%; transform: rotate(-90deg); overflow: visible; pointer-events: none; } /* its turned box can lie over the list, so only the slices take the pointer */
+.dsh-donut circle[data-n] { pointer-events: stroke; }
+.dsh-donut circle { fill: none; stroke-width: 11; transition: opacity .18s, stroke-width .18s; }
+.dsh .dsh-donut__track { stroke: var(--track); }
+.dsh-donut.is-picking circle[data-n]:not(.is-on) { opacity: .3; }
+.dsh .dsh-donut circle.is-on { stroke-width: 14; }
+.dsh-donut__mid { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; color: var(--t2); }
+.dsh-donut__mid b { display: block; font-size: 2rem; font-weight: 350; letter-spacing: -.05em; line-height: 1.1; font-variant-numeric: proportional-nums; color: var(--t1); white-space: nowrap; }
+.dsh .dsh-list { margin-top: 1rem; }
+.dsh-list li > * { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; align-items: center; gap: .6rem; margin: 0 -.5rem; padding: .3rem .5rem; border-radius: 4px; transition: background .15s; }
+.dsh-list li.is-on > * { background: var(--hover); }
+.dsh-list i { width: 8px; height: 8px; border-radius: 50%; }
+.dsh-list span { display: flex; align-items: baseline; gap: .5rem; min-width: 0; white-space: nowrap; }
+.dsh-list em { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-style: normal; color: var(--t2); }
+.dsh-list small { flex: none; font-size: .9rem; color: var(--t2); }
+.dsh-list b { font-weight: 500; white-space: nowrap; }
+
+/* ── the next 14 days ── */
+.dsh-days { grid-column: 1 / -1; }
+.dsh .dsh-strip { position: relative; display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); margin-top: 1rem; }
+.dsh-strip li { position: relative; padding-bottom: .7rem; text-align: center; color: var(--t2); }
+.dsh-strip span { display: block; font-size: .8125rem; }
+.dsh-strip b { display: grid; place-items: center; width: 1.95rem; max-width: 100%; aspect-ratio: 1; margin: .15rem auto 0; border-radius: 50%; font-size: 1.05rem; font-weight: 450; color: var(--t1); }
+.dsh-strip .is-off b { color: var(--t2); }
+.dsh-strip .has::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 14px; height: 3px; margin-left: -7px; border-radius: 2px; background: var(--lx-lime); }
+.dsh-strip .is-today b { background: var(--lx-deep); color: #fff; }
+.dsh .dsh-agenda { margin-top: .8rem; border-top: 1px solid var(--rule); padding-top: .4rem; }
+.dsh-agenda li + li { border-top: 1px solid var(--rule); }
+.dsh-agenda a { display: grid; grid-template-columns: 5.4rem minmax(0, 1fr) auto; gap: .75rem; margin: 0 -.6rem; padding: .55rem .6rem; border-radius: var(--lx-r-sm); transition: background .15s; }
+.dsh-agenda a:hover { background: var(--hover); }
+.dsh-agenda :is(time, span) { color: var(--t2); }
+.dsh-agenda b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.dsh .dsh-quiet { padding: .55rem 0; border-top: 1px solid var(--rule); color: var(--t2); }
+
+/* the charts draw themselves once */
+@media (prefers-reduced-motion: no-preference) {
+    .dsh-plot svg { animation: dsh-wipe 1s cubic-bezier(.65, 0, .2, 1) both; }
+    .dsh-donut svg { animation: dsh-turn .9s cubic-bezier(.16, 1, .3, 1) both; }
+    @keyframes dsh-wipe { from { clip-path: inset(-10px 100% -10px -10px); } to { clip-path: inset(-10px -10px -10px -10px); } }
+    @keyframes dsh-turn { from { transform: rotate(-190deg); opacity: 0; } }
+}
+
+@media (max-width: 720px) {
+    .dsh { gap: .9rem; }
+    .dsh > .dsh-card { grid-column: 1 / -1; padding: 1.2rem; }
+    .dsh-switch { position: static; align-self: flex-start; margin-bottom: 1rem; }
+    .dsh .dsh-money__say { padding: 0; }
+    .dsh .dsh-facts { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem 1rem; }
+    .dsh-facts li + li { padding: 0; border: 0; }
+    .dsh-plot { min-height: 160px; margin-left: 2.4rem; }
+    .dsh-grid { text-indent: -2.4rem; font-size: .8125rem; }
+    .dsh-m > span { font-size: .8125rem; }
+    .dsh-decide { flex-wrap: wrap; }
+    .dsh-decide p { flex: 1 0 100%; order: 1; }
+    .dsh-decide .dsh-btn { width: 100%; order: 2; }
+    .dsh .dsh-strip { grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: .5rem; }
+    .dsh-agenda a { grid-template-columns: 5.2rem minmax(0, 1fr); gap: 0 .75rem; }
+    .dsh-agenda b { white-space: normal; }
+    .dsh-agenda span { grid-column: 2; }
+}
+
+/* ── Laptops and up: the whole dashboard fits the window. The circles and the chart take whatever
+      height is left; if the content ever needs more, the page scrolls instead of cutting. ── */
+@media (min-width: 1240px) and (min-height: 660px) {
+    .lx-content:has(> .dsh) { padding-block: 4px 14px; }
+    .dsh {
+        height: calc(100dvh - 68px - 18px); gap: 12px;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.5fr);
+        grid-template-rows: minmax(min-content, 1.24fr) minmax(min-content, 1fr);
+        grid-template-areas: "money money money todo" "inv rec leads days";
+    }
+    .dsh > .dsh-card { grid-column: auto; padding: 1rem 1.15rem; }
+    .dsh > .dsh-money { grid-area: money; padding: 1.1rem 1.35rem; } .dsh > .dsh-todo { grid-area: todo; }
+    .dsh > .dsh-inv { grid-area: inv; } .dsh > .dsh-rec { grid-area: rec; }
+    .dsh > .dsh-leads { grid-area: leads; } .dsh > .dsh-days { grid-area: days; }
+    .dsh h2 { font-size: 1.2rem; }
+    .dsh-switch { top: 1.05rem; right: 1.2rem; }
+    .dsh .dsh-facts { margin-top: .8rem; }
+    .dsh-chart { margin-top: 1.1rem; }
+    .dsh-plot { min-height: 74px; }
+    .dsh-decide { margin-top: .7rem; }
+    .dsh-btn { height: 2.35rem; }
+
+    .dsh .dsh-todo ol { margin-top: .6rem; }
+    .dsh-todo li:not(.is-first) { flex: 1; }
+    .dsh-todo li a { padding-block: .25rem; }
+    .dsh-todo .is-first a { padding: .8rem .9rem .9rem; }
+
+    .dsh-donut { flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: .3rem; }
+    .dsh-donut__pic { flex: 1 1 0; width: 100%; min-height: 80px; margin: .2rem 0 0; container-type: size; }
+    .dsh-donut svg { position: absolute; inset: 0; height: 100%; }
+    .dsh .dsh-donut__mid b { font-size: max(1.05rem, 17cqmin); }
+    .dsh-donut__mid span { font-size: clamp(.8rem, 8cqmin, 1.05rem); line-height: 1.2; }
+    .dsh .dsh-list { margin-top: .5rem; }
+    .dsh-list li > * { padding-block: .08rem; line-height: 1.34; }
+    .dsh-list small { display: none; } /* the dates are in Next 14 days */
+    .dsh .dsh-foot { padding-top: .3rem; font-size: .9375rem; line-height: 1.3; }
+    .dsh .dsh-fix { margin-top: .4rem; line-height: 1.35; font-size: .9375rem; }
+
+    .dsh .dsh-strip { margin-top: .7rem; }
+    .dsh .dsh-agenda { display: flex; flex-direction: column; margin-top: .6rem; padding-top: .2rem; }
+    .dsh-agenda li { flex: 0 1 3rem; display: grid; align-items: center; }
+    .dsh-agenda a { padding-block: .2rem; }
+}
+@media (min-width: 1600px) and (min-height: 860px) {
+    .dsh { gap: 14px; grid-template-rows: minmax(min-content, 1.28fr) minmax(min-content, 1fr); }
+    .dsh > .dsh-card { padding: 1.4rem 1.5rem; }
+    .dsh > .dsh-money { padding: 1.6rem 1.8rem; }
+    .dsh h2 { font-size: 1.4rem; }
+    .dsh-switch { top: 1.5rem; right: 1.6rem; }
+    .dsh .dsh-facts { margin-top: 1.3rem; }
+    .dsh-facts b { font-size: 1.7rem; }
+    .dsh-chart { margin-top: 1.6rem; }
+    .dsh-decide { margin-top: 1rem; }
+    .dsh-btn { height: 2.7rem; }
+    .dsh .dsh-todo ol { margin-top: 1rem; }
+    .dsh-todo .is-first a { padding: 1.2rem; }
+    .dsh-todo .is-first :is(.dsh-todo__what, .dsh-todo__fig) { font-size: 1.4rem; }
+    .dsh-list li > * { padding-block: .22rem; }
+}
+@media (min-width: 1240px) and (min-height: 660px) and (max-height: 727px) {
+    .dsh { gap: 10px; height: calc(100dvh - 68px - 14px); }
+    .lx-content:has(> .dsh) { padding-block: 2px 12px; }
+    .dsh > .dsh-card { padding: .75rem 1rem; }
+    .dsh > .dsh-money { padding: .85rem 1.1rem; }
+    .dsh-switch { top: .8rem; right: 1rem; }
+    .dsh-plot { min-height: 62px; }
+    .dsh-donut__pic { min-height: 66px; }
+    .dsh-list li > * { padding-block: 0; line-height: 1.28; }
+    .dsh-todo .is-first a { padding: .6rem .8rem .7rem; }
+    .dsh-todo__what { line-height: 1.2; }
+    .dsh-btn { height: 2.1rem; }
+    .dsh .dsh-facts { margin-top: .5rem; }
+    .dsh-chart { margin-top: .9rem; }
+    .dsh-todo li a { padding-block: .1rem; }
+}

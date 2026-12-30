@@ -17,16 +17,16 @@
     ]]);
 @endphp
 
-<a href="{{ route('crm.projects.index') }}" class="lxl-crumb">← Projects</a>
+<x-slot:heading><span class="lx-hello"><small><a href="{{ route('crm.projects.index') }}">Back to projects</a></small><b>Project</b></span></x-slot:heading>
 
 <div class="lxl-hero">
     <span class="lxj-type lxj-type--lg lxj-type--{{ strtolower($p->project_type ?? 'build') }}">{{ mb_substr($p->project_type ?? 'B', 0, 1) }}</span>
     <div style="min-width:0">
         <h1>{{ $p->job_title }}</h1>
         <div class="lxl-hero__meta">
-            @if ($p->client)<a href="{{ route('crm.clients.show', $p->client) }}" class="lx-link">{{ $p->client->full_name }}{{ $p->client->company ? ' · ' . $p->client->company : '' }}</a>@endif
+            @if ($p->client)<a href="{{ route('crm.clients.show', $p->client) }}" class="lx-link">{{ $p->client->full_name }}{{ $p->client->company ? ', ' . $p->client->company : '' }}</a>@endif
             <span class="lxl-id">{{ $p->job_id }}</span>
-            <span>{{ $p->project_type }} · {{ \App\Models\Job::PRICING[$p->pricing_model] ?? $p->pricing_model }}</span>
+            <span>{{ $p->project_type }}, {{ \App\Models\Job::PRICING[$p->pricing_model] ?? $p->pricing_model }}</span>
             <span class="lxj-health lxj-health--{{ $health['tone'] }}"><i></i>{{ $health['label'] }}</span>
         </div>
     </div>
@@ -76,13 +76,13 @@
                 <div class="lx-card lxl-stat"><span class="lx-k">Progress</span><span class="lxl-stat__v">{{ $progress }}%</span>
                     <div class="lxj-bar" style="margin-top:.5rem"><i style="width: {{ $progress }}%"></i></div>
                     <span class="lxl-stat__s">{{ $p->tasks->where('status', 'Done')->count() }} of {{ $p->tasks->count() }} tasks done</span></div>
-                <div class="lx-card lxl-stat"><span class="lx-k">Budget</span><span class="lxl-stat__v">{{ $p->budget_amount ? $money($p->budget_amount) : '—' }}</span>
+                <div class="lx-card lxl-stat"><span class="lx-k">Budget</span><span class="lxl-stat__v">{{ $p->budget_amount ? $money($p->budget_amount) : 'None' }}</span>
                     @if ($budget['burn'] !== null)<div class="lxj-bar lxj-bar--burn {{ $budget['burn'] > 100 ? 'is-over' : ($budget['burn'] - $progress > 20 ? 'is-warn' : '') }}" style="margin-top:.5rem"><i style="width: {{ min(100, $budget['burn']) }}%"></i></div>@endif
                     <span class="lxl-stat__s">{{ $budget['budget_hours'] ? $fmtH($budget['hours']) . ' of ' . $fmtH($budget['budget_hours']) . ' used (' . $budget['burn'] . '%)' : ($budget['hours'] ? $fmtH($budget['hours']) . ' logged, no hours budget' : 'No hours budget') }}</span></div>
                 <div class="lx-card lxl-stat"><span class="lx-k">Invoiced</span><span class="lxl-stat__v">{{ $money($invoiced) }}</span>
-                    <span class="lxl-stat__s">{{ $money($paid) }} paid{{ $p->budget_amount ? ' · ' . round($invoiced / max(1, (float) $p->budget_amount) * 100) . '% of budget' : '' }}</span></div>
+                    <span class="lxl-stat__s">{{ $money($paid) }} paid{{ $p->budget_amount ? ', ' . round($invoiced / max(1, (float) $p->budget_amount) * 100) . '% of budget' : '' }}</span></div>
                 <div class="lx-card lxl-stat {{ $p->target_date && $p->target_date->lt($today) && $p->isOpen() ? 'lxl-stat--alert' : '' }}"><span class="lx-k">Target launch</span>
-                    <span class="lxl-stat__v">{{ $p->target_date ? $p->target_date->format('d M') : '—' }}</span>
+                    <span class="lxl-stat__v">{{ $p->target_date ? $p->target_date->format('d M') : 'None' }}</span>
                     <span class="lxl-stat__s">
                         @if (! $p->target_date) Set a date on Edit
                         @elseif ($p->launched_at) Launched {{ $p->launched_at->tz('Africa/Johannesburg')->format('d M Y') }}
@@ -107,7 +107,7 @@
             </div>
 
             <div class="lx-card">
-                <div class="lx-card__head"><h2 class="lx-card__title">Next milestones</h2><a href="?tab=milestones" class="lx-link" @click.prevent="tab = 'milestones'">All milestones →</a></div>
+                <div class="lx-card__head"><h2 class="lx-card__title">Next milestones</h2><a href="?tab=milestones" class="lx-link" @click.prevent="tab = 'milestones'">All milestones</a></div>
                 <div class="lxl-body">
                     @forelse ($p->milestones->reject(fn ($m) => $m->isDelivered())->take(3) as $m)
                         <div class="lxj-mini">
@@ -140,9 +140,9 @@
             <div class="lx-card">
                 <div class="lx-card__head"><h2 class="lx-card__title">Details</h2></div>
                 <dl class="lxl-body lxl-dl">
-                    <div><dt>Lead</dt><dd>{{ $p->lead->name ?? '—' }}</dd></div>
-                    <div><dt>Start</dt><dd>{{ $p->start_date ? $p->start_date->format('d M Y') : '—' }}</dd></div>
-                    <div><dt>Target launch</dt><dd>{{ $p->target_date ? $p->target_date->format('d M Y') : '—' }}</dd></div>
+                    <div><dt>Lead</dt><dd>{{ $p->lead->name ?? 'None' }}</dd></div>
+                    <div><dt>Start</dt><dd>{{ $p->start_date ? $p->start_date->format('d M Y') : 'None' }}</dd></div>
+                    <div><dt>Target launch</dt><dd>{{ $p->target_date ? $p->target_date->format('d M Y') : 'None' }}</dd></div>
                     <div><dt>Milestones value</dt><dd>{{ $money($msTotal) }}</dd></div>
                     @if ($p->quote)<div><dt>Quote</dt><dd><a href="{{ route('crm.quotes.show', $p->quote) }}">{{ $p->quote->quote_id }}</a></dd></div>@endif
                     @foreach (['repo_url' => 'Repository', 'staging_url' => 'Staging', 'live_url' => 'Live'] as $f => $label)
@@ -170,7 +170,7 @@
                 <div class="lx-card__head"><h2 class="lx-card__title">History</h2></div>
                 <div class="lxl-body" style="padding-top:.5rem">
                     @forelse ($history as $h)
-                        <div class="lxj-hist"><span>{{ $h->description }}</span><small>{{ $h->created_at->diffForHumans() }}{{ $h->user ? ' · ' . $h->user->name : '' }}</small></div>
+                        <div class="lxj-hist"><span>{{ str_replace([' → ', ' — '], [' to ', '. '], $h->description) }}</span><small>{{ $h->created_at->diffForHumans() }}{{ $h->user ? ', ' . $h->user->name : '' }}</small></div>
                     @empty
                         <p class="lxd-empty" style="padding:0">Nothing yet.</p>
                     @endforelse
@@ -235,7 +235,7 @@
                 <div style="display:flex;gap:.5rem;flex-wrap:wrap">
                     <button class="lx-btn lx-btn--deep">Save</button>
                     <button type="button" class="lx-btn lx-btn--ghost" @click="open = false">Cancel</button>
-                    <button type="button" class="lx-btn lx-btn--danger" style="margin-left:auto" @click="if (confirm('Delete this task?')) { $refs.del.action = cur.destroy; $refs.del.submit() }">Delete</button>
+                    <button type="button" class="lx-btn lx-btn--danger" style="margin-left:auto" @click="if (confirm('Delete this task?')) { $refs.del.action = cur.destroy; $refs.del.requestSubmit() }">Delete</button>
                 </div>
             </form>
             <form x-ref="del" method="POST" style="display:none">@csrf @method('DELETE')</form>
@@ -263,12 +263,12 @@
                             <span class="lxj-ms-dot lxj-ms-dot--{{ $m->status }}"></span>
                             <span class="lxj-ms__t"><b>{{ $m->title }}</b>
                                 <small>{{ $m->status_label }}{{ $m->signed_off_by ? ' by ' . $m->signed_off_by . ' on ' . $m->signed_off_at->tz('Africa/Johannesburg')->format('d M') : '' }}
-                                    · {{ $m->tasks()->where('status', 'Done')->count() }}/{{ $m->tasks()->count() }} tasks</small></span>
+                                   , {{ $m->tasks()->where('status', 'Done')->count() }}/{{ $m->tasks()->count() }} tasks</small></span>
                             <span class="lxj-ms__d {{ $late ? 'is-late' : '' }}">{{ $m->due_date ? $m->due_date->format('d M Y') : 'No date' }}</span>
-                            <span class="lxj-ms__a">{{ $m->amount > 0 ? $money($m->amount) : '—' }}</span>
+                            <span class="lxj-ms__a">{{ $m->amount > 0 ? $money($m->amount) : 'None' }}</span>
                             <span class="lxj-ms__inv">
                                 @if ($m->invoice)
-                                    <a href="{{ route('crm.invoices.show', $m->invoice) }}" class="lx-pill lx-pill--{{ $m->invoice->status === 'Paid' ? 'success' : 'info' }}" @click.stop>{{ $m->invoice->invoice_id }} · {{ $m->invoice->status }}</a>
+                                    <a href="{{ route('crm.invoices.show', $m->invoice) }}" class="lx-pill lx-pill--{{ $m->invoice->status === 'Paid' ? 'success' : 'info' }}" @click.stop>{{ $m->invoice->invoice_id }}, {{ $m->invoice->status }}</a>
                                 @elseif ($m->isDelivered() && $m->amount > 0)
                                     <form method="POST" action="{{ route('crm.projects.milestones.invoice', [$p, $m]) }}" @click.stop>@csrf<button class="lx-btn lx-btn--deep lx-btn--sm">Invoice it</button></form>
                                 @endif
@@ -279,7 +279,7 @@
                             @if ($m->status === 'Done')
                                 <form method="POST" action="{{ route('crm.projects.milestones.sign-off', [$p, $m]) }}" class="lxj-signoff">
                                     @csrf
-                                    <label>Client signed off — who approved it?
+                                    <label>Client signed off. Who approved it?
                                         <input name="signed_off_by" required placeholder="{{ $p->client->full_name ?? 'Client name' }}" value="{{ $p->client->full_name ?? '' }}">
                                     </label>
                                     <button class="lx-btn lx-btn--deep lx-btn--sm">Record sign-off</button>
@@ -298,7 +298,7 @@
                         </div>
                     </details>
                 @empty
-                    <p class="lxd-empty" style="padding:0">No milestones yet. A typical build: Discovery sign-off → Designs approved → Beta on staging → Launch. Give each one what it bills, and invoice it when it’s delivered.</p>
+                    <p class="lxd-empty" style="padding:0">No milestones yet. A typical build: discovery signed off, designs approved, a test version, then launch. Give each one what it bills, and invoice it when it’s delivered.</p>
                 @endforelse
             </div>
         </div>
@@ -318,19 +318,19 @@
         <div class="lxj-kpis" style="margin-bottom:1.25rem">
             <div class="lx-card lxl-stat {{ ($budget['burn'] ?? 0) > 100 ? 'lxl-stat--alert' : '' }}"><span class="lx-k">Hours logged</span><span class="lxl-stat__v">{{ $fmtH($budget['hours']) }}</span>
                 @if ($budget['burn'] !== null)<div class="lxj-bar lxj-bar--burn {{ $budget['burn'] > 100 ? 'is-over' : ($budget['burn'] - $progress > 20 ? 'is-warn' : '') }}" style="margin-top:.5rem"><i style="width: {{ min(100, $budget['burn']) }}%"></i></div>@endif
-                <span class="lxl-stat__s">{{ $budget['budget_hours'] ? $budget['burn'] . '% of ' . $fmtH($budget['budget_hours']) . ' · ' . $progress . '% of the work done' : 'Set an hours budget on Edit' }}</span></div>
+                <span class="lxl-stat__s">{{ $budget['budget_hours'] ? $budget['burn'] . '% of ' . $fmtH($budget['budget_hours']) . ', ' . $progress . '% of the work done' : 'Set an hours budget on Edit' }}</span></div>
             <div class="lx-card lxl-stat {{ $budget['eac_hours'] && $budget['budget_hours'] && $budget['eac_hours'] > $budget['budget_hours'] * 1.1 ? 'lxl-stat--alert' : '' }}"><span class="lx-k">Forecast at finish</span>
-                <span class="lxl-stat__v">{{ $budget['eac_hours'] ? $fmtH($budget['eac_hours']) : '—' }}</span>
+                <span class="lxl-stat__v">{{ $budget['eac_hours'] ? $fmtH($budget['eac_hours']) : 'None' }}</span>
                 <span class="lxl-stat__s">{{ $budget['eac_hours'] ? 'at this pace (hours ÷ % done)' . ($budget['budget_hours'] ? ', ' . ($budget['eac_hours'] > $budget['budget_hours'] ? $fmtH($budget['eac_hours'] - $budget['budget_hours']) . ' over' : 'within budget') : '') : 'needs logged hours and finished tasks' }}</span></div>
             <div class="lx-card lxl-stat"><span class="lx-k">Delivery cost</span><span class="lxl-stat__v">{{ $money($budget['cost']) }}</span>
                 <span class="lxl-stat__s">{{ $budget['margin'] !== null ? $budget['margin'] . '% margin on ' . $money($budget['revenue']) : 'hours × each person’s cost rate' }}</span></div>
-            <div class="lx-card lxl-stat"><span class="lx-k">Effective rate</span><span class="lxl-stat__v">{{ $budget['effective_rate'] ? $money($budget['effective_rate']) . '/h' : '—' }}</span>
-                <span class="lxl-stat__s">{{ $fmtH($budget['billable_hours']) }} billable · revenue ÷ hours</span></div>
+            <div class="lx-card lxl-stat"><span class="lx-k">Effective rate</span><span class="lxl-stat__v">{{ $budget['effective_rate'] ? $money($budget['effective_rate']) . '/h' : 'None' }}</span>
+                <span class="lxl-stat__s">{{ $fmtH($budget['billable_hours']) }} billable, revenue for each hour</span></div>
         </div>
 
         @if (in_array($p->pricing_model, ['TandM', 'Capped'], true))
             <div class="lx-card lxj-bill">
-                <div><b>{{ $money($budget['unbilled']) }}</b> of billable time not invoiced yet{{ $p->pricing_model === 'Capped' && $p->budget_amount ? ' · capped at ' . $money($p->budget_amount) : '' }}.</div>
+                <div><b>{{ $money($budget['unbilled']) }}</b> of billable time not invoiced yet{{ $p->pricing_model === 'Capped' && $p->budget_amount ? ', capped at ' . $money($p->budget_amount) : '' }}.</div>
                 @if ($budget['unbilled'] > 0)
                     <form method="POST" action="{{ route('crm.projects.invoice-hours', $p) }}">@csrf<button class="lx-btn lx-btn--deep lx-btn--sm">Invoice the hours</button></form>
                 @endif
@@ -339,7 +339,7 @@
 
         <div class="lxl-cols" style="margin-top:1.25rem">
             <div class="lx-card" style="min-width:0;overflow:hidden">
-                <div class="lx-card__head"><h2 class="lx-card__title">Time on this project</h2><a href="{{ route('crm.time.index') }}" class="lx-link">My timesheet →</a></div>
+                <div class="lx-card__head"><h2 class="lx-card__title">Time on this project</h2><a href="{{ route('crm.time.index') }}" class="lx-link">My timesheet</a></div>
                 @if ($p->timeEntries->isEmpty())
                     <p class="lxd-empty lxl-body">No time logged yet. Start a timer from a task (▶ on the Tasks board) or log it here.</p>
                 @else
@@ -349,8 +349,8 @@
                         @foreach ($p->timeEntries->sortByDesc(fn ($e) => $e->work_date->format('Ymd') . str_pad($e->id, 9, '0', STR_PAD_LEFT)) as $e)
                             <tr style="cursor:default">
                                 <td style="white-space:nowrap">{{ $e->work_date->format('D d M') }}</td>
-                                <td>{{ $e->user->name ?? '—' }}</td>
-                                <td>{{ $e->task->title ?? '—' }}@if ($e->note)<small class="lxj-why">{{ $e->note }}</small>@endif</td>
+                                <td>{{ $e->user->name ?? 'None' }}</td>
+                                <td>{{ $e->task->title ?? 'None' }}@if ($e->note)<small class="lxj-why">{{ $e->note }}</small>@endif</td>
                                 <td style="text-align:right;white-space:nowrap"><b class="lxj-strong">{{ $e->running_since ? 'running' : \App\Models\TimeEntry::fmt($e->minutes) }}</b>
                                     <small class="lxj-why">{{ $e->invoice_id ? 'invoiced' : ($e->billable ? 'billable' : 'not billable') }}</small></td>
                                 <td style="text-align:right">
@@ -389,7 +389,7 @@
                         <div class="lx-card__head"><h2 class="lx-card__title">By person</h2></div>
                         <div class="lxl-body" style="padding-top:.5rem">
                             @foreach ($byPerson as $g)
-                                <div class="lxj-mini lxj-mini--link"><b>{{ $g->first()->user->name ?? '—' }}</b><small>{{ round($g->where('billable', true)->sum(fn ($e) => $e->totalMinutes()) / max(1, $g->sum(fn ($e) => $e->totalMinutes())) * 100) }}% billable</small><span>{{ \App\Models\TimeEntry::fmt($g->sum(fn ($e) => $e->totalMinutes())) }}</span></div>
+                                <div class="lxj-mini lxj-mini--link"><b>{{ $g->first()->user->name ?? 'None' }}</b><small>{{ round($g->where('billable', true)->sum(fn ($e) => $e->totalMinutes()) / max(1, $g->sum(fn ($e) => $e->totalMinutes())) * 100) }}% billable</small><span>{{ \App\Models\TimeEntry::fmt($g->sum(fn ($e) => $e->totalMinutes())) }}</span></div>
                             @endforeach
                         </div>
                     </div>
@@ -407,8 +407,8 @@
                     @php $mine = $p->tasks->where('assignee_id', $mbr->user_id); @endphp
                     <div class="lxj-member">
                         <span class="lx-initials">{{ $initials($mbr->user->name ?? '?') }}</span>
-                        <span style="min-width:0"><b>{{ $mbr->user->name ?? 'Removed user' }}</b><small>{{ $mbr->role ?: 'Team member' }}{{ $mbr->bill_rate ? ' · ' . $money($mbr->bill_rate) . '/h' : '' }}</small></span>
-                        <span class="lxj-why">{{ $fmtH($p->timeEntries->where('user_id', $mbr->user_id)->sum(fn ($e) => $e->totalMinutes()) / 60) }} logged · {{ $mine->where('status', '!=', 'Done')->count() }} open · {{ $mine->where('status', 'Done')->count() }} done</span>
+                        <span style="min-width:0"><b>{{ $mbr->user->name ?? 'Removed user' }}</b><small>{{ $mbr->role ?: 'Team member' }}{{ $mbr->bill_rate ? ', ' . $money($mbr->bill_rate) . '/h' : '' }}</small></span>
+                        <span class="lxj-why">{{ $fmtH($p->timeEntries->where('user_id', $mbr->user_id)->sum(fn ($e) => $e->totalMinutes()) / 60) }} logged, {{ $mine->where('status', '!=', 'Done')->count() }} open, {{ $mine->where('status', 'Done')->count() }} done</span>
                         <form method="POST" action="{{ route('crm.projects.members.destroy', [$p, $mbr]) }}" onsubmit="return confirm('Take {{ addslashes($mbr->user->name ?? 'them') }} off this project?')">@csrf @method('DELETE')<button class="lxj-x" aria-label="Remove {{ $mbr->user->name ?? '' }}">×</button></form>
                     </div>
                 @empty
@@ -470,7 +470,7 @@ function taskBoard(tasks, moveUrl) {
                 const d = await r.json();
                 this.tasks[id].status = status;
                 card.classList.toggle('is-done', status === 'Done');
-                this.toast('Moved to ' + to.closest('.lxj-col').querySelector('b').textContent + ' · ' + d.progress + '% done');
+                this.toast('Moved to ' + to.closest('.lxj-col').querySelector('b').textContent + ', ' + d.progress + '% done');
             } catch (e) {
                 from.insertBefore(card, next); card.querySelector('[data-move-select]').value = this.tasks[id].status; this.counts();
                 this.toast('Couldn’t move that task. Try again.', true);

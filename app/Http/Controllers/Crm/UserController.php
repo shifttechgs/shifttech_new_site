@@ -14,8 +14,19 @@ class UserController extends Controller
 
     public function index(Request $request)
     {
-        $users = User::orderBy('name')->paginate($this->perPage($request));
-        return view('crm.users.index', compact('users'));
+        $all = User::orderBy('name')->get();
+        $status = in_array($request->get('status'), ['on', 'off'], true) ? $request->get('status') : '';
+        $find = mb_strtolower(trim((string) $request->get('q')));
+        $list = $all->when($status !== '', fn ($c) => $c->where('is_active', $status === 'on'))
+            ->when($find !== '', fn ($c) => $c->filter(fn ($u) => str_contains(mb_strtolower("{$u->name} {$u->email}"), $find)));
+
+        return view('crm.users.index', [
+            'users'  => $this->pageOf($list->values(), $request),
+            'status' => $status,
+            'counts' => ['' => $all->count(), 'on' => $all->where('is_active', true)->count(), 'off' => $all->where('is_active', false)->count()],
+            'roles'  => $all->where('is_active', true)->countBy('role')->sortDesc(),
+            'never'  => $all->where('is_active', true)->whereNull('last_login_at')->count(),
+        ]);
     }
 
     public function create()
@@ -38,10 +49,10 @@ class UserController extends Controller
             'email'     => $data['email'],
             'password'  => Hash::make($data['password']),
             'role'      => $data['role'],
-            'is_active' => $request->boolean('is_active', true),
+            'is_active' => $request->boolean('is_active'),
         ]);
 
-        return redirect()->route('crm.users.index')->with('success', 'User created.');
+        return redirect()->route('crm.users.index')->with('success', 'User added.');
     }
 
     public function edit(User $user)
@@ -63,7 +74,7 @@ class UserController extends Controller
             'name'      => $data['name'],
             'email'     => $data['email'],
             'role'      => $data['role'],
-            'is_active' => $request->boolean('is_active'),
+            'is_active' => $request->boolean('is_active') || $user->id === auth()->id(),
         ];
 
         if (!empty($data['password'])) {
@@ -72,7 +83,7 @@ class UserController extends Controller
 
         $user->update($update);
 
-        return redirect()->route('crm.users.index')->with('success', 'User updated.');
+        return redirect()->route('crm.users.index')->with('success', 'Changes saved.');
     }
 
     public function show(User $user)
@@ -86,7 +97,7 @@ class UserController extends Controller
             return back()->with('error', 'You cannot delete your own account.');
         }
         $user->update(['is_active' => false]);
-        return redirect()->route('crm.users.index')->with('success', 'User deactivated.');
+        return redirect()->route('crm.users.index')->with('success', 'They can no longer sign in.');
     }
 }
 

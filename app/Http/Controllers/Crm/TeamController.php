@@ -18,8 +18,18 @@ class TeamController extends Controller
 
     public function index(Request $request)
     {
-        $members = TeamMember::with('user')->orderBy('created_at', 'desc')->paginate($this->perPage($request));
-        return view('crm.team.index', compact('members'));
+        $all = TeamMember::with('user')->get()->sortBy(fn ($m) => [! $m->is_active, mb_strtolower($m->user?->name ?? '')]);
+        $status = in_array($request->get('status'), ['on', 'off'], true) ? $request->get('status') : '';
+        $find = mb_strtolower(trim((string) $request->get('q')));
+        $list = $all->when($status !== '', fn ($c) => $c->where('is_active', $status === 'on'))
+            ->when($find !== '', fn ($c) => $c->filter(fn ($m) => str_contains(mb_strtolower("{$m->user?->name} {$m->user?->email} {$m->job_title}"), $find)));
+
+        return view('crm.team.index', [
+            'members' => $this->pageOf($list->values(), $request),
+            'status'  => $status,
+            'counts'  => ['' => $all->count(), 'on' => $all->where('is_active', true)->count(), 'off' => $all->where('is_active', false)->count()],
+            'roles'   => $all->where('is_active', true)->countBy('role')->sortDesc(),
+        ]);
     }
 
     public function create()
@@ -57,9 +67,9 @@ class TeamController extends Controller
             'invited_at' => now(),
         ]);
 
-        Mail::to($user->email)->send(new TeamMemberInvite($user, $tempPassword));
-
-        return redirect()->route('crm.team.index')->with('success', "Invite sent to {$user->email}.");
+        return $this->invite($user, $tempPassword)
+            ? redirect()->route('crm.team.index')->with('success', "Invite sent to {$user->email}.")
+            : redirect()->route('crm.team.index')->with('error', "{$user->name} was added, but the email didn’t go out. Use New invite to try again.");
     }
 
     public function edit(TeamMember $teamMember)
@@ -78,25 +88,51 @@ class TeamController extends Controller
         ]);
 
         $teamMember->update($data + ['is_active' => $request->boolean('is_active')]);
-        $teamMember->user->update(['role' => $data['role'], 'is_active' => $request->boolean('is_active')]);
+        $teamMember->user?->update(['role' => $data['role'], 'is_active' => $request->boolean('is_active')]);
 
-        return redirect()->route('crm.team.index')->with('success', 'Team member updated.');
+        return redirect()->route('crm.team.index')->with('success', 'Changes saved.');
     }
 
     public function destroy(TeamMember $teamMember)
     {
         $teamMember->update(['is_active' => false]);
-        $teamMember->user->update(['is_active' => false]);
-        return redirect()->route('crm.team.index')->with('success', 'Team member deactivated.');
+        $teamMember->user?->update(['is_active' => false]);
+        return redirect()->route('crm.team.index')->with('success', 'They can no longer sign in.');
     }
 
+    /** Sends a new temporary password. The old one keeps working if the email can't go out. */
     public function resendInvite(TeamMember $teamMember)
     {
-        $teamMember->load('user');
+        $user = $teamMember->user;
+        if (! $user) {
+            return back()->with('error', 'This person no longer has an account.');
+        }
         $tempPassword = Str::random(12);
-        $teamMember->user->update(['password' => Hash::make($tempPassword), 'invited_at' => now()]);
-        Mail::to($teamMember->user->email)->send(new TeamMemberInvite($teamMember->user, $tempPassword));
-        return back()->with('success', 'Invite resent.');
+        if (! $this->invite($user, $tempPassword)) {
+            return back()->with('error', 'The email didn’t go out. Their password hasn’t changed.');
+        }
+        $user->update(['password' => Hash::make($tempPassword)]);
+        $teamMember->update(['invited_at' => now()]);
+
+        return back()->with('success', "New invite sent to {$user->email}.");
+    }
+
+    private function invite(User $user, string $password): bool
+    {
+        try {
+            Mail::to($user->email)->send(new TeamMemberInvite(
+                inviteeName: $user->name,
+                businessName: \App\Models\BusinessSetup::first()?->business_name ?: config('app.name'),
+                role: User::ROLES[$user->role] ?? $user->role,
+                tempPassword: $password,
+                loginUrl: url('/useluminii/login'),
+            ));
+        } catch (\Throwable $e) {
+            report($e);
+
+            return false;
+        }
+
+        return true;
     }
 }
-

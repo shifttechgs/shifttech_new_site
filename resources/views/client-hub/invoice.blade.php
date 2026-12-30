@@ -144,8 +144,8 @@
                         <tr style="background:{{ $i % 2 === 0 ? '#ffffff' : '#faf9f7' }};border-bottom:1px solid #f3f0eb;">
                             <td class="px-7 py-3.5 font-medium" style="color:#44403c;">{{ $item->description }}</td>
                             <td class="px-4 py-3.5 text-center" style="color:#78716c;">{{ $item->quantity }}</td>
-                            <td class="px-5 py-3.5 text-right" style="color:#78716c;">R&nbsp;{{ number_format($item->unit_price, 2) }}</td>
-                            <td class="px-7 py-3.5 text-right font-semibold" style="color:#1c1917;">R&nbsp;{{ number_format($item->line_total, 2) }}</td>
+                            <td class="px-5 py-3.5 text-right" style="color:#78716c;">{{ \App\Models\BusinessSetup::currencySymbol($invoice->currency ?: 'ZAR') }}&nbsp;{{ number_format($item->unit_price, 2) }}</td>
+                            <td class="px-7 py-3.5 text-right font-semibold" style="color:#1c1917;">{{ \App\Models\BusinessSetup::currencySymbol($invoice->currency ?: 'ZAR') }}&nbsp;{{ number_format($item->line_total, 2) }}</td>
                         </tr>
                         @endforeach
                     </tbody>
@@ -164,21 +164,21 @@
                     <div class="w-64 space-y-2 text-sm">
                         @if($discount > 0)
                         <div class="flex justify-between" style="color:#78716c;">
-                            <span>Subtotal</span><span>R&nbsp;{{ number_format($subTotal, 2) }}</span>
+                            <span>Subtotal</span><span>{{ \App\Models\BusinessSetup::currencySymbol($invoice->currency ?: 'ZAR') }}&nbsp;{{ number_format($subTotal, 2) }}</span>
                         </div>
                         <div class="flex justify-between" style="color:#16a34a;">
-                            <span>Discount</span><span>&minus;R&nbsp;{{ number_format($discount, 2) }}</span>
+                            <span>Discount</span><span>&minus;{{ \App\Models\BusinessSetup::currencySymbol($invoice->currency ?: 'ZAR') }}&nbsp;{{ number_format($discount, 2) }}</span>
                         </div>
                         @endif
                         <div class="flex justify-between font-bold text-base pt-2" style="color:#1c1917;border-top:1.5px solid #ede9e3;">
-                            <span>Invoice Total</span><span>R&nbsp;{{ number_format($totalAmount, 2) }}</span>
+                            <span>Invoice Total</span><span>{{ \App\Models\BusinessSetup::currencySymbol($invoice->currency ?: 'ZAR') }}&nbsp;{{ number_format($totalAmount, 2) }}</span>
                         </div>
                         @if($depositPaid > 0)
                         <div class="flex justify-between text-xs font-semibold" style="color:#b45309;">
-                            <span>Deposit Paid</span><span>&minus;R&nbsp;{{ number_format($depositPaid, 2) }}</span>
+                            <span>Deposit Paid</span><span>&minus;{{ \App\Models\BusinessSetup::currencySymbol($invoice->currency ?: 'ZAR') }}&nbsp;{{ number_format($depositPaid, 2) }}</span>
                         </div>
                         <div class="flex justify-between font-bold text-base pt-2" style="color:{{ $balance <= 0 ? '#166534' : '#991b1b' }};border-top:1.5px solid #ede9e3;">
-                            <span>Balance Due</span><span>R&nbsp;{{ number_format($balance, 2) }}</span>
+                            <span>Balance Due</span><span>{{ \App\Models\BusinessSetup::currencySymbol($invoice->currency ?: 'ZAR') }}&nbsp;{{ number_format($balance, 2) }}</span>
                         </div>
                         @endif
                     </div>
@@ -219,7 +219,7 @@
                     </div>
                     <div class="flex justify-between">
                         <span style="color:#a8a29e;">Amount Paid</span>
-                        <span class="font-bold" style="color:#166534;">R&nbsp;{{ number_format($totalAmount, 2) }}</span>
+                        <span class="font-bold" style="color:#166534;">{{ \App\Models\BusinessSetup::currencySymbol($invoice->currency ?: 'ZAR') }}&nbsp;{{ number_format($totalAmount, 2) }}</span>
                     </div>
                     @if($invoice->payment_method)
                     <div class="flex justify-between">
@@ -257,10 +257,10 @@
                 <div class="px-6 py-5" style="border-bottom:1px solid #ede9e3;">
                     <p class="text-[9px] font-bold uppercase tracking-widest mb-0.5" style="color:#a8a29e;">Amount Due</p>
                     <p class="text-2xl font-bold" style="color:{{ $invoice->status === 'Overdue' ? '#dc2626' : '#1c1917' }};">
-                        R&nbsp;{{ number_format($balance, 2) }}
+                        {{ \App\Models\BusinessSetup::currencySymbol($invoice->currency ?: 'ZAR') }}&nbsp;{{ number_format($balance, 2) }}
                     </p>
                     @if($depositPaid > 0)
-                    <p class="text-xs mt-1" style="color:#b45309;">Deposit of R&nbsp;{{ number_format($depositPaid, 2) }} already applied</p>
+                    <p class="text-xs mt-1" style="color:#b45309;">Deposit of {{ \App\Models\BusinessSetup::currencySymbol($invoice->currency ?: 'ZAR') }}&nbsp;{{ number_format($depositPaid, 2) }} already applied</p>
                     @endif
                 </div>
                 <div class="p-5 space-y-3">
@@ -335,7 +335,7 @@
                 </div>
                 <div class="mt-4 px-3 py-2.5 rounded-lg text-xs" style="background:#fffbeb;color:#92400e;">
                     Use <strong>{{ $invoice->invoice_id }}</strong> as reference.
-                    Amount due: <strong>R&nbsp;{{ number_format($balance, 2) }}</strong>.
+                    Amount due: <strong>{{ \App\Models\BusinessSetup::currencySymbol($invoice->currency ?: 'ZAR') }}&nbsp;{{ number_format($balance, 2) }}</strong>.
                 </div>
                 @if($business->payment_instructions)
                 <p class="mt-3 text-xs leading-relaxed" style="color:#a8a29e;">{{ $business->payment_instructions }}</p>

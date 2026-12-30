@@ -4,7 +4,7 @@
     $initials = fn ($name) => collect(preg_split('/\s+/', trim((string) $name)))->filter()->take(2)->map(fn ($x) => mb_strtoupper(mb_substr($x, 0, 1)))->implode('');
     $tone = fn ($u) => $u > 90 ? 'red' : ($u >= 70 ? 'green' : ($u >= 40 ? 'amber' : 'gray'));
 @endphp
-<a href="{{ route('crm.time.index') }}" class="lxl-crumb">← My time</a>
+<a href="{{ route('crm.time.index') }}" class="lxl-crumb">My time</a>
 
 <div class="lxl-head" style="margin-top:.6rem">
     <div>
@@ -13,7 +13,7 @@
     </div>
     <div class="lxj-weeknav">
         <a href="{{ route('crm.time.team', ['week' => $start->copy()->subWeek()->toDateString()]) }}" class="lx-iconbtn" aria-label="Previous week">‹</a>
-        <span style="font-size:.8125rem;font-weight:600">{{ $start->format('d M') }} – {{ $end->format('d M') }}</span>
+        <span style="font-size:.9375rem;font-weight:600">{{ $start->format('d M') }} – {{ $end->format('d M') }}</span>
         <a href="{{ route('crm.time.team', ['week' => $start->copy()->addWeek()->toDateString()]) }}" class="lx-iconbtn" aria-label="Next week">›</a>
     </div>
 </div>
@@ -53,5 +53,5 @@
         </tbody>
     </table>
 </div>
-<p class="lxj-why" style="margin-top:1rem">Cost rate = what an hour costs you (salary and overheads ÷ hours). Bill rate = what you charge per hour; a project can set its own rate per person on its Team tab.</p>
+<p class="lxj-why" style="margin-top:1rem">Cost rate = what an hour costs you (salary and overheads for each hour). Bill rate = what you charge per hour; a project can set its own rate per person on its Team tab.</p>
 </x-crm::layout>

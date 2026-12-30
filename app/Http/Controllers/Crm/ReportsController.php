@@ -3,88 +3,60 @@
 namespace App\Http\Controllers\Crm;
 
 use App\Http\Controllers\Controller;
-use App\Models\BusinessClient;
 use App\Models\Expense;
 use App\Models\Invoice;
 use App\Models\Job;
 use App\Models\Quote;
+use App\Support\Money;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 
 class ReportsController extends Controller
 {
+    /** Money in and out over 3, 6 or 12 months. Totals are in rand; other currencies are named, never added in. */
     public function index(Request $request)
     {
-        $period = $request->get('period', '6months');
+        $count = ['3months' => 3, '12months' => 12][$request->get('period')] ?? 6;
+        $now = now('Africa/Johannesburg');
+        $from = $now->copy()->startOfMonth()->subMonths($count - 1)->toDateString();
+        $to = $now->copy()->endOfMonth()->toDateString();
+        $in = fn ($d) => $d && ($day = $d->toDateString()) >= $from && $day <= $to;
 
-        // Revenue vs Expenses — last N months
+        $invoices = Invoice::with('client')->where('status', '!=', 'Cancelled')->get();
+        [$rand, $foreign] = $invoices->partition(fn ($i) => ($i->currency ?: 'ZAR') === 'ZAR');
+        $paid = $rand->where('status', 'Paid')->filter(fn ($i) => $in($i->paid_at));
+        $spent = Expense::with('category')->whereBetween('expense_date', [$from, $to . ' 23:59:59'])->get();
+
         $months = [];
-        $monthCount = $period === '12months' ? 12 : ($period === '3months' ? 3 : 6);
-
-        for ($i = $monthCount - 1; $i >= 0; $i--) {
-            $date  = now()->subMonths($i);
-            $start = $date->copy()->startOfMonth();
-            $end   = $date->copy()->endOfMonth();
-
+        for ($i = $count - 1; $i >= 0; $i--) {
+            $m = $now->copy()->startOfMonth()->subMonths($i);
+            $key = $m->format('Y-m');
             $months[] = [
-                'label'    => $date->format('M y'),
-                'revenue'  => Invoice::where('status', 'Paid')->whereBetween('paid_at', [$start, $end])->sum('total_amount'),
-                'expenses' => Expense::whereBetween('expense_date', [$start, $end])->sum('amount'),
-                'invoiced' => Invoice::whereNotIn('status', ['Draft', 'Cancelled'])->whereBetween('invoice_date', [$start, $end])->sum('total_amount'),
+                'label' => $m->format('M'), 'full' => $m->format('F Y'),
+                'in'    => (float) $paid->filter(fn ($x) => $x->paid_at->format('Y-m') === $key)->sum('total_amount'),
+                'out'   => (float) $spent->filter(fn ($x) => $x->expense_date->format('Y-m') === $key)->sum('amount'),
             ];
         }
+        $quotes = Quote::get(['status', 'quote_date', 'created_at'])->filter(fn ($q) => $in($q->quote_date ?? $q->created_at));
+        $answered = $quotes->whereIn('status', ['Accepted', 'Declined', 'Expired'])->count();
 
-        // Top clients by revenue
-        $topClients = BusinessClient::withSum(
-            ['invoices as paid_total' => fn($q) => $q->where('status', 'Paid')],
-            'total_amount'
-        )->orderByDesc('paid_total')->limit(10)->get();
-
-        // Invoice status breakdown
-        $invoiceBreakdown = [
-            'Draft'          => Invoice::where('status', 'Draft')->count(),
-            'Sent'           => Invoice::where('status', 'Sent')->count(),
-            'PartiallyPaid'  => Invoice::where('status', 'PartiallyPaid')->count(),
-            'Paid'           => Invoice::where('status', 'Paid')->count(),
-            'Overdue'        => Invoice::where('status', 'Overdue')->count(),
-            'Cancelled'      => Invoice::where('status', 'Cancelled')->count(),
-        ];
-
-        // Quote conversion
-        $quoteStats = [
-            'total'    => Quote::count(),
-            'accepted' => Quote::where('status', 'Accepted')->count(),
-            'declined' => Quote::where('status', 'Declined')->count(),
-            'pending'  => Quote::whereIn('status', ['Draft', 'Sent'])->count(),
-        ];
-
-        // Job stats
-        $jobStats = [
-            'total'     => Job::count(),
-            'completed' => Job::where('job_status', 'Completed')->count(),
-            'active'    => Job::whereIn('job_status', ['New', 'InProgress', 'Scheduled'])->count(),
-        ];
-
-        // Summary totals
-        $summary = [
-            'revenue_total'  => Invoice::where('status', 'Paid')->sum('total_amount'),
-            'expenses_total' => Expense::sum('amount'),
-            'outstanding'    => Invoice::whereIn('status', ['Sent', 'PartiallyPaid', 'Overdue'])->sum('balance'),
-            'overdue_total'  => Invoice::where('status', 'Overdue')->sum('balance'),
-        ];
-        $summary['profit'] = $summary['revenue_total'] - $summary['expenses_total'];
-
-        // Expense by category
-        $expenseByCategory = Expense::join('expense_categories', 'expense_categories.id', '=', 'expenses.category_id')
-            ->selectRaw('expense_categories.name, expense_categories.color, SUM(expenses.amount) as total')
-            ->groupBy('expense_categories.id', 'expense_categories.name', 'expense_categories.color')
-            ->orderByDesc('total')
-            ->get();
-
-        return view('crm.reports.index', compact(
-            'months', 'topClients', 'invoiceBreakdown', 'quoteStats',
-            'jobStats', 'summary', 'expenseByCategory', 'period'
-        ));
+        return view('crm.reports.index', [
+            'count'   => $count,
+            'months'  => $months,
+            'in'      => (float) $paid->sum('total_amount'),
+            'out'     => (float) $spent->sum('amount'),
+            'billed'  => (float) $rand->where('status', '!=', 'Draft')->filter(fn ($i) => $in($i->invoice_date))->sum('total_amount'),
+            'owed'    => Money::mixed(Invoice::whereIn('status', ['Sent', 'PartiallyPaid', 'Overdue'])->get(), 'balance'),
+            'late'    => Money::mixed(Invoice::late()->get(), 'balance'),
+            'foreign' => Money::mixed($foreign->where('status', 'Paid')->filter(fn ($i) => $in($i->paid_at)), 'total_amount'),
+            'undated' => $rand->where('status', 'Paid')->whereNull('paid_at')->count(),
+            'clients' => $paid->groupBy('client_id')->map(fn ($g) => ['client' => $g->first()->client, 'value' => (float) $g->sum('total_amount'), 'n' => $g->count()])->sortByDesc('value')->take(8)->values(),
+            'costs'   => $spent->groupBy('category_id')->map(fn ($g) => ['name' => $g->first()->category?->name ?? 'No category', 'value' => (float) $g->sum('amount')])->sortByDesc('value')->values(),
+            'work'    => [
+                'Quotes written'     => $quotes->count(),
+                'Quotes accepted'    => $quotes->where('status', 'Accepted')->count() . ($answered ? ' of ' . $answered . ' answered' : ''),
+                'Projects under way' => Job::whereIn('job_status', ['New', 'InProgress', 'Scheduled'])->count(),
+                'Projects finished'  => Job::where('job_status', 'Completed')->count() . ' in total',
+            ],
+        ]);
     }
 }
-

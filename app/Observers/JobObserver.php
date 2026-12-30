@@ -26,7 +26,7 @@ class JobObserver
 
             if ($new === 'Completed') {
                 NotificationService::success(
-                    "Project launched ✅ {$job->job_id}",
+                    "Project launched: {$job->job_id}",
                     "{$job->job_title} is live.",
                     '/luminii/projects/' . $job->job_id
                 );

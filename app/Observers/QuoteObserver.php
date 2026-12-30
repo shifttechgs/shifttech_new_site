@@ -31,7 +31,7 @@ class QuoteObserver
 
             if ($new === 'Accepted') {
                 NotificationService::success(
-                    "Quote Accepted! ✅ {$quote->quote_id}",
+                    "Quote Accepted: {$quote->quote_id}",
                     "Client accepted quote worth R " . number_format($quote->grand_total ?? 0, 2),
                     '/useluminii/quotes'
                 );

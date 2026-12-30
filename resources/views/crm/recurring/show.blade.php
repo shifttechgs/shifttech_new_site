@@ -1,71 +1,39 @@
-<x-crm::layout title="Recurring Invoice">
-<div class="crm-page-header">
-    <div>
-        <a href="{{ route('crm.recurring.index') }}" style="color:var(--color-ink-3);font-size:0.875rem;">Recurring</a> / <span style="font-size:0.875rem;">{{ $recurringInvoice->recurring_invoice_id }}</span>
-        <div style="display:flex;align-items:center;gap:0.75rem;margin-top:0.25rem;">
-            <h1 class="crm-page-title">{{ $recurringInvoice->client->full_name ?? '—' }}</h1>
-            @php $rcMap = ['Active'=>'crm-badge-success','Paused'=>'crm-badge-warning','Cancelled'=>'crm-badge-neutral']; @endphp
-            <span class="crm-badge {{ $rcMap[$recurringInvoice->status] ?? 'crm-badge-neutral' }}">{{ $recurringInvoice->status }}</span>
-        </div>
-    </div>
-    <div style="display:flex;gap:0.5rem;" x-data="{ deleteOpen: false }">
-        <form method="POST" action="{{ route('crm.recurring.generate', $recurringInvoice) }}">@csrf
-            <button type="submit" class="crm-btn crm-btn-primary" title="Make an invoice from this schedule now, with a new number">Generate invoice now</button>
-        </form>
-        <a href="{{ route('crm.recurring.edit', $recurringInvoice) }}" class="crm-btn crm-btn-secondary">Edit</a>
-        <button type="button" @click="deleteOpen = true" class="crm-btn crm-btn-secondary">Delete</button>
-        <div x-show="deleteOpen" class="crm-modal-overlay" @click.self="deleteOpen = false">
-            <div class="crm-modal" @click.stop style="max-width:420px;">
-                <div class="crm-modal-header">
-                    <h3 class="crm-modal-title">Delete Recurring Invoice</h3>
-                    <button type="button" @click="deleteOpen = false" class="crm-icon-btn"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
-                </div>
-                <div class="crm-modal-body">
-                    <p style="font-size:0.9375rem;color:var(--color-ink-2);">Are you sure you want to delete <strong>{{ $recurringInvoice->recurring_invoice_id }}</strong>? This action cannot be undone.</p>
-                </div>
-                <div class="crm-modal-footer">
-                    <button type="button" @click="deleteOpen = false" class="crm-btn crm-btn-secondary">Cancel</button>
-                    <form method="POST" action="{{ route('crm.recurring.destroy', $recurringInvoice) }}" style="display:inline;">
-                        @csrf @method('DELETE')
-                        <button type="submit" class="crm-btn crm-btn-danger">Delete</button>
-                    </form>
-                </div>
+@php
+    use App\Support\Money;
+    $r = $recurringInvoice;
+    $name = $r->client ? ($r->client->company ?: rtrim($r->client->full_name, ' -')) : 'Deleted client';
+    $often = ['Weekly' => 'every week', 'Monthly' => 'every month', 'Quarterly' => 'every three months', 'Annually' => 'every year'][$r->frequency] ?? $r->frequency;
+    $lines = (float) $r->items->sum('line_total');
+    $say = match (true) { (float) $r->total_amount <= 0 => 'No amount is set, so it can’t invoice yet.', $step['live'] => 'pays ' . Money::show($r->total_amount) . " $often.", default => $step['say'] . '. ' . Money::show($r->total_amount) . " $often." };
+    $facts = ['Next invoice' => $step['live'] ? ($r->next_invoice_date?->format('j M Y') ?? 'Next run') : 'None', 'In a year' => Money::show(round($r->monthlyValue() * 12)), 'Started' => $r->start_date?->format('j M Y') ?? 'No date', 'Ends' => $r->end_date?->format('j M Y') ?? 'No end'];
+@endphp
+<x-crm.page :title="$name" :heading="$r->recurring_invoice_id" small="Back to recurring" :back="route('crm.recurring.index')" data="{ del: null }">
+    <section class="dsh-card dsh-money" aria-label="Where this schedule stands">
+        <div class="dsh-view led-brief">
+            <h1 class="dsh-money__say"><span>{{ $name }}</span> <span data-b>{{ $say }}</span></h1>
+            <dl class="led-facts">@foreach ($facts as $label => $value)<div><dt>{{ $label }}</dt><dd class="{{ $label === 'Next invoice' && $step['rank'] === 1 ? 'is-late' : '' }}">{{ $value }}</dd></div>@endforeach</dl>
+            <div class="dsh-decide led-reach">
+                @if ($r->items->isNotEmpty() && (float) $r->total_amount > 0)<form method="POST" action="{{ route('crm.recurring.generate', $r) }}">@csrf<button type="submit" class="dsh-btn">Make an invoice now</button></form>@endif
+                <a class="dsh-btn {{ (float) $r->total_amount > 0 ? 'is-plain' : '' }}" href="{{ route('crm.recurring.edit', $r) }}">Edit</a>
             </div>
         </div>
+    </section>
+    <section class="dsh-card led-details">
+        <header><h2>Invoices it made</h2></header>
+        @if ($made->isEmpty())<p class="led-note">None yet. They show here once one is made.</p>
+        @else<dl class="led-dl">@foreach ($made as $i)<div><dt><a href="{{ route('crm.invoices.show', $i) }}">{{ $i->invoice_date?->format('j M Y') ?? $i->invoice_id }}</a><small>{{ $i->isLate() ? 'Late' : (['Sent' => 'Waiting', 'PartiallyPaid' => 'Part paid'][$i->status] ?? $i->status) }}</small></dt><dd>{{ Money::show($i->total_amount, $i->currency) }}</dd></div>@endforeach</dl>@endif
+    </section>
+    <div class="led-col">
+        @include('crm.partials.doc-lines', ['items' => $r->items, 'code' => 'ZAR', 'sums' => [['Each invoice', $r->total_amount, true]]])
+        @if (abs($lines - (float) $r->total_amount) > .009)<section class="dsh-card"><p class="lfm-err">The lines add up to {{ Money::show($lines) }}, but {{ Money::show($r->total_amount) }} is saved. Open Edit and save it to correct this.</p></section>@endif
     </div>
-</div>
-<div style="display:grid;grid-template-columns:1fr 280px;gap:1.25rem;">
-    <div class="crm-card">
-        <div class="crm-card-header"><span class="crm-card-title">Line Items</span></div>
-        <table class="crm-table">
-            <thead><tr><th>Description</th><th>Qty</th><th>Unit Price</th><th>Total</th></tr></thead>
-            <tbody>
-            @forelse($recurringInvoice->items as $item)
-            <tr><td>{{ $item->description }}</td><td>{{ $item->quantity }}</td><td>R {{ number_format($item->unit_price, 2) }}</td><td style="font-weight:600;">R {{ number_format($item->line_total, 2) }}</td></tr>
-            @empty
-            <tr><td colspan="4"><div class="crm-empty" style="padding:1rem;"><p class="crm-empty-text">No items</p></div></td></tr>
-            @endforelse
-            </tbody>
-        </table>
-        <div class="crm-card-footer">
-            <div style="margin-left:auto;min-width:200px;">
-                <div class="crm-detail-row" style="font-size:1rem;font-weight:700;">
-                    <span class="crm-detail-label" style="font-weight:700;color:var(--color-ink-1);">Total per Invoice</span>
-                    <span class="crm-detail-value">R {{ number_format($recurringInvoice->total_amount, 2) }}</span>
-                </div>
-            </div>
-        </div>
+    <div class="led-col">
+        <section class="dsh-card">
+            <header><h2>Notes</h2><span>Only your team sees these</span></header>
+            <p class="{{ $r->internal_notes ? 'led-msg' : 'led-note' }}">{{ $r->internal_notes ?: 'No notes yet.' }}</p>
+            @if ($r->client_message)<p class="led-want"><b>On each invoice:</b> {{ $r->client_message }}</p>@endif
+            <div class="led-acts"><button type="button" class="led-del" @click="del = 1">Delete schedule</button></div>
+        </section>
     </div>
-    <div class="crm-card">
-        <div class="crm-card-header"><span class="crm-card-title">Schedule</span></div>
-        <div class="crm-card-body">
-            <div class="crm-detail-row"><span class="crm-detail-label">ID</span><span class="crm-detail-value crm-mono">{{ $recurringInvoice->recurring_invoice_id }}</span></div>
-            <div class="crm-detail-row"><span class="crm-detail-label">Frequency</span><span class="crm-detail-value">{{ $recurringInvoice->frequency }}</span></div>
-            <div class="crm-detail-row"><span class="crm-detail-label">Start Date</span><span class="crm-detail-value">{{ $recurringInvoice->start_date?->format('d M Y') ?? '—' }}</span></div>
-            <div class="crm-detail-row"><span class="crm-detail-label">End Date</span><span class="crm-detail-value">{{ $recurringInvoice->end_date?->format('d M Y') ?? 'No end' }}</span></div>
-            <div class="crm-detail-row"><span class="crm-detail-label">Next Invoice</span><span class="crm-detail-value" style="color:var(--color-info-text);font-weight:600;">{{ $recurringInvoice->next_invoice_date ? \Carbon\Carbon::parse($recurringInvoice->next_invoice_date)->format('d M Y') : '—' }}</span></div>
-        </div>
-    </div>
-</div>
-</x-crm::layout>
-
+    <x-crm.modal show="del" title="Delete this schedule?" yes="Delete schedule" no="Keep it" method="DELETE" late :action="route('crm.recurring.destroy', $r)"><p>No more invoices will go out to {{ $name }} from it. Invoices it already made stay. To stop for a while, set it to Paused under Edit.</p></x-crm.modal>
+</x-crm.page>

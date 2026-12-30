@@ -349,8 +349,8 @@ body {
             <tr>
                 <td>{{ $item->description }}</td>
                 <td class="r">{{ $item->quantity }}</td>
-                <td class="r">R&nbsp;{{ number_format($item->unit_price, 2) }}</td>
-                <td class="r">R&nbsp;{{ number_format($item->line_total, 2) }}</td>
+                <td class="r">{{ \App\Models\BusinessSetup::currencySymbol($invoice->currency ?: 'ZAR') }}&nbsp;{{ number_format($item->unit_price, 2) }}</td>
+                <td class="r">{{ \App\Models\BusinessSetup::currencySymbol($invoice->currency ?: 'ZAR') }}&nbsp;{{ number_format($item->line_total, 2) }}</td>
             </tr>
             @endforeach
         </tbody>
@@ -360,26 +360,26 @@ body {
     <table class="totals">
         <tr class="sub">
             <td class="lc">Subtotal</td>
-            <td>R&nbsp;{{ number_format($subTotal, 2) }}</td>
+            <td>{{ \App\Models\BusinessSetup::currencySymbol($invoice->currency ?: 'ZAR') }}&nbsp;{{ number_format($subTotal, 2) }}</td>
         </tr>
         @if($discount > 0)
         <tr class="disc">
             <td class="lc">Discount</td>
-            <td>-R&nbsp;{{ number_format($discount, 2) }}</td>
+            <td>-{{ \App\Models\BusinessSetup::currencySymbol($invoice->currency ?: 'ZAR') }}&nbsp;{{ number_format($discount, 2) }}</td>
         </tr>
         @endif
         <tr class="grand">
             <td class="lc">Invoice Total</td>
-            <td>R&nbsp;{{ number_format($totalAmount, 2) }}</td>
+            <td>{{ \App\Models\BusinessSetup::currencySymbol($invoice->currency ?: 'ZAR') }}&nbsp;{{ number_format($totalAmount, 2) }}</td>
         </tr>
         @if($depositPaid > 0)
         <tr class="dep">
             <td class="lc">Deposit Paid</td>
-            <td>-R&nbsp;{{ number_format($depositPaid, 2) }}</td>
+            <td>-{{ \App\Models\BusinessSetup::currencySymbol($invoice->currency ?: 'ZAR') }}&nbsp;{{ number_format($depositPaid, 2) }}</td>
         </tr>
         <tr class="balance">
             <td class="lc">Balance Due</td>
-            <td>R&nbsp;{{ number_format($balance, 2) }}</td>
+            <td>{{ \App\Models\BusinessSetup::currencySymbol($invoice->currency ?: 'ZAR') }}&nbsp;{{ number_format($balance, 2) }}</td>
         </tr>
         @endif
     </table>

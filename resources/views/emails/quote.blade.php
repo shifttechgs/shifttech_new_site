@@ -78,8 +78,8 @@
                 <tr style="background:{{ $i % 2 === 0 ? '#ffffff' : '#faf9f7' }}">
                     <td style="padding:10px 16px;font-size:13px;color:#44403c;border-bottom:1px solid #f3f0eb;">{{ $item->description }}</td>
                     <td align="right" style="padding:10px 16px;font-size:13px;color:#78716c;border-bottom:1px solid #f3f0eb;">{{ $item->quantity }}</td>
-                    <td align="right" style="padding:10px 16px;font-size:13px;color:#78716c;border-bottom:1px solid #f3f0eb;">R&nbsp;{{ number_format($item->unit_price, 2) }}</td>
-                    <td align="right" style="padding:10px 16px;font-size:13px;font-weight:600;color:#1c1917;border-bottom:1px solid #f3f0eb;">R&nbsp;{{ number_format($item->line_total, 2) }}</td>
+                    <td align="right" style="padding:10px 16px;font-size:13px;color:#78716c;border-bottom:1px solid #f3f0eb;">{{ \App\Models\BusinessSetup::currencySymbol($quote->currency ?: 'ZAR') }}&nbsp;{{ number_format($item->unit_price, 2) }}</td>
+                    <td align="right" style="padding:10px 16px;font-size:13px;font-weight:600;color:#1c1917;border-bottom:1px solid #f3f0eb;">{{ \App\Models\BusinessSetup::currencySymbol($quote->currency ?: 'ZAR') }}&nbsp;{{ number_format($item->line_total, 2) }}</td>
                 </tr>
                 @endforeach
 
@@ -87,18 +87,18 @@
                 @if($quote->discount > 0)
                 <tr>
                     <td colspan="3" align="right" style="padding:10px 16px 4px;font-size:12px;color:#78716c;">Subtotal</td>
-                    <td align="right" style="padding:10px 16px 4px;font-size:12px;color:#78716c;">R&nbsp;{{ number_format($quote->sub_total, 2) }}</td>
+                    <td align="right" style="padding:10px 16px 4px;font-size:12px;color:#78716c;">{{ \App\Models\BusinessSetup::currencySymbol($quote->currency ?: 'ZAR') }}&nbsp;{{ number_format($quote->sub_total, 2) }}</td>
                 </tr>
                 <tr>
                     <td colspan="3" align="right" style="padding:2px 16px 8px;font-size:12px;color:#16a34a;">Discount</td>
-                    <td align="right" style="padding:2px 16px 8px;font-size:12px;color:#16a34a;">&minus;R&nbsp;{{ number_format($quote->discount, 2) }}</td>
+                    <td align="right" style="padding:2px 16px 8px;font-size:12px;color:#16a34a;">&minus;{{ \App\Models\BusinessSetup::currencySymbol($quote->currency ?: 'ZAR') }}&nbsp;{{ number_format($quote->discount, 2) }}</td>
                 </tr>
                 @endif
 
                 {{-- Grand total --}}
                 <tr style="background:#1a3a2a;">
                     <td colspan="3" align="right" style="padding:13px 16px;font-size:13px;font-weight:700;color:#ffffff;">Grand Total</td>
-                    <td align="right" style="padding:13px 16px;font-size:15px;font-weight:700;color:#ffffff;">R&nbsp;{{ number_format($quote->grand_total, 2) }}</td>
+                    <td align="right" style="padding:13px 16px;font-size:15px;font-weight:700;color:#ffffff;">{{ \App\Models\BusinessSetup::currencySymbol($quote->currency ?: 'ZAR') }}&nbsp;{{ number_format($quote->grand_total, 2) }}</td>
                 </tr>
             </table>
 
@@ -108,7 +108,7 @@
                 <tr>
                     <td style="background:#fffbeb;border-left:3px solid #f59e0b;padding:10px 14px;border-radius:0 5px 5px 0;">
                         <p style="margin:0;font-size:12px;color:#92400e;line-height:1.5;">
-                            A deposit of <strong>R {{ number_format($quote->required_deposit, 2) }}</strong> is required to confirm this booking.
+                            A deposit of <strong>{{ \App\Models\BusinessSetup::currencySymbol($quote->currency ?: 'ZAR') }} {{ number_format($quote->required_deposit, 2) }}</strong> is required to confirm this booking.
                         </p>
                     </td>
                 </tr>

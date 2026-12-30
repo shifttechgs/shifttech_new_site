@@ -374,6 +374,10 @@ html:not(.js) .orb { height: auto; }
 .form.is-complete .btn-submit { opacity: 1; }                  /* Mads: full strength once every field is filled */
 .btn-submit:active { transform: scale(.99); }
 .btn-submit[disabled] { cursor: progress; }
+/* sending: a small spinner beside "Sending..." */
+.btn-submit[aria-busy="true"] .btn-submit__label::before { content: ""; display: inline-block; width: 13px; height: 13px; margin-right: 10px; vertical-align: -1px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: btnBusy .7s linear infinite; }
+@keyframes btnBusy { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .btn-submit[aria-busy="true"] .btn-submit__label::before { animation-duration: 2.4s; } }
 .form__status { font-size: 14px; font-weight: 500; }
 .form__status:empty { display: none; }
 .form__status.ok { padding: 12px; border-radius: 10px; background: var(--deep); color: var(--ice); }

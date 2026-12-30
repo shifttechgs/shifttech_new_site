@@ -1,83 +1,49 @@
-<x-crm::layout title="Expenses">
-<div class="crm-page-header">
-    <div><h1 class="crm-page-title">Expenses</h1><p class="crm-page-subtitle">Track business expenses and receipts</p></div>
-    <a href="{{ route('crm.expenses.create') }}" class="crm-btn crm-btn-primary">
-        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-        Add Expense
-    </a>
-</div>
-
-<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.5rem;">
-    <div class="crm-stat"><span class="crm-stat-label">This Month</span><span class="crm-stat-value" style="font-size:1.3rem;">R {{ number_format($stats['total_month'], 2) }}</span></div>
-    <div class="crm-stat"><span class="crm-stat-label">This Year</span><span class="crm-stat-value" style="font-size:1.3rem;">R {{ number_format($stats['total_year'], 2) }}</span></div>
-    <div class="crm-stat"><span class="crm-stat-label">Total Records</span><span class="crm-stat-value">{{ $stats['count'] }}</span></div>
-</div>
-
-<div class="crm-table-wrap">
-    <div class="crm-table-toolbar">
-        <form method="GET" action="{{ route('crm.expenses.index') }}" style="display:contents;">
-            <div class="crm-search">
-                <svg class="crm-search-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                <input type="text" name="q" value="{{ request('q') }}" placeholder="Search expenses…">
+@php
+    use App\Support\Money;
+    $now = now('Africa/Johannesburg'); $diff = $month - $before; $last = $now->copy()->subMonthNoOverflow()->format('F');
+    $a = $counts[''] ? ($month > 0 ? 'You spent ' . Money::show(round($month)) . ' in ' . $now->format('F') . '.' : 'Nothing spent in ' . $now->format('F') . ' yet.') : 'No expenses yet.';
+    $b = match (true) { ! $counts[''] => 'Add what you pay for, so profit is right.', $before <= 0 && $month > 0 => "Nothing was logged in $last.", abs($diff) < 1 => "The same as $last.", $diff > 0 => Money::show(round($diff)) . " more than $last.", default => Money::show(round(-$diff)) . " less than $last." };
+    $hues = ['#020e09', '#84b63a', '#4a7322', '#b9d68c', '#7d8f84']; $rest = $byCategory->slice(4)->sum('value');
+    $parts = $byCategory->take(4)->map(fn ($c, $k) => ['label' => $c['name'], 'value' => $c['value'], 'text' => Money::show(round($c['value'])), 'color' => $hues[$k]] + ($c['id'] ? ['url' => route('crm.expenses.index', ['category' => $c['id']])] : []))->all();
+    if ($rest > 0) { $parts[] = ['label' => 'Everything else', 'value' => $rest, 'text' => Money::show(round($rest)), 'color' => $hues[4]]; }
+@endphp
+<x-crm.page title="Expenses" small="Newest first" data="{ del: null }">
+    <section class="dsh-card dsh-money" aria-label="What you spend">
+        <div class="dsh-view">
+            <h1 class="dsh-money__say"><span>{{ $a }}</span> <span data-b>{{ $b }}</span></h1>
+            <dl class="led-facts"><div><dt>This year</dt><dd>{{ Money::show(round($year)) }}</dd></div><div><dt>Repeats every month</dt><dd>{{ $monthly > 0 ? Money::show(round($monthly)) : 'None marked' }}</dd></div><div><dt>Without a receipt</dt><dd>{{ $counts['none'] }}</dd></div></dl>
+            <div class="dsh-decide">
+                @if ($counts['none'])<p>Add the missing receipts before tax time.</p><a class="dsh-btn" href="{{ route('crm.expenses.index', ['status' => 'none']) }}">Show them</a>
+                @else<p>Paid for something?</p><a class="dsh-btn" href="{{ route('crm.expenses.create') }}">Add an expense</a>@endif
             </div>
-            <select name="category" class="crm-select" style="width:auto;" onchange="this.form.submit()">
-                <option value="">All Categories</option>
-                @foreach($categories as $cat)
-                <option value="{{ $cat->id }}" {{ request('category')==$cat->id?'selected':'' }}>{{ $cat->name }}</option>
+        </div>
+    </section>
+    <section class="dsh-card dsh-leads is-money">
+        <header><h2>Where it goes</h2><span>This year</span></header>
+        @if ($parts)@include('crm.dashboard.donut', ['big' => Money::show(round($year)), 'small' => 'spent', 'parts' => $parts])@else<p class="led-note">Nothing spent this year.</p>@endif
+    </section>
+    <section class="dsh-card lds" aria-label="Expense list">
+        @include('crm.partials.list-bar', ['route' => 'crm.expenses.index', 'tabs' => ['' => 'All', 'repeat' => 'Repeating', 'none' => 'No receipt'], 'add' => ['Add an expense', route('crm.expenses.create')], 'find' => 'Search what or who you paid', 'picks' => [['category', 'Category', 'All categories', $categories->pluck('name', 'id')->all()]]])
+        @if ($expenses->isEmpty())
+            <p class="lds-empty">@if ($counts[''])No expenses match. <a href="{{ route('crm.expenses.index') }}">Show all expenses</a>@else No expenses yet. <a href="{{ route('crm.expenses.create') }}">Add the first one</a>@endif</p>
+        @else
+            <table class="lds-table">
+                <thead><tr><th>What for</th><th>Category</th><th class="is-extra">Date</th><th class="is-wide">Receipt</th><th class="lds-num">Amount</th><th class="is-extra"><span class="lds-sr">Actions</span></th></tr></thead>
+                <tbody>
+                @foreach ($expenses as $e)
+                    <tr>
+                        <td class="lds-who"><span><a href="{{ route('crm.expenses.edit', $e) }}">{{ $e->description }}</a>@if ($e->vendor)<small>{{ $e->vendor }}</small>@endif</span></td>
+                        <td>{{ $e->category?->name ?? 'No category' }}@if ($e->is_recurring)<small>{{ ['Weekly' => 'Every week', 'Yearly' => 'Every year'][$e->recurrence_type] ?? 'Every month' }}</small>@endif</td>
+                        <td class="is-extra">{{ $e->expense_date?->format('j M Y') ?? 'No date' }}</td>
+                        <td class="is-wide">@if ($e->receipt_path)<a class="lds-edit" style="margin-left: -.6rem" href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($e->receipt_path) }}" target="_blank" rel="noopener">Open</a>@else None @endif</td>
+                        <td class="lds-num"><b>{{ Money::show($e->amount) }}</b></td>
+                        <td class="is-extra lds-acts"><a class="lds-edit" href="{{ route('crm.expenses.edit', $e) }}">Edit</a><button type="button" class="lds-edit" aria-label="Delete {{ $e->description }}" @click="del = {{ \Illuminate\Support\Js::from(['what' => $e->description, 'sum' => Money::show($e->amount), 'url' => route('crm.expenses.destroy', $e)]) }}">Delete</button></td>
+                    </tr>
                 @endforeach
-            </select>
-            <button type="submit" class="crm-btn crm-btn-secondary crm-btn-sm">Search</button>
-            @if(request('q')||request('category'))<a href="{{ route('crm.expenses.index') }}" class="crm-btn crm-btn-ghost crm-btn-sm">Clear</a>@endif
-        </form>
-        <div style="margin-left:auto;">@include('crm.partials.per-page-selector', ['paginator' => $expenses])</div>
-    </div>
-    <table class="crm-table">
-        <thead><tr><th>Description</th><th>Vendor</th><th>Category</th><th>Amount</th><th>Date</th><th></th></tr></thead>
-        <tbody>
-        @forelse($expenses as $exp)
-        <tr>
-            <td style="font-weight:500;">{{ $exp->description }}</td>
-            <td style="color:var(--color-ink-2);">{{ $exp->vendor ?? '—' }}</td>
-            <td>
-                @if($exp->category)
-                <span style="display:inline-flex;align-items:center;gap:0.375rem;font-size:0.8125rem;">
-                    <span style="width:8px;height:8px;border-radius:50%;background:{{ $exp->category->color ?? '#8898aa' }};flex-shrink:0;"></span>
-                    {{ $exp->category->name }}
-                </span>
-                @else —
-                @endif
-            </td>
-            <td style="font-weight:600;">R {{ number_format($exp->amount, 2) }}</td>
-            <td style="color:var(--color-ink-3);">{{ $exp->expense_date ? $exp->expense_date->format('d M Y') : '—' }}</td>
-            <td style="display:flex;gap:0.375rem;" x-data="{ open: false }">
-                <a href="{{ route('crm.expenses.edit', $exp) }}" class="crm-btn crm-btn-ghost crm-btn-sm">Edit</a>
-                <button type="button" @click="open = true" class="crm-btn crm-btn-ghost crm-btn-sm" style="color:var(--color-danger-text);">Delete</button>
-                <div x-show="open" class="crm-modal-overlay" @click.self="open=false">
-                    <div class="crm-modal" @click.stop style="max-width:380px;">
-                        <div class="crm-modal-header">
-                            <h3 class="crm-modal-title">Delete Expense</h3>
-                            <button type="button" @click="open=false" class="crm-icon-btn"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
-                        </div>
-                        <div class="crm-modal-body">
-                            <p style="font-size:0.9375rem;color:var(--color-ink-2);">Are you sure you want to delete this expense? This action cannot be undone.</p>
-                        </div>
-                        <div class="crm-modal-footer">
-                            <button type="button" @click="open=false" class="crm-btn crm-btn-secondary">Cancel</button>
-                            <form method="POST" action="{{ route('crm.expenses.destroy', $exp) }}" style="display:inline;">
-                                @csrf @method('DELETE')
-                                <button type="submit" class="crm-btn crm-btn-danger">Delete</button>
-                            </form>
-                        </div>
-                    </div>
-                </div>
-            </td>
-        </tr>
-        @empty
-        <tr><td colspan="6"><div class="crm-empty"><p class="crm-empty-title">No expenses yet</p><a href="{{ route('crm.expenses.create') }}" class="crm-btn crm-btn-primary" style="margin-top:1rem;">Add Expense</a></div></td></tr>
-        @endforelse
-        </tbody>
-    </table>
-    @if($expenses->hasPages())<div style="padding:1rem 1.25rem;border-top:1px solid var(--color-border);">{{ $expenses->links() }}</div>@endif
-</div>
-</x-crm::layout>
-
+                </tbody>
+            </table>
+            @include('crm.partials.list-foot', ['paginator' => $expenses])
+        @endif
+    </section>
+    <x-crm.modal show="del" title="Delete this expense?" yes="Delete expense" no="Keep it" method="DELETE" late bind="del?.url"><p><span x-text="del?.what"></span> for <span x-text="del?.sum"></span> will be removed, with its receipt. This can’t be undone.</p></x-crm.modal>
+</x-crm.page>

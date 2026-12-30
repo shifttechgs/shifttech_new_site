@@ -1,62 +1,30 @@
-<x-crm::layout title="{{ $clientRequest->title }}">
-<div class="crm-page-header">
-    <div>
-        <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.25rem;">
-            <a href="{{ route('crm.requests.index') }}" style="color:var(--color-ink-3);font-size:0.875rem;">Requests</a>
-            <span style="color:var(--color-ink-3);">/</span><span style="font-size:0.875rem;">{{ $clientRequest->title }}</span>
-        </div>
-        <h1 class="crm-page-title">{{ $clientRequest->title }}</h1>
-    </div>
-    <div style="display:flex;gap:0.5rem;">
-        <form method="POST" action="{{ route('crm.requests.convert', $clientRequest) }}">@csrf
-            <button type="submit" class="crm-btn crm-btn-secondary">Convert to Quote</button>
-        </form>
-        <a href="{{ route('crm.requests.edit', $clientRequest) }}" class="crm-btn crm-btn-primary">Edit</a>
-    </div>
-</div>
-
-<div style="display:grid;grid-template-columns:1fr 280px;gap:1.25rem;">
-    <div style="display:flex;flex-direction:column;gap:1.25rem;">
-        @if($clientRequest->description)
-        <div class="crm-card"><div class="crm-card-header"><span class="crm-card-title">Description</span></div><div class="crm-card-body"><p style="font-size:0.875rem;color:var(--color-ink-2);line-height:1.6;white-space:pre-wrap;">{{ $clientRequest->description }}</p></div></div>
-        @endif
-        @if($clientRequest->assessment_notes)
-        <div class="crm-card"><div class="crm-card-header"><span class="crm-card-title">Assessment Notes</span><span class="crm-badge crm-badge-warning">Internal</span></div><div class="crm-card-body"><p style="font-size:0.875rem;color:var(--color-ink-2);line-height:1.6;white-space:pre-wrap;">{{ $clientRequest->assessment_notes }}</p></div></div>
-        @endif
-    </div>
-    <div style="display:flex;flex-direction:column;gap:1.25rem;">
-        <div class="crm-card">
-            <div class="crm-card-header"><span class="crm-card-title">Details</span></div>
-            <div class="crm-card-body">
-                <div class="crm-detail-row"><span class="crm-detail-label">Client</span><span class="crm-detail-value"><a href="{{ route('crm.clients.show', $clientRequest->client) }}" style="color:var(--color-info-text);">{{ $clientRequest->client->full_name }}</a></span></div>
-                <div class="crm-detail-row"><span class="crm-detail-label">Status</span><span class="crm-detail-value"><span class="crm-badge crm-badge-info">{{ $clientRequest->status }}</span></span></div>
-                @php $prioMap = ['Low'=>'crm-badge-neutral','Medium'=>'crm-badge-info','High'=>'crm-badge-warning','Urgent'=>'crm-badge-danger']; @endphp
-                <div class="crm-detail-row"><span class="crm-detail-label">Priority</span><span class="crm-detail-value">@if($clientRequest->priority)<span class="crm-badge {{ $prioMap[$clientRequest->priority] ?? 'crm-badge-neutral' }}">{{ $clientRequest->priority }}</span>@else—@endif</span></div>
-                <div class="crm-detail-row"><span class="crm-detail-label">Received</span><span class="crm-detail-value">{{ $clientRequest->created_at->format('d M Y') }}</span></div>
+@php
+    $r = $clientRequest;
+    $name = $r->client ? ($r->client->company ?: rtrim($r->client->full_name, ' -')) : 'Deleted client';
+    $names = ['New' => 'New', 'InReview' => 'Being priced', 'Quoted' => 'Quoted', 'Approved' => 'Approved', 'Closed' => 'Closed'];
+    $facts = ['Stage' => $names[$r->status] ?? $r->status, 'Priority' => $r->priority ?: 'Not set', 'Came in' => $r->created_at->format('j M Y')];
+@endphp
+<x-crm.page :title="$r->title" heading="Client request" small="Back to requests" :back="route('crm.requests.index')" data="{ del: null }">
+    <section class="dsh-card dsh-money" aria-label="Where this request stands">
+        <div class="dsh-view led-brief">
+            <h1 class="dsh-money__say"><span>{{ $r->title }}</span> <span data-b>{{ $r->status === 'Closed' ? 'This one is closed.' : $step['say'] . '.' }}</span></h1>
+            <dl class="led-facts">@foreach ($facts as $label => $value)<div><dt>{{ $label }}</dt><dd class="{{ $label === 'Priority' && $value === 'Urgent' ? 'is-late' : '' }}">{{ $value }}</dd></div>@endforeach</dl>
+            <div class="dsh-decide led-reach">
+                @if ($quote)<a class="dsh-btn" href="{{ route('crm.quotes.show', $quote) }}">Open the quote</a>
+                @elseif ($r->client && in_array($r->status, ['New', 'InReview']))<a class="dsh-btn" href="{{ route('crm.quotes.create', ['client_id' => $r->client_id, 'request' => $r->id]) }}">Write the quote</a>@endif
+                <a class="dsh-btn is-plain" href="{{ route('crm.requests.edit', $r) }}">Edit</a>
             </div>
         </div>
-        <div class="crm-card" x-data="{ deleteOpen: false }"><div class="crm-card-body">
-            <button type="button" @click="deleteOpen = true" class="crm-btn crm-btn-danger" style="width:100%;">Delete Request</button>
-        </div>
-        <div x-show="deleteOpen" class="crm-modal-overlay" @click.self="deleteOpen = false">
-            <div class="crm-modal" @click.stop style="max-width:420px;">
-                <div class="crm-modal-header">
-                    <h3 class="crm-modal-title">Delete Request</h3>
-                    <button type="button" @click="deleteOpen = false" class="crm-icon-btn"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
-                </div>
-                <div class="crm-modal-body">
-                    <p style="font-size:0.9375rem;color:var(--color-ink-2);">Are you sure you want to delete this request? This action cannot be undone.</p>
-                </div>
-                <div class="crm-modal-footer">
-                    <button type="button" @click="deleteOpen = false" class="crm-btn crm-btn-secondary">Cancel</button>
-                    <form method="POST" action="{{ route('crm.requests.destroy', $clientRequest) }}" style="display:inline;">
-                        @csrf @method('DELETE')
-                        <button type="submit" class="crm-btn crm-btn-danger">Delete Request</button>
-                    </form>
-                </div>
-            </div>
-        </div></div>
-    </div>
-</div>
-</x-crm::layout>
-
+    </section>
+    <section class="dsh-card led-details">
+        <header><h2>Details</h2></header>
+        <dl class="led-dl">
+            <div><dt>Client</dt><dd>@if ($r->client)<a href="{{ route('crm.clients.show', $r->client) }}">{{ $name }}</a>@else{{ $name }}@endif</dd></div>
+            @foreach (array_filter(['Email' => $r->client?->email, 'Phone' => $r->client?->phone_number, 'Service' => $r->service?->name, 'Request' => $r->request_id]) as $label => $value)<div><dt>{{ $label }}</dt><dd>{{ $value }}</dd></div>@endforeach
+        </dl>
+        <div class="led-acts"><button type="button" class="led-del" @click="del = 1">Delete request</button></div>
+    </section>
+    <div class="led-col"><section class="dsh-card"><header><h2>What they asked for</h2></header><p class="{{ $r->description ? 'led-msg' : 'led-note' }}">{{ $r->description ?: 'Nothing written down yet. Add it under Edit.' }}</p></section></div>
+    <div class="led-col"><section class="dsh-card"><header><h2>Notes</h2><span>Only your team sees these</span></header><p class="{{ $r->assessment_notes ? 'led-msg' : 'led-note' }}">{{ $r->assessment_notes ?: 'No notes yet.' }}</p></section></div>
+    <x-crm.modal show="del" title="Delete this request?" yes="Delete request" no="Keep it" method="DELETE" late :action="route('crm.requests.destroy', $r)"><p>“{{ $r->title }}” will be removed from your requests. Setting it to Closed under Edit keeps a record.</p></x-crm.modal>
+</x-crm.page>

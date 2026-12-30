@@ -144,7 +144,7 @@
             card.querySelector('[data-move-select]').querySelectorAll('option').forEach((o) => {
                 o.selected = o.value === d.status; o.textContent = o.value === d.status ? 'Move to…' : o.value;
             });
-            say(d.client ? d.message + ' <a href="' + d.client + '">Open client →</a>' : d.message);
+            say(d.client ? d.message + ' <a href="' + d.client + '">Open client</a>' : d.message);
         } catch (e) {
             from.querySelector('[data-drop]').insertBefore(card, next && next.parentNode ? next : null);
             tally();

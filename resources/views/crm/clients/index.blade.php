@@ -1,96 +1,135 @@
 <x-crm::layout title="Clients">
+{{-- Styles: public/css/crm-dashboard.css (cards, circle) and crm-list.css (the list). Wording and order: ClientController. --}}
+@push('head')
+@foreach (['crm-dashboard', 'crm-list'] as $css)
+<link rel="stylesheet" href="{{ asset("css/$css.css") }}?v={{ filemtime(public_path("css/$css.css")) }}">
+@endforeach
+@endpush
+@php
+    $money = fn ($v) => "R\u{00A0}" . number_format((float) $v, 0, '.', "\u{00A0}");
+    $name = fn ($c) => $c->company ?: $c->full_name;
+    $hues = ['#020e09', '#84b63a', '#4a7322', '#b9d68c', '#7d8f84'];
+    $tabs = ['' => 'All', 'Client' => 'Clients', 'owing' => 'Owe you money', 'recurring' => 'Pay every month', 'Lead' => 'Leads', 'Inactive' => 'Inactive'];
+    $q = fn (array $extra) => route('crm.clients.index', array_filter(array_merge(request()->only('q', 'source', 'per_page', 'type'), $extra), fn ($v) => $v !== null && $v !== ''));
+    $total = array_sum(array_column($income, 'value'));
+    $n = $counts['Client']; $owing = $counts['owing']; $rec = $counts['recurring'];
 
-{{-- Header --}}
-<div class="crm-page-header">
-    <div>
-        <h1 class="crm-page-title">Clients</h1>
-        <p class="crm-page-subtitle">Manage your clients and leads</p>
-    </div>
-    <a href="{{ route('crm.clients.create') }}" class="crm-btn crm-btn-primary">
-        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-        New Client
-    </a>
-</div>
+    $a = match (true) {
+        $counts[''] === 0 => 'No clients yet.',
+        $owing > 0        => $owing === 1 ? 'One client owes you money.' : "{$owing} clients owe you money.",
+        default           => 'Nobody owes you money.',
+    };
+    $b = match (true) {
+        $counts[''] === 0 => 'Add one, or convert a lead.',
+        $lateSum !== ''   => "{$lateSum} is late.",
+        $owing > 0        => 'None of it is late.',
+        $rec === 0        => 'Nobody pays you every month yet.',
+        default           => $rec === 1 ? 'One pays you every month.' : "{$rec} pay you every month.",
+    };
+    $stats = [
+        ['Clients', $n, null, $q(['type' => 'Client']), false],
+        ['Owed to you', $owed ?: 'R 0', null, $q(['type' => 'owing']), $lateSum !== '' && $lateSum === $owed],
+        ['Pay every month', $rec, $monthly > 0 ? $money($monthly) : null, $q(['type' => 'recurring']), false],
+        ['Quiet for 6 months', $quiet->count(), null, null, false],
+    ];
+@endphp
 
-{{-- Stats --}}
-<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem;">
-    <div class="crm-stat"><span class="crm-stat-label">Total</span><span class="crm-stat-value">{{ $stats['total'] }}</span></div>
-    <div class="crm-stat"><span class="crm-stat-label">Clients</span><span class="crm-stat-value">{{ $stats['clients'] }}</span></div>
-    <div class="crm-stat"><span class="crm-stat-label">Leads</span><span class="crm-stat-value">{{ $stats['leads'] }}</span></div>
-    <div class="crm-stat"><span class="crm-stat-label">Inactive</span><span class="crm-stat-value">{{ $stats['inactive'] }}</span></div>
-</div>
+<x-slot:heading>
+    <span class="lx-hello"><small>Needs you first</small><b>Clients</b></span>
+</x-slot:heading>
 
-{{-- Table --}}
-<div class="crm-table-wrap">
-    <div class="crm-table-toolbar">
-        <form method="GET" action="{{ route('crm.clients.index') }}" style="display:contents;">
-            <div class="crm-search">
-                <svg class="crm-search-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                <input type="text" name="q" value="{{ request('q') }}" placeholder="Search clients…" style="border-radius:var(--radius-sm);">
+<div class="dsh is-page">
+    <p class="dsh-hello"><small>Needs you first</small>Clients</p>
+
+    <section class="dsh-card dsh-money" aria-label="Where your clients stand">
+        <div class="dsh-view">
+            <h1 class="dsh-money__say"><span>{{ $a }}</span> <span data-b>{{ $b }}</span></h1>
+            <ul class="dsh-facts">
+                @foreach ($stats as [$label, $value, $note, $link, $late])
+                    <li><a @if ($link) href="{{ $link }}" @endif><span>{{ $label }}</span><b class="{{ $late ? 'is-late' : '' }}">{{ $value }}</b>@if ($note)<em>{{ $note }}</em>@endif</a></li>
+                @endforeach
+            </ul>
+            <div class="dsh-decide">
+                @if ($chase)
+                    <p>Start with {{ \Illuminate\Support\Str::limit($name($chase), 40) }}: payment was due {{ $facts[$chase->client_id]['late']->format('j F') }}.</p>
+                    <a class="dsh-btn" href="{{ route('crm.clients.show', $chase) }}">Open this client</a>
+                @elseif ($first = $quiet->first())
+                    <p>Check in with {{ \Illuminate\Support\Str::limit($name($first), 40) }}: {{ ($last = $facts[$first->client_id]['last'] ?? null) ? 'no invoice since ' . $last->format('F Y') : 'never invoiced' }}.</p>
+                    <a class="dsh-btn" href="{{ route('crm.clients.show', $first) }}">Open this client</a>
+                @else
+                    <p>{{ $n ? 'Everyone is up to date.' : 'Won some work? Add the client so you can quote and invoice them.' }}</p>
+                    <a class="dsh-btn" href="{{ route('crm.clients.create') }}">Add client</a>
+                @endif
             </div>
-            <select name="type" class="crm-select" style="width:auto;" onchange="this.form.submit()">
-                <option value="">All Types</option>
-                <option value="Lead" {{ request('type')=='Lead'?'selected':'' }}>Leads</option>
-                <option value="Client" {{ request('type')=='Client'?'selected':'' }}>Clients</option>
-                <option value="Inactive" {{ request('type')=='Inactive'?'selected':'' }}>Inactive</option>
-            </select>
-            <button type="submit" class="crm-btn crm-btn-secondary crm-btn-sm">Search</button>
-            @if(request('q') || request('type'))
-                <a href="{{ route('crm.clients.index') }}" class="crm-btn crm-btn-ghost crm-btn-sm">Clear</a>
-            @endif
+        </div>
+    </section>
+
+    <section class="dsh-card dsh-leads is-money">
+        <header><h2>Who paid you</h2><span>Last 12 months</span></header>
+        @if ($income)
+            @include('crm.dashboard.donut', [
+                'big' => $money($total), 'small' => 'in total',
+                'parts' => array_map(fn ($p, $k) => $p + ['text' => $money($p['value']), 'color' => $hues[$k]], $income, array_keys($income)),
+            ])
+        @else
+            <p class="led-note">No payments recorded in the last 12 months. Mark an invoice as paid and it shows here.</p>
+        @endif
+    </section>
+
+    <section class="dsh-card lds" aria-label="Client list">
+        <div class="lds-bar">
+            <nav class="lds-tabs" aria-label="Show clients by group">
+                @foreach ($tabs as $key => $label)
+                    <a href="{{ $q(['type' => $key]) }}" @if ($type === $key) aria-current="page" @endif>{{ $label }} <em>{{ $counts[$key] }}</em></a>
+                @endforeach
+            </nav>
+            <a href="{{ route('crm.clients.create') }}" class="dsh-btn">Add client</a>
+        </div>
+
+        <form method="GET" class="lds-tools" role="search">
+            @foreach (request()->only('type', 'source', 'per_page') as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
+            <label class="lds-search">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"/></svg>
+                <input type="search" name="q" value="{{ request('q') }}" placeholder="Search name, company, email or phone" aria-label="Search clients">
+            </label>
+            @if (request('q') || request('source'))<a class="lds-clear" href="{{ $q(['q' => null, 'source' => null]) }}">Clear</a>@endif
         </form>
-        <div style="margin-left:auto;">@include('crm.partials.per-page-selector', ['paginator' => $clients])</div>
-    </div>
 
-    <table class="crm-table">
-        <thead><tr>
-            <th>Client</th><th>Company</th><th>Email</th><th>Phone</th><th>Type</th><th>Assigned To</th><th></th>
-        </tr></thead>
-        <tbody>
-        @forelse($clients as $client)
-        <tr onclick="window.location='{{ route('crm.clients.show', $client) }}'">
-            <td>
-                <div style="display:flex;align-items:center;gap:0.625rem;">
-                    <div class="crm-avatar" style="width:2rem;height:2rem;font-size:0.6875rem;background:var(--color-bg);color:var(--color-ink-2);border:1px solid var(--color-border);">
-                        {{ strtoupper(substr($client->firstname, 0, 1) . substr($client->lastname, 0, 1)) }}
-                    </div>
-                    <div>
-                        <p style="font-weight:500;">{{ $client->full_name }}</p>
-                        <p style="font-size:0.75rem;color:var(--color-ink-3);">{{ $client->client_id }}</p>
-                    </div>
-                </div>
-            </td>
-            <td>{{ $client->company ?: '—' }}</td>
-            <td style="color:var(--color-ink-2);">{{ $client->email ?: '—' }}</td>
-            <td style="color:var(--color-ink-2);">{{ $client->phone_number ?: '—' }}</td>
-            <td>
-                @php $typeMap = ['Client'=>'crm-badge-success','Lead'=>'crm-badge-info','Inactive'=>'crm-badge-neutral']; @endphp
-                <span class="crm-badge {{ $typeMap[$client->client_type] ?? 'crm-badge-neutral' }}">{{ $client->client_type }}</span>
-            </td>
-            <td style="font-size:0.875rem;color:var(--color-ink-2);">{{ $client->assignedRep->name ?? '—' }}</td>
-            <td>
-                <a href="{{ route('crm.clients.edit', $client) }}" class="crm-btn crm-btn-ghost crm-btn-sm" onclick="event.stopPropagation()">Edit</a>
-            </td>
-        </tr>
-        @empty
-        <tr><td colspan="7">
-            <div class="crm-empty">
-                <div class="crm-empty-icon"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width:1.5rem;height:1.5rem;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg></div>
-                <p class="crm-empty-title">No clients found</p>
-                <p class="crm-empty-text">Add your first client to get started</p>
-                <a href="{{ route('crm.clients.create') }}" class="crm-btn crm-btn-primary" style="margin-top:1rem;">New Client</a>
-            </div>
-        </td></tr>
-        @endforelse
-        </tbody>
-    </table>
-
-    @if($clients->hasPages())
-    <div style="padding:1rem 1.25rem;border-top:1px solid var(--color-border);">
-        {{ $clients->links() }}
-    </div>
-    @endif
+        @if ($clients->isEmpty())
+            <p class="lds-empty">
+                @if (request('q') || request('source') || $type !== '')
+                    No clients match. <a href="{{ route('crm.clients.index') }}">Show all clients</a>
+                @else
+                    No clients yet. <a href="{{ route('crm.clients.create') }}">Add your first client</a>
+                @endif
+            </p>
+        @else
+            <table class="lds-table">
+                <thead><tr><th>Client</th><th>Next step</th><th class="is-extra">Owes you</th><th class="is-wide">Every month</th><th class="is-extra">Last invoice</th><th class="is-wide">Contact</th><th class="is-extra"><span class="lds-sr">Edit</span></th></tr></thead>
+                <tbody>
+                @foreach ($clients as $client)
+                    @php
+                        $f = $facts[$client->client_id] ?? ['late' => null, 'owes' => null, 'monthly' => null, 'last' => null];
+                        [$step, $urgent, $fine] = $steps[$client->id];
+                    @endphp
+                    <tr>
+                        <td><div class="lds-who">
+                            <span class="lds-face" aria-hidden="true">{{ mb_strtoupper(mb_substr($client->firstname, 0, 1) . mb_substr(ltrim((string) $client->lastname, '- '), 0, 1)) }}</span>
+                            <span><a href="{{ route('crm.clients.show', $client) }}">{{ $name($client) }}</a><small>{{ $client->company ? rtrim($client->full_name, ' -') : $client->client_id }}</small></span>
+                        </div></td>
+                        <td class="{{ $urgent ? 'is-late' : '' }} {{ $fine ? 'is-done' : '' }}"><b>{{ $step }}</b>@if ($client->client_type !== 'Client')<small>{{ $client->client_type }}</small>@endif</td>
+                        <td class="is-extra {{ $f['late'] ? 'is-late' : '' }}">@if ($f['owes'])<b>{{ $f['owes'] }}</b>@else Nothing @endif</td>
+                        <td class="is-wide">@if ($f['monthly'] > 0)<b>{{ $money($f['monthly']) }}</b>@elseif ($f['monthly'] !== null) No amount set @else None @endif</td>
+                        <td class="is-extra">{{ $f['last'] ? $f['last']->format('j M Y') : 'Never' }}</td>
+                        <td class="is-wide lds-contact">{{ $client->email ?: ($client->phone_number ?: 'Not given') }}@if ($client->email && $client->phone_number)<small>{{ $client->phone_number }}</small>@endif</td>
+                        <td class="is-extra"><a class="lds-edit" href="{{ route('crm.clients.edit', $client) }}" aria-label="Edit {{ $name($client) }}">Edit</a></td>
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
+            @include('crm.partials.list-foot', ['paginator' => $clients])
+        @endif
+    </section>
 </div>
-
+@include('crm.dashboard.donut-script')
 </x-crm::layout>
-

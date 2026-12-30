@@ -1,72 +1,56 @@
-<x-crm::layout title="Recurring Invoices">
-<div class="crm-page-header">
-    <div><h1 class="crm-page-title">Recurring Invoices</h1><p class="crm-page-subtitle">Auto-generate invoices on a schedule</p></div>
-    <a href="{{ route('crm.recurring.create') }}" class="crm-btn crm-btn-primary">
-        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-        New Recurring
-    </a>
-</div>
-
-<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.5rem;">
-    <div class="crm-stat"><span class="crm-stat-label">Active</span><span class="crm-stat-value" style="color:var(--color-success-text);">{{ $stats['active'] }}</span></div>
-    <div class="crm-stat"><span class="crm-stat-label">Paused</span><span class="crm-stat-value">{{ $stats['paused'] }}</span></div>
-    <div class="crm-stat"><span class="crm-stat-label">Monthly Revenue</span><span class="crm-stat-value" style="font-size:1.2rem;">R {{ number_format($stats['monthly'], 2) }}</span></div>
-</div>
-
-<div class="crm-table-wrap">
-    <div class="crm-table-toolbar">
-        <form method="GET" style="display:contents;">
-            <select name="status" class="crm-select" style="width:auto;" onchange="this.form.submit()">
-                <option value="">All Statuses</option>
-                @foreach(['Active','Paused','Cancelled'] as $s)
-                <option value="{{ $s }}" {{ request('status')==$s?'selected':'' }}>{{ $s }}</option>
+@php
+    use App\Support\Money;
+    $who = fn ($r) => $r?->client ? ($r->client->company ?: rtrim($r->client->full_name, ' -')) : 'Deleted client';
+    $often = ['Weekly' => 'Every week', 'Monthly' => 'Every month', 'Quarterly' => 'Every 3 months', 'Annually' => 'Every year'];
+    $bad = $problems->count(); $p = $problems->first();
+    $a = $monthly > 0 ? Money::show(round($monthly)) . ' comes in every month.' : ($counts[''] ? 'Nothing comes in every month yet.' : 'No recurring invoices yet.');
+    $b = $bad ? ($bad === 1 ? 'One schedule needs fixing.' : "$bad schedules need fixing.") : ($live ? 'Everything is going out on time.' : 'Add one and it invoices for you.');
+    $hues = ['#020e09', '#84b63a', '#4a7322', '#b9d68c', '#7d8f84'];
+    $top = $byClient->take(4); $rest = $byClient->slice(4)->sum('value');
+    $parts = $top->map(fn ($x, $k) => ['label' => $x['client'] ? ($x['client']->company ?: rtrim($x['client']->full_name, ' -')) : 'Deleted client', 'value' => $x['value'], 'text' => Money::show(round($x['value'])), 'color' => $hues[$k]])->all();
+    if ($rest > 0) { $parts[] = ['label' => 'Everyone else', 'value' => $rest, 'text' => Money::show(round($rest)), 'color' => $hues[4]]; }
+@endphp
+<x-crm.page title="Recurring invoices" small="Problems first">
+    <section class="dsh-card dsh-money" aria-label="Where recurring invoices stand">
+        <div class="dsh-view">
+            <h1 class="dsh-money__say"><span>{{ $a }}</span> <span data-b>{{ $b }}</span></h1>
+            <dl class="led-facts">
+                <div><dt>In a year</dt><dd>{{ Money::show(round($monthly * 12)) }}</dd></div>
+                <div><dt>Running</dt><dd>{{ $live }}</dd></div>
+                <div><dt>Next one goes out</dt><dd>{{ $next?->next_invoice_date?->format('j M Y') ?? 'None planned' }}</dd></div>
+            </dl>
+            <div class="dsh-decide">
+                @if ($p)<p>Start with {{ \Illuminate\Support\Str::limit($who($p), 36) }}: {{ lcfirst($p->step['say']) }}.</p><a class="dsh-btn" href="{{ route('crm.recurring.show', $p) }}">Open it</a>
+                @else<p>Have a client who pays every month?</p><a class="dsh-btn" href="{{ route('crm.recurring.create') }}">New recurring invoice</a>@endif
+            </div>
+        </div>
+    </section>
+    <section class="dsh-card dsh-leads is-money">
+        <header><h2>Who pays every month</h2></header>
+        @if ($parts)@include('crm.dashboard.donut', ['big' => Money::show(round($monthly)), 'small' => 'a month', 'parts' => $parts])
+        @else<p class="led-note">Clients with a recurring invoice show here.</p>@endif
+    </section>
+    <section class="dsh-card lds" aria-label="Recurring invoice list">
+        @include('crm.partials.list-bar', ['route' => 'crm.recurring.index', 'tabs' => ['' => 'All', 'Active' => 'Running', 'Paused' => 'Paused', 'Cancelled' => 'Cancelled'] + (($counts['Completed'] ?? 0) ? ['Completed' => 'Finished'] : []), 'add' => ['New recurring invoice', route('crm.recurring.create')], 'find' => 'Search client'])
+        @if ($recurring->isEmpty())
+            <p class="lds-empty">@if ($counts[''])Nothing matches. <a href="{{ route('crm.recurring.index') }}">Show all</a>@else No recurring invoices yet. <a href="{{ route('crm.recurring.create') }}">Set up the first one</a>@endif</p>
+        @else
+            <table class="lds-table">
+                <thead><tr><th>Client</th><th>Next step</th><th class="is-extra">How often</th><th class="lds-num">Amount</th><th class="lds-num is-wide">A month</th><th class="is-extra"><span class="lds-sr">Actions</span></th></tr></thead>
+                <tbody>
+                @foreach ($recurring as $r)
+                    <tr>
+                        <td class="lds-who"><span><a href="{{ route('crm.recurring.show', $r) }}">{{ $who($r) }}</a><small>{{ $r->recurring_invoice_id }}</small></span></td>
+                        <td class="{{ $r->step['late'] ? 'is-late' : '' }} {{ $r->step['live'] ? '' : 'is-done' }}"><b>{{ $r->step['say'] }}</b>@if ($r->step['note'])<small>{{ $r->step['note'] }}</small>@endif</td>
+                        <td class="is-extra">{{ $often[$r->frequency] ?? $r->frequency }}</td>
+                        <td class="lds-num"><b>{{ Money::show($r->total_amount) }}</b></td>
+                        <td class="lds-num is-wide">{{ $r->step['live'] ? Money::show(round($r->monthlyValue())) : '' }}</td>
+                        <td class="is-extra lds-acts"><a class="lds-edit" href="{{ route('crm.recurring.edit', $r) }}">Edit</a></td>
+                    </tr>
                 @endforeach
-            </select>
-        </form>
-        <div style="margin-left:auto;">@include('crm.partials.per-page-selector', ['paginator' => $recurring])</div>
-    </div>
-    <table class="crm-table">
-        <thead><tr><th>Client</th><th>Frequency</th><th>Amount</th><th>Status</th><th>Next Invoice</th><th></th></tr></thead>
-        <tbody>
-        @forelse($recurring as $r)
-        <tr onclick="window.location='{{ route('crm.recurring.show', $r) }}'">
-            <td style="font-weight:500;">{{ $r->client->full_name ?? '—' }}</td>
-            <td>{{ $r->frequency }}</td>
-            <td style="font-weight:600;">R {{ number_format($r->total_amount, 2) }}</td>
-            <td>
-                @php $rcMap = ['Active'=>'crm-badge-success','Paused'=>'crm-badge-warning','Cancelled'=>'crm-badge-neutral']; @endphp
-                <span class="crm-badge {{ $rcMap[$r->status] ?? 'crm-badge-neutral' }}"><span class="crm-badge-dot"></span>{{ $r->status }}</span>
-            </td>
-            <td style="color:var(--color-ink-3);">{{ $r->next_invoice_date ? \Carbon\Carbon::parse($r->next_invoice_date)->format('d M Y') : '—' }}</td>
-            <td x-data="{ open: false }">
-                <a href="{{ route('crm.recurring.edit', $r) }}" class="crm-btn crm-btn-ghost crm-btn-sm" onclick="event.stopPropagation()">Edit</a>
-                <button type="button" @click.stop="open = true" class="crm-btn crm-btn-ghost crm-btn-sm" style="color:var(--color-danger-text);">Delete</button>
-                <div x-show="open" class="crm-modal-overlay" @click.self="open=false">
-                    <div class="crm-modal" @click.stop style="max-width:380px;">
-                        <div class="crm-modal-header">
-                            <h3 class="crm-modal-title">Delete Recurring Invoice</h3>
-                            <button type="button" @click="open=false" class="crm-icon-btn"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
-                        </div>
-                        <div class="crm-modal-body">
-                            <p style="font-size:0.9375rem;color:var(--color-ink-2);">Are you sure you want to delete <strong>{{ $r->recurring_invoice_id }}</strong>? This action cannot be undone.</p>
-                        </div>
-                        <div class="crm-modal-footer">
-                            <button type="button" @click="open=false" class="crm-btn crm-btn-secondary">Cancel</button>
-                            <form method="POST" action="{{ route('crm.recurring.destroy', $r) }}" style="display:inline;">
-                                @csrf @method('DELETE')
-                                <button type="submit" class="crm-btn crm-btn-danger">Delete</button>
-                            </form>
-                        </div>
-                    </div>
-                </div>
-            </td>
-        </tr>
-        @empty
-        <tr><td colspan="6"><div class="crm-empty"><p class="crm-empty-title">No recurring invoices</p><a href="{{ route('crm.recurring.create') }}" class="crm-btn crm-btn-primary" style="margin-top:1rem;">Create One</a></div></td></tr>
-        @endforelse
-        </tbody>
-    </table>
-    @if($recurring->hasPages())<div style="padding:1rem 1.25rem;border-top:1px solid var(--color-border);">{{ $recurring->links() }}</div>@endif
-</div>
-</x-crm::layout>
-
+                </tbody>
+            </table>
+            @include('crm.partials.list-foot', ['paginator' => $recurring])
+        @endif
+    </section>
+</x-crm.page>

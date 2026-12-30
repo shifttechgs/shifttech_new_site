@@ -1,48 +1,33 @@
-<x-crm::layout title="Team Members">
-<div class="crm-page-header">
-    <div><h1 class="crm-page-title">Team Members</h1><p class="crm-page-subtitle">Manage your team and send invites</p></div>
-    <a href="{{ route('crm.team.create') }}" class="crm-btn crm-btn-primary">
-        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
-        Invite Member
-    </a>
-</div>
-
-<div class="crm-table-wrap">
-    <div class="crm-table-toolbar" style="justify-content:flex-end;">
-        @include('crm.partials.per-page-selector', ['paginator' => $members])
-    </div>
-    <table class="crm-table">
-        <thead><tr><th>Member</th><th>Role</th><th>Job Title</th><th>Phone</th><th>Status</th><th>Joined</th><th></th></tr></thead>
-        <tbody>
-        @forelse($members as $m)
-        <tr>
-            <td>
-                <div style="display:flex;align-items:center;gap:0.625rem;">
-                    <div class="crm-avatar" style="background:var(--color-bg);color:var(--color-ink-2);border:1px solid var(--color-border);">{{ strtoupper(substr($m->user->name ?? 'X', 0, 2)) }}</div>
-                    <div>
-                        <p style="font-weight:500;">{{ $m->user->name ?? '—' }}</p>
-                        <p style="font-size:0.75rem;color:var(--color-ink-3);">{{ $m->user->email ?? '—' }}</p>
-                    </div>
-                </div>
-            </td>
-            <td><span class="crm-badge crm-badge-navy" style="font-size:0.6875rem;">{{ $m->role }}</span></td>
-            <td style="color:var(--color-ink-2);">{{ $m->job_title ?? '—' }}</td>
-            <td style="color:var(--color-ink-2);">{{ $m->phone ?? '—' }}</td>
-            <td><span class="crm-badge {{ $m->is_active ? 'crm-badge-success' : 'crm-badge-neutral' }}">{{ $m->is_active ? 'Active' : 'Inactive' }}</span></td>
-            <td style="color:var(--color-ink-3);">{{ $m->joined_at ? $m->joined_at->format('d M Y') : ($m->invited_at ? 'Invited '.$m->invited_at->format('d M') : '—') }}</td>
-            <td style="display:flex;gap:0.375rem;">
-                <a href="{{ route('crm.team.edit', $m) }}" class="crm-btn crm-btn-ghost crm-btn-sm">Edit</a>
-                <form method="POST" action="{{ route('crm.team.invite', $m) }}">@csrf
-                    <button type="submit" class="crm-btn crm-btn-ghost crm-btn-sm" title="Resend invite">Resend</button>
-                </form>
-            </td>
-        </tr>
-        @empty
-        <tr><td colspan="7"><div class="crm-empty"><p class="crm-empty-title">No team members yet</p><a href="{{ route('crm.team.create') }}" class="crm-btn crm-btn-primary" style="margin-top:1rem;">Invite Member</a></div></td></tr>
-        @endforelse
-        </tbody>
-    </table>
-    @if($members->hasPages())<div style="padding:1rem 1.25rem;border-top:1px solid var(--color-border);">{{ $members->links() }}</div>@endif
-</div>
-</x-crm::layout>
-
+@php $names = \App\Models\User::ROLES; $hues = ['#020e09', '#84b63a', '#4a7322', '#b9d68c', '#7d8f84', '#cdd4d0']; @endphp
+<x-crm.page title="Team" small="Who works with you" data="{ again: null }">
+    <section class="dsh-card dsh-money" aria-label="Your team"><div class="dsh-view">
+        <h1 class="dsh-money__say"><span>{{ $counts['on'] ? ($counts['on'] === 1 ? 'One person is on your team.' : "{$counts['on']} people are on your team.") : 'Nobody is on your team yet.' }}</span> <span data-b>{{ $counts['off'] ? ($counts['off'] === 1 ? 'One can’t sign in.' : "{$counts['off']} can’t sign in.") : ($counts['on'] ? 'Everyone can sign in.' : 'Invite someone and they get a sign-in by email.') }}</span></h1>
+        <div class="dsh-decide"><p>Someone new joining?</p><a class="dsh-btn" href="{{ route('crm.team.create') }}">Invite someone</a></div>
+    </div></section>
+    <section class="dsh-card dsh-leads"><header><h2>What they do</h2></header>
+        @if ($counts['on'])@include('crm.dashboard.donut', ['big' => $counts['on'], 'small' => $counts['on'] === 1 ? 'person' : 'people', 'parts' => $roles->map(fn ($n, $r) => ['label' => $names[$r] ?? $r, 'value' => $n, 'text' => $n])->values()->map(fn ($p, $k) => $p + ['color' => $hues[$k] ?? '#cdd4d0'])->all()])@else<p class="led-note">Your team shows here.</p>@endif
+    </section>
+    <section class="dsh-card lds" aria-label="Team list">
+        @include('crm.partials.list-bar', ['route' => 'crm.team.index', 'tabs' => ['' => 'All', 'on' => 'Can sign in', 'off' => 'Can’t sign in'], 'add' => ['Invite someone', route('crm.team.create')], 'find' => 'Search name, email or job'])
+        @if ($members->isEmpty())
+            <p class="lds-empty">@if ($counts[''])Nobody matches. <a href="{{ route('crm.team.index') }}">Show everyone</a>@else Nobody here yet. <a href="{{ route('crm.team.create') }}">Invite the first person</a>@endif</p>
+        @else
+            <table class="lds-table">
+                <thead><tr><th>Name</th><th>Role</th><th class="is-extra">Phone</th><th class="is-extra">Status</th><th class="is-extra"><span class="lds-sr">Actions</span></th></tr></thead>
+                <tbody>
+                @foreach ($members as $m)
+                    <tr>
+                        <td class="lds-who"><span><a href="{{ route('crm.team.edit', $m) }}">{{ $m->user?->name ?? 'Deleted user' }}</a><small>{{ $m->user?->email }}</small></span></td>
+                        <td>{{ $names[$m->role] ?? $m->role }}@if ($m->job_title)<small>{{ $m->job_title }}</small>@endif</td>
+                        <td class="is-extra">{{ $m->phone ?: 'None' }}</td>
+                        <td class="is-extra {{ $m->is_active ? '' : 'is-done' }}">{{ $m->is_active ? 'Can sign in' : 'Can’t sign in' }}<small>{{ $m->joined_at ? 'Joined ' . $m->joined_at->format('j M Y') : ($m->invited_at ? 'Invited ' . $m->invited_at->format('j M Y') : '') }}</small></td>
+                        <td class="is-extra lds-acts"><a class="lds-edit" href="{{ route('crm.team.edit', $m) }}">Edit</a>@if ($m->user && $m->is_active)<button type="button" class="lds-edit" @click="again = {{ \Illuminate\Support\Js::from(['name' => $m->user->name, 'email' => $m->user->email, 'url' => route('crm.team.invite', $m)]) }}">New invite</button>@endif</td>
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
+            @include('crm.partials.list-foot', ['paginator' => $members])
+        @endif
+    </section>
+    <x-crm.modal show="again" title="Send a new invite?" yes="Send new invite" no="Not now" bind="again?.url"><p><span x-text="again?.name"></span> will be emailed a new password at <span x-text="again?.email"></span>. The password they use now will stop working.</p></x-crm.modal>
+</x-crm.page>

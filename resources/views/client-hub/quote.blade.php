@@ -21,6 +21,7 @@
             .sidebar { position: sticky; top: 24px; }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/busy.css') }}?v={{ filemtime(public_path('css/busy.css')) }}">
 </head>
 <body class="min-h-screen">
 
@@ -109,8 +110,8 @@
                         <tr style="background:{{ $i % 2 === 0 ? '#ffffff' : '#faf9f7' }};border-bottom:1px solid #f3f0eb;">
                             <td class="px-7 py-3.5 font-medium" style="color:#44403c;">{{ $item->description }}</td>
                             <td class="px-4 py-3.5 text-center" style="color:#78716c;">{{ $item->quantity }}</td>
-                            <td class="px-5 py-3.5 text-right" style="color:#78716c;">R&nbsp;{{ number_format($item->unit_price, 2) }}</td>
-                            <td class="px-7 py-3.5 text-right font-semibold" style="color:#1c1917;">R&nbsp;{{ number_format($item->line_total, 2) }}</td>
+                            <td class="px-5 py-3.5 text-right" style="color:#78716c;">{{ \App\Models\BusinessSetup::currencySymbol($quote->currency ?: 'ZAR') }}&nbsp;{{ number_format($item->unit_price, 2) }}</td>
+                            <td class="px-7 py-3.5 text-right font-semibold" style="color:#1c1917;">{{ \App\Models\BusinessSetup::currencySymbol($quote->currency ?: 'ZAR') }}&nbsp;{{ number_format($item->line_total, 2) }}</td>
                         </tr>
                         @endforeach
                     </tbody>
@@ -121,18 +122,18 @@
                     <div class="w-56 space-y-2 text-sm">
                         @if($quote->discount > 0)
                         <div class="flex justify-between" style="color:#78716c;">
-                            <span>Subtotal</span><span>R&nbsp;{{ number_format($quote->sub_total, 2) }}</span>
+                            <span>Subtotal</span><span>{{ \App\Models\BusinessSetup::currencySymbol($quote->currency ?: 'ZAR') }}&nbsp;{{ number_format($quote->sub_total, 2) }}</span>
                         </div>
                         <div class="flex justify-between" style="color:#16a34a;">
-                            <span>Discount</span><span>&minus;R&nbsp;{{ number_format($quote->discount, 2) }}</span>
+                            <span>Discount</span><span>&minus;{{ \App\Models\BusinessSetup::currencySymbol($quote->currency ?: 'ZAR') }}&nbsp;{{ number_format($quote->discount, 2) }}</span>
                         </div>
                         @endif
                         <div class="flex justify-between font-bold text-base pt-2" style="color:#1c1917;border-top:1.5px solid #ede9e3;">
-                            <span>Grand Total</span><span>R&nbsp;{{ number_format($quote->grand_total, 2) }}</span>
+                            <span>Grand Total</span><span>{{ \App\Models\BusinessSetup::currencySymbol($quote->currency ?: 'ZAR') }}&nbsp;{{ number_format($quote->grand_total, 2) }}</span>
                         </div>
                         @if($quote->required_deposit > 0)
                         <div class="flex justify-between text-xs font-semibold" style="color:#b45309;">
-                            <span>Required Deposit</span><span>R&nbsp;{{ number_format($quote->required_deposit, 2) }}</span>
+                            <span>Required Deposit</span><span>{{ \App\Models\BusinessSetup::currencySymbol($quote->currency ?: 'ZAR') }}&nbsp;{{ number_format($quote->required_deposit, 2) }}</span>
                         </div>
                         @endif
                     </div>
@@ -224,7 +225,7 @@
                     @csrf
                     <div class="flex items-center justify-between px-4 py-3 rounded-xl text-sm" style="background:#faf9f7;border:1px solid #ede9e3;">
                         <span style="color:#78716c;">{{ $quote->job_title }}</span>
-                        <span class="font-bold" style="color:#1c1917;">R&nbsp;{{ number_format($quote->grand_total, 2) }}</span>
+                        <span class="font-bold" style="color:#1c1917;">{{ \App\Models\BusinessSetup::currencySymbol($quote->currency ?: 'ZAR') }}&nbsp;{{ number_format($quote->grand_total, 2) }}</span>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold mb-2" style="color:#44403c;">
@@ -343,15 +344,14 @@
                     var e = document.getElementById('decline-error');
                     if (!r) { e.classList.remove('hidden'); return; }
                     e.classList.add('hidden');
-                    document.getElementById('form-decline').submit();
+                    document.getElementById('form-decline').requestSubmit();
                 }
                 function submitQuestion() {
                     var q = document.getElementById('question-text').value.trim();
                     var e = document.getElementById('question-error');
                     if (!q) { e.classList.remove('hidden'); return; }
                     e.classList.add('hidden');
-                    q.closest ? document.getElementById('modal-question').querySelector('form').submit()
-                              : document.getElementById('modal-question').querySelector('form').submit();
+                    document.getElementById('modal-question').querySelector('form').requestSubmit();
                 }
                 ['modal-approve','modal-question','modal-decline'].forEach(function(id) {
                     document.getElementById(id).addEventListener('click', function(e) {
@@ -445,7 +445,7 @@
                 </div>
                 @if($quote->required_deposit > 0)
                 <div class="mt-4 px-3 py-2.5 rounded-lg text-xs" style="background:#fffbeb;color:#92400e;">
-                    Use <strong>{{ $quote->quote_id }}</strong> as reference. Deposit of <strong>R&nbsp;{{ number_format($quote->required_deposit, 2) }}</strong> required to confirm.
+                    Use <strong>{{ $quote->quote_id }}</strong> as reference. Deposit of <strong>{{ \App\Models\BusinessSetup::currencySymbol($quote->currency ?: 'ZAR') }}&nbsp;{{ number_format($quote->required_deposit, 2) }}</strong> required to confirm.
                 </div>
                 @endif
             </div>
@@ -469,5 +469,6 @@
 
 <div style="height:3px;background:#1a3a2a;"></div>
 
+<script src="{{ asset('js/crm-busy.js') }}?v={{ filemtime(public_path('js/crm-busy.js')) }}"></script>
 </body>
 </html>

@@ -1,303 +1,169 @@
 <x-crm::layout title="Invoices">
+{{-- Styles: public/css/crm-dashboard.css (cards, circle) and crm-list.css (the list). Order and sums: InvoiceController. What counts as late: Invoice::isLate. --}}
+@push('head')
+@foreach (['crm-dashboard', 'crm-list'] as $css)
+<link rel="stylesheet" href="{{ asset("css/$css.css") }}?v={{ filemtime(public_path("css/$css.css")) }}">
+@endforeach
+@endpush
+@php
+    // cents only when there are any
+    $cash = fn ($v, $code = 'ZAR') => (in_array($code, [null, '', 'ZAR'], true) ? 'R' : $code) . "\u{00A0}" . number_format((float) $v, fmod(round((float) $v, 2), 1) ? 2 : 0, '.', "\u{00A0}");
+    $who = fn ($i) => $i->client ? ($i->client->company ?: rtrim($i->client->full_name, ' -')) : 'Deleted client';
+    $today = \Illuminate\Support\Carbon::parse(now('Africa/Johannesburg')->toDateString());
+    $days = fn ($i) => $i->due_date ? (int) $today->diffInDays(\Illuminate\Support\Carbon::parse($i->due_date->toDateString()), false) : null;
+    $count = fn ($n) => $n === 1 ? '1 day' : "{$n} days";
+    $hues = ['#020e09', '#84b63a', '#4a7322', '#b9d68c', '#7d8f84'];
+    $tabs = array_filter(['' => 'All', 'late' => 'Late', 'waiting' => 'Waiting', 'Draft' => 'Drafts', 'Paid' => 'Paid', 'Cancelled' => 'Cancelled'], fn ($k) => $k !== 'Cancelled' || $counts[$k] || $status === $k, ARRAY_FILTER_USE_KEY);
+    $q = fn (array $extra) => route('crm.invoices.index', array_filter(array_merge(request()->only('q', 'type', 'per_page', 'status'), $extra), fn ($v) => $v !== null && $v !== ''));
 
-<div class="crm-page-header">
-    <div>
-        <h1 class="crm-page-title">Invoices</h1>
-        <p class="crm-page-subtitle">Billing, payments and outstanding balances</p>
-    </div>
-    <a href="{{ route('crm.invoices.create') }}" class="crm-btn crm-btn-primary">
-        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-        New Invoice
-    </a>
-</div>
+    $a = match (true) {
+        $counts[''] === 0    => 'No invoices yet.',
+        $counts['late'] > 0  => $sums['late'] . ' is late.',
+        $counts['waiting'] > 0 => $sums['waiting'] . ' is on its way.',
+        default              => 'Nobody owes you money.',
+    };
+    $b = match (true) {
+        $counts[''] === 0     => 'Send one and it shows here.',
+        $counts['Draft'] > 0  => $sums['draft'] . ' hasn’t been sent.',
+        $counts['late'] > 0   => $counts['waiting'] ? $sums['waiting'] . ' more is on its way.' : 'Everything else is paid.',
+        $counts['waiting'] > 0 => 'None of it is late.',
+        default               => 'Everything is paid.',
+    };
+    $stats = [
+        ['Late', $sums['late'] ?: 'Nothing', $q(['status' => 'late']), $counts['late'] > 0],
+        ['Waiting', $sums['waiting'] ?: 'Nothing', $q(['status' => 'waiting']), false],
+        ['Not sent yet', $sums['draft'] ?: 'Nothing', $q(['status' => 'Draft']), false],
+        ['Paid this year', $sums['paid'] ?: 'Nothing', $q(['status' => 'Paid']), false],
+    ];
+@endphp
 
-{{-- ── Stats bar ── --}}
-<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:1rem;margin-bottom:1.5rem;">
-    <div class="crm-stat">
-        <span class="crm-stat-label">Total</span>
-        <span class="crm-stat-value">{{ $stats['total'] }}</span>
-    </div>
-    <div class="crm-stat">
-        <span class="crm-stat-label">Draft</span>
-        <span class="crm-stat-value" style="color:var(--color-ink-2);">{{ $stats['draft'] }}</span>
-    </div>
-    <div class="crm-stat">
-        <span class="crm-stat-label">Awaiting</span>
-        <span class="crm-stat-value" style="color:#0369a1;">{{ $stats['sent'] }}</span>
-    </div>
-    <div class="crm-stat {{ $stats['overdue'] > 0 ? 'style="border-color:#fecdca;"' : '' }}">
-        <span class="crm-stat-label" style="{{ $stats['overdue'] > 0 ? 'color:var(--color-danger-text);' : '' }}">Overdue</span>
-        <span class="crm-stat-value" style="{{ $stats['overdue'] > 0 ? 'color:var(--color-danger-text);' : '' }}">{{ $stats['overdue'] }}</span>
-    </div>
-    <div class="crm-stat">
-        <span class="crm-stat-label">Revenue</span>
-        <span class="crm-stat-value" style="font-size:1rem;color:var(--color-success-text);">R&nbsp;{{ number_format($stats['revenue'], 0) }}</span>
-    </div>
-    <div class="crm-stat">
-        <span class="crm-stat-label">Outstanding</span>
-        <span class="crm-stat-value" style="font-size:1rem;{{ $stats['outstanding'] > 0 ? 'color:var(--color-warning-text);' : '' }}">R&nbsp;{{ number_format($stats['outstanding'], 0) }}</span>
-    </div>
-</div>
+<x-slot:heading>
+    <span class="lx-hello"><small>Late ones first</small><b>Invoices</b></span>
+</x-slot:heading>
 
-<div class="crm-table-wrap" style="overflow:visible;">
-    {{-- Toolbar --}}
-    <div class="crm-table-toolbar">
-        <form method="GET" action="{{ route('crm.invoices.index') }}" style="display:contents;">
-            <div class="crm-search">
-                <svg class="crm-search-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                </svg>
-                <input type="text" name="q" value="{{ request('q') }}" placeholder="Search by invoice #, client…">
+<div class="dsh is-page" x-data="{ send: null }">
+    <p class="dsh-hello"><small>Late ones first</small>Invoices</p>
+
+    <section class="dsh-card dsh-money" aria-label="Where your invoices stand">
+        <div class="dsh-view">
+            <h1 class="dsh-money__say"><span>{{ $a }}</span> <span data-b>{{ $b }}</span></h1>
+            <ul class="dsh-facts is-sums">
+                @foreach ($stats as [$label, $value, $link, $late])
+                    <li><a href="{{ $link }}"><span>{{ $label }}</span><b class="{{ $late ? 'is-late' : '' }}">{{ $value }}</b></a></li>
+                @endforeach
+            </ul>
+            <div class="dsh-decide">
+                @if ($first && $first->status !== 'Draft')
+                    <p>Start with {{ \Illuminate\Support\Str::limit($who($first), 40) }}: {{ $cash($first->balance, $first->currency) }}{{ $first->due_date ? ', due ' . $first->due_date->format('j F') : '' }}.</p>
+                    <a class="dsh-btn" href="{{ route('crm.invoices.show', $first) }}">Open this invoice</a>
+                @elseif ($first)
+                    <p>Start with {{ \Illuminate\Support\Str::limit($who($first), 40) }}: written {{ $first->invoice_date?->format('j F') ?? 'earlier' }}, not sent.</p>
+                    <a class="dsh-btn" href="{{ route('crm.invoices.show', $first) }}">Open this draft</a>
+                @else
+                    <p>{{ $counts[''] ? 'Nothing to chase today.' : 'Finished some work? Invoice it.' }}</p>
+                    <a class="dsh-btn" href="{{ route('crm.invoices.create') }}">New invoice</a>
+                @endif
             </div>
-            <select name="status" class="crm-select" style="width:auto;" onchange="this.form.submit()">
-                <option value="">All Statuses</option>
-                @foreach(['Draft','Sent','PartiallyPaid','Paid','Overdue','Cancelled'] as $s)
-                    <option value="{{ $s }}" {{ request('status') === $s ? 'selected' : '' }}>{{ $s }}</option>
-                @endforeach
-            </select>
-            <select name="type" class="crm-select" style="width:auto;" onchange="this.form.submit()">
-                <option value="">All Types</option>
-                @foreach(['project'=>'Project','hosting'=>'Hosting','consultation'=>'Consultation','domain'=>'Domain','maintenance'=>'Maintenance','recurring'=>'Recurring','other'=>'Other'] as $val=>$label)
-                    <option value="{{ $val }}" {{ request('type') === $val ? 'selected' : '' }}>{{ $label }}</option>
-                @endforeach
-            </select>
-            <button type="submit" class="crm-btn crm-btn-secondary crm-btn-sm">Search</button>
-            @if(request('q') || request('status') || request('type'))
-                <a href="{{ route('crm.invoices.index') }}" class="crm-btn crm-btn-ghost crm-btn-sm">Clear</a>
-            @endif
-        </form>
-        <div style="margin-left:auto;">@include('crm.partials.per-page-selector', ['paginator' => $invoices])</div>
-    </div>
-
-    {{-- Table --}}
-    <table class="crm-table">
-        <thead>
-            <tr>
-                <th>Invoice #</th>
-                <th>Client</th>
-                <th>Type</th>
-                <th style="text-align:right;">Total</th>
-                <th style="text-align:right;">Balance Due</th>
-                <th>Status</th>
-                <th>Due Date</th>
-                <th>Next Action</th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody>
-        @forelse($invoices as $inv)
-            @php
-                $isOverdue  = $inv->due_date && $inv->due_date->isPast() && !in_array($inv->status, ['Paid','Cancelled']);
-                $daysPast   = $inv->due_date ? now()->diffInDays($inv->due_date, false) : 0;
-                $daysSince  = $inv->updated_at->diffInDays();
-
-                // Next Action
-                [$naLabel, $naColor] = match(true) {
-                    $inv->status === 'Paid'                             => ['✅ Done',              'success'],
-                    $inv->status === 'Cancelled'                        => ['— Cancelled',           'gray'],
-                    $inv->status === 'Overdue'                          => ['🔴 Urgent: overdue',    'danger'],
-                    $inv->status === 'PartiallyPaid'                    => ['💰 Record balance',     'warning'],
-                    $inv->status === 'Draft'                            => ['📤 Send invoice',       'primary'],
-                    $inv->status === 'Sent' && $daysSince > 5           => ['⏰ Chase payment',      'danger'],
-                    $inv->status === 'Sent'                             => ['⏳ Awaiting payment',   'warning'],
-                    default                                              => ['—',                    'gray'],
-                };
-
-                // Type label + color [label, text, background]
-                [$typeLabel, $typeText, $typeBg] = match($inv->invoice_type ?? 'project') {
-                    'project'      => ['Project',      '#2e90fa', '#eff8ff'],
-                    'hosting'      => ['Hosting',      '#0369a1', '#e0f2fe'],
-                    'consultation' => ['Consultation', '#7c3aed', '#f5f3ff'],
-                    'domain'       => ['Domain',       '#027a48', '#ecfdf3'],
-                    'maintenance'  => ['Maintenance',  '#b54708', '#fffaeb'],
-                    'recurring'    => ['Recurring',    '#5a6a7e', '#f1f3f7'],
-                    default        => ['Other',        '#5a6a7e', '#f1f3f7'],
-                };
-
-                // Status badge colors
-                $statusStyle = match($inv->status) {
-                    'Draft'         => 'background:#f1f3f7;color:#5a6a7e;',
-                    'Sent'          => 'background:#e0f2fe;color:#0369a1;',
-                    'PartiallyPaid' => 'background:#fffaeb;color:#b54708;',
-                    'Paid'          => 'background:#ecfdf3;color:#027a48;',
-                    'Overdue'       => 'background:#fef3f2;color:#b42318;',
-                    'Cancelled'     => 'background:#f1f3f7;color:#9ca3af;',
-                    default         => 'background:#f1f3f7;color:#5a6a7e;',
-                };
-
-                $naStyle = match($naColor) {
-                    'danger'  => 'background:#fef3f2;color:#b42318;',
-                    'warning' => 'background:#fffaeb;color:#b54708;',
-                    'primary' => 'background:#eff8ff;color:#0369a1;',
-                    'success' => 'background:#ecfdf3;color:#027a48;',
-                    default   => 'background:#f1f3f7;color:#5a6a7e;',
-                };
-            @endphp
-            <tr onclick="window.location='{{ route('crm.invoices.show', $inv) }}'" style="cursor:pointer;">
-
-                {{-- Invoice # --}}
-                <td>
-                    <span class="crm-mono" style="font-size:0.8rem;">{{ $inv->invoice_id }}</span>
-                    @if($inv->job_id)
-                        <br><span style="font-size:0.7rem;color:var(--color-ink-3);">{{ $inv->job_id }}</span>
-                    @endif
-                </td>
-
-                {{-- Client --}}
-                <td>
-                    <span style="font-weight:600;color:var(--color-ink-1);">{{ $inv->client->full_name ?? '—' }}</span>
-                    @if($inv->client?->company)
-                        <br><span style="font-size:0.75rem;color:var(--color-ink-3);">{{ $inv->client->company }}</span>
-                    @endif
-                </td>
-
-                {{-- Type --}}
-                <td>
-                    <span style="font-size:0.75rem;font-weight:600;padding:2px 8px;border-radius:99px;background:{{ $typeBg }};color:{{ $typeText }};">
-                        {{ $typeLabel }}
-                    </span>
-                </td>
-
-                {{-- Total --}}
-                <td style="text-align:right;white-space:nowrap;">
-                    <span style="font-weight:600;color:var(--color-ink-1);">R&nbsp;{{ number_format($inv->total_amount, 2) }}</span>
-                    @if($inv->deposit_paid > 0)
-                        <br><span style="font-size:0.72rem;color:var(--color-ink-3);">dep. R&nbsp;{{ number_format($inv->deposit_paid, 2) }}</span>
-                    @endif
-                </td>
-
-                {{-- Balance --}}
-                <td style="text-align:right;white-space:nowrap;">
-                    @if($inv->balance <= 0)
-                        <span style="font-weight:700;color:#027a48;">R&nbsp;0.00</span>
-                    @else
-                        <span style="font-weight:700;{{ $isOverdue ? 'color:#b42318;' : 'color:var(--color-warning-text);' }}">
-                            R&nbsp;{{ number_format($inv->balance, 2) }}
-                        </span>
-                    @endif
-                </td>
-
-                {{-- Status --}}
-                <td>
-                    <span style="font-size:0.75rem;font-weight:600;padding:2px 8px;border-radius:99px;{{ $statusStyle }}">
-                        {{ $inv->status === 'PartiallyPaid' ? 'Part. Paid' : $inv->status }}
-                    </span>
-                </td>
-
-                {{-- Due Date --}}
-                <td style="white-space:nowrap;font-size:0.875rem;{{ $isOverdue ? 'color:#b42318;font-weight:600;' : 'color:var(--color-ink-3);' }}">
-                    @if($inv->due_date)
-                        {{ $inv->due_date->format('d M Y') }}
-                        @if($isOverdue)
-                            <br><span style="font-size:0.7rem;">{{ abs((int)$daysPast) }}d overdue</span>
-                        @endif
-                    @else
-                        —
-                    @endif
-                </td>
-
-                {{-- Next Action --}}
-                <td>
-                    <span style="font-size:0.75rem;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap;{{ $naStyle }}">
-                        {{ $naLabel }}
-                    </span>
-                </td>
-
-                {{-- Actions --}}
-                <td onclick="event.stopPropagation()" style="white-space:nowrap;">
-                    <div x-data="{ open: false, sendOpen: false }" style="position:relative;display:inline-block;">
-                        <button @click.stop="open = !open" @keydown.escape="open = false"
-                                class="crm-btn crm-btn-ghost crm-btn-sm"
-                                style="display:flex;align-items:center;gap:0.25rem;padding-right:0.5rem;">
-                            Actions
-                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width:0.75rem;height:0.75rem;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
-                        </button>
-                        <div x-show="open"
-                             @click.outside="open = false"
-                             x-transition:enter="transition ease-out duration-75"
-                             x-transition:enter-start="opacity-0 scale-95"
-                             x-transition:enter-end="opacity-100 scale-100"
-                             x-transition:leave="transition ease-in duration-50"
-                             x-transition:leave-start="opacity-100 scale-100"
-                             x-transition:leave-end="opacity-0 scale-95"
-                             style="display:none;position:absolute;right:0;top:calc(100% + 4px);background:#ffffff;border:1px solid var(--color-border);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.1);z-index:100;min-width:148px;padding:4px 0;">
-
-                            <a href="{{ route('crm.invoices.show', $inv) }}"
-                               style="display:block;padding:7px 14px;font-size:0.8125rem;color:var(--color-ink-1);text-decoration:none;"
-                               onmouseover="this.style.background='var(--color-surface-2)'" onmouseout="this.style.background='transparent'">
-                                View
-                            </a>
-
-                            <a href="{{ route('crm.invoices.edit', $inv) }}"
-                               style="display:block;padding:7px 14px;font-size:0.8125rem;color:var(--color-ink-1);text-decoration:none;"
-                               onmouseover="this.style.background='var(--color-surface-2)'" onmouseout="this.style.background='transparent'">
-                                Edit
-                            </a>
-
-                            <a href="{{ route('invoice.pdf', $inv->invoice_id) }}" target="_blank"
-                               style="display:block;padding:7px 14px;font-size:0.8125rem;color:var(--color-ink-1);text-decoration:none;"
-                               onmouseover="this.style.background='var(--color-surface-2)'" onmouseout="this.style.background='transparent'">
-                                Download PDF
-                            </a>
-
-                            @if($inv->status === 'Draft' && $inv->client?->email)
-                            <div style="border-top:1px solid var(--color-border);margin:4px 0;"></div>
-                            <button type="button" @click.stop="open=false; sendOpen=true"
-                                    style="display:block;width:100%;padding:7px 14px;font-size:0.8125rem;color:#0369a1;background:transparent;border:none;cursor:pointer;text-align:left;"
-                                    onmouseover="this.style.background='var(--color-surface-2)'" onmouseout="this.style.background='transparent'">
-                                Send to Client
-                            </button>
-                            @endif
-
-                        </div>
-
-                        {{-- Send confirmation modal --}}
-                        @if($inv->status === 'Draft' && $inv->client?->email)
-                        <div x-show="sendOpen" class="crm-modal-overlay" @click.self="sendOpen=false">
-                            <div class="crm-modal" @click.stop style="max-width:420px;">
-                                <div class="crm-modal-header">
-                                    <h3 class="crm-modal-title">Send Invoice</h3>
-                                    <button type="button" @click="sendOpen=false" class="crm-icon-btn"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
-                                </div>
-                                <div class="crm-modal-body">
-                                    <p style="font-size:0.9375rem;color:var(--color-ink-2);">Send <strong>{{ $inv->invoice_id }}</strong> to <strong>{{ $inv->client->email }}</strong>?</p>
-                                </div>
-                                <div class="crm-modal-footer">
-                                    <button type="button" @click="sendOpen=false" class="crm-btn crm-btn-secondary">Cancel</button>
-                                    <form method="POST" action="{{ route('crm.invoices.send', $inv) }}" style="display:inline;">
-                                        @csrf
-                                        <button type="submit" class="crm-btn crm-btn-primary">Send Invoice</button>
-                                    </form>
-                                </div>
-                            </div>
-                        </div>
-                        @endif
-                    </div>
-                </td>
-            </tr>
-        @empty
-            <tr>
-                <td colspan="9">
-                    <div class="crm-empty">
-                        <div class="crm-empty-icon">
-                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width:1.5rem;height:1.5rem;">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"/>
-                            </svg>
-                        </div>
-                        <p class="crm-empty-title">No invoices found</p>
-                        <a href="{{ route('crm.invoices.create') }}" class="crm-btn crm-btn-primary" style="margin-top:1rem;">New Invoice</a>
-                    </div>
-                </td>
-            </tr>
-        @endforelse
-        </tbody>
-    </table>
-
-    @if($invoices->hasPages())
-        <div style="padding:1rem 1.25rem;border-top:1px solid var(--color-border);">
-            {{ $invoices->links() }}
         </div>
-    @endif
-</div>
+    </section>
 
+    <section class="dsh-card dsh-leads is-money">
+        <header><h2>What you billed for</h2><span>Last 12 months</span></header>
+        @if ($work)
+            @include('crm.dashboard.donut', [
+                'big' => $cash(array_sum(array_column($work, 'value'))), 'small' => 'in total',
+                'parts' => array_map(fn ($p, $k) => $p + ['text' => $cash($p['value']), 'color' => $hues[$k]], $work, array_keys($work)),
+            ])
+        @else
+            <p class="led-note">Nothing sent in the last 12 months.</p>
+        @endif
+    </section>
+
+    <section class="dsh-card lds" aria-label="Invoice list">
+        <div class="lds-bar">
+            <nav class="lds-tabs" aria-label="Show invoices by status">
+                @foreach ($tabs as $key => $label)
+                    <a href="{{ $q(['status' => $key]) }}" @if ($status === (string) $key) aria-current="page" @endif>{{ $label }} <em>{{ $counts[$key] }}</em></a>
+                @endforeach
+            </nav>
+            <a href="{{ route('crm.invoices.create') }}" class="dsh-btn">New invoice</a>
+        </div>
+
+        <form method="GET" class="lds-tools" role="search">
+            @foreach (request()->only('status', 'per_page') as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
+            <label class="lds-search">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"/></svg>
+                <input type="search" name="q" value="{{ request('q') }}" placeholder="Search client or invoice number" aria-label="Search invoices">
+            </label>
+            <select name="type" data-native aria-label="What it was for" onchange="this.form.submit()">
+                <option value="">All work</option>
+                @foreach ($types as $k => $label)<option value="{{ $k }}" @selected(request('type') === $k)>{{ $label }}</option>@endforeach
+            </select>
+            @if (request('q') || request('type'))<a class="lds-clear" href="{{ $q(['q' => null, 'type' => null]) }}">Clear</a>@endif
+        </form>
+
+        @if ($invoices->isEmpty())
+            <p class="lds-empty">
+                @if (request('q') || request('type') || $status !== '')
+                    No invoices match. <a href="{{ route('crm.invoices.index') }}">Show all invoices</a>
+                @else
+                    No invoices yet. <a href="{{ route('crm.invoices.create') }}">Write your first invoice</a>
+                @endif
+            </p>
+        @else
+            <table class="lds-table">
+                <thead><tr><th>Client</th><th>Next step</th><th class="is-extra">Due</th><th class="is-wide">For</th><th class="lds-num is-extra">Total</th><th class="lds-num">Still owed</th><th class="is-extra"><span class="lds-sr">Actions</span></th></tr></thead>
+                <tbody>
+                @foreach ($invoices as $inv)
+                    @php
+                        $d = $days($inv);
+                        $late = $inv->isLate();
+                        $open = in_array($inv->status, \App\Models\Invoice::OWED, true) ? (float) $inv->balance : 0;
+                        $stale = $inv->status === 'Draft' && $d !== null && $d < 0;   // sent as it is, it would arrive already late
+                        [$step, $note] = match (true) {
+                            $late                          => ['Ask for payment', $d !== null && $d < 0 ? $count(-$d) . ' late' : 'Marked late'],
+                            $stale                         => ['Change due date, then send', 'Draft'],
+                            $inv->status === 'Draft'       => ['Send it', 'Draft'],
+                            $inv->status === 'Paid'        => ['Paid', $inv->paid_at?->format('j M Y')],
+                            $inv->status === 'Cancelled'   => ['Cancelled', null],
+                            default                        => ['Wait for payment', match (true) { $d === null => null, $d === 0 => 'Due today', default => 'Due in ' . $count($d) }],
+                        };
+                        if ($inv->status === 'PartiallyPaid') { $note = trim('Part paid' . ($note ? ', ' . lcfirst($note) : '')); }
+                    @endphp
+                    <tr>
+                        <td class="lds-who"><span><a href="{{ route('crm.invoices.show', $inv) }}">{{ $who($inv) }}</a><small>{{ $inv->invoice_id }}</small></span></td>
+                        <td class="{{ $late ? 'is-late' : '' }} {{ in_array($inv->status, ['Paid', 'Cancelled']) ? 'is-done' : '' }}"><b>{{ $step }}</b>@if ($note)<small>{{ $note }}</small>@endif</td>
+                        <td class="is-extra">{{ $inv->due_date?->format('j M Y') ?? 'No date' }}</td>
+                        <td class="is-wide">{{ $types[$inv->invoice_type ?: 'project'] ?? ucfirst($inv->invoice_type) }}</td>
+                        <td class="lds-num is-extra"><b>{{ $cash($inv->total_amount, $inv->currency) }}</b></td>
+                        <td class="lds-num {{ $late ? 'is-late' : '' }}">@if ($open > 0)<b>{{ $cash($open, $inv->currency) }}</b>@elseif ($inv->status === 'Draft') Not sent @else Nothing @endif</td>
+                        <td class="is-extra lds-acts">
+                            @if ($inv->status === 'Draft' && $inv->client?->email)
+                                <button type="button" class="lds-edit" aria-label="Send {{ $inv->invoice_id }}" @click="send = {{ \Illuminate\Support\Js::from(['id' => $inv->invoice_id, 'sum' => $cash($inv->total_amount, $inv->currency), 'to' => $inv->client->email, 'url' => route('crm.invoices.send', $inv), 'edit' => route('crm.invoices.edit', $inv), 'stale' => $stale ? $inv->due_date->format('j F') : null]) }}">Send</button>
+                            @endif
+                            <a class="lds-edit" href="{{ route('invoice.pdf', $inv->invoice_id) }}" target="_blank" rel="noopener" aria-label="PDF of {{ $inv->invoice_id }}">PDF</a>
+                            <a class="lds-edit" href="{{ route('crm.invoices.edit', $inv) }}" aria-label="Edit {{ $inv->invoice_id }}">Edit</a>
+                        </td>
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
+            @include('crm.partials.list-foot', ['paginator' => $invoices])
+        @endif
+    </section>
+
+    {{-- outside the frosted cards: a fixed box inside one would be trapped in it --}}
+    <div x-show="send" x-cloak class="crm-modal-overlay" @click.self="send = null" @keydown.escape.window="send = null">
+        <div class="crm-modal led-modal" role="dialog" aria-modal="true" aria-labelledby="send-title">
+            <h2 id="send-title">Send this invoice?</h2>
+            <p><span x-text="send?.id"></span> for <span x-text="send?.sum"></span> will be emailed to <span x-text="send?.to"></span>.</p>
+            <p x-show="send?.stale">Its due date, <span x-text="send?.stale"></span>, has passed, so it will be late as soon as it arrives. <a :href="send?.edit">Change the date first</a></p>
+            <div class="led-acts">
+                <form method="POST" :action="send?.url">@csrf<button type="submit" class="dsh-btn">Send invoice</button></form>
+                <button type="button" class="dsh-btn is-plain" @click="send = null">Not yet</button>
+            </div>
+        </div>
+    </div>
+</div>
+@include('crm.dashboard.donut-script')
 </x-crm::layout>

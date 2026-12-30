@@ -1,35 +1,29 @@
-<x-crm::layout title="Users">
-<div class="crm-page-header">
-    <div><h1 class="crm-page-title">Users</h1><p class="crm-page-subtitle">System user accounts and roles</p></div>
-    <a href="{{ route('crm.users.create') }}" class="crm-btn crm-btn-primary">New User</a>
-</div>
-<div class="crm-table-wrap">
-    <div class="crm-table-toolbar" style="justify-content:flex-end;">
-        @include('crm.partials.per-page-selector', ['paginator' => $users])
-    </div>
-    <table class="crm-table">
-        <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Last Login</th><th></th></tr></thead>
-        <tbody>
-        @forelse($users as $u)
-        <tr>
-            <td>
-                <div style="display:flex;align-items:center;gap:0.625rem;">
-                    <div class="crm-avatar" style="background:var(--color-bg);color:var(--color-ink-2);border:1px solid var(--color-border);">{{ strtoupper(substr($u->name, 0, 2)) }}</div>
-                    <span style="font-weight:500;">{{ $u->name }}</span>
-                </div>
-            </td>
-            <td style="color:var(--color-ink-2);">{{ $u->email }}</td>
-            <td><span class="crm-badge crm-badge-navy" style="font-size:0.6875rem;">{{ \App\Models\User::ROLES[$u->role] ?? $u->role }}</span></td>
-            <td><span class="crm-badge {{ $u->is_active ? 'crm-badge-success' : 'crm-badge-neutral' }}">{{ $u->is_active ? 'Active' : 'Inactive' }}</span></td>
-            <td style="color:var(--color-ink-3);">{{ $u->last_login_at ? $u->last_login_at->diffForHumans() : 'Never' }}</td>
-            <td><a href="{{ route('crm.users.edit', $u) }}" class="crm-btn crm-btn-ghost crm-btn-sm">Edit</a></td>
-        </tr>
-        @empty
-        <tr><td colspan="6"><div class="crm-empty"><p class="crm-empty-title">No users found</p></div></td></tr>
-        @endforelse
-        </tbody>
-    </table>
-    @if($users->hasPages())<div style="padding:1rem 1.25rem;border-top:1px solid var(--color-border);">{{ $users->links() }}</div>@endif
-</div>
-</x-crm::layout>
-
+@php $names = \App\Models\User::ROLES; $hues = ['#020e09', '#84b63a', '#4a7322', '#b9d68c', '#7d8f84', '#cdd4d0']; @endphp
+<x-crm.page title="Users" small="Who can sign in to Luminii">
+    <section class="dsh-card dsh-money" aria-label="Who can sign in"><div class="dsh-view">
+        <h1 class="dsh-money__say"><span>{{ $counts['on'] === 1 ? 'One person can sign in.' : "{$counts['on']} people can sign in." }}</span> <span data-b>{{ $never ? ($never === 1 ? 'One never has.' : "$never never have.") : 'All of them have.' }}</span></h1>
+        <div class="dsh-decide"><p>Switch off anyone who has left.</p><a class="dsh-btn" href="{{ route('crm.users.create') }}">Add a user</a></div>
+    </div></section>
+    <section class="dsh-card dsh-leads"><header><h2>Roles</h2></header>@include('crm.dashboard.donut', ['big' => $counts['on'], 'small' => $counts['on'] === 1 ? 'user' : 'users', 'parts' => $roles->map(fn ($n, $r) => ['label' => $names[$r] ?? $r, 'value' => $n, 'text' => $n])->values()->map(fn ($p, $k) => $p + ['color' => $hues[$k] ?? '#cdd4d0'])->all()])</section>
+    <section class="dsh-card lds" aria-label="User list">
+        @include('crm.partials.list-bar', ['route' => 'crm.users.index', 'tabs' => ['' => 'All', 'on' => 'Can sign in', 'off' => 'Can’t sign in'], 'add' => ['Add a user', route('crm.users.create')], 'find' => 'Search name or email'])
+        @if ($users->isEmpty())<p class="lds-empty">Nobody matches. <a href="{{ route('crm.users.index') }}">Show everyone</a></p>
+        @else
+            <table class="lds-table">
+                <thead><tr><th>Name</th><th>Role</th><th class="is-extra">Status</th><th class="is-extra">Last signed in</th><th class="is-extra"><span class="lds-sr">Actions</span></th></tr></thead>
+                <tbody>
+                @foreach ($users as $u)
+                    <tr>
+                        <td class="lds-who"><span><a href="{{ route('crm.users.edit', $u) }}">{{ $u->name }}</a><small>{{ $u->email }}</small></span></td>
+                        <td>{{ $names[$u->role] ?? $u->role }}</td>
+                        <td class="is-extra {{ $u->is_active ? '' : 'is-done' }}">{{ $u->is_active ? 'Can sign in' : 'Can’t sign in' }}</td>
+                        <td class="is-extra">{{ $u->last_login_at ? ucfirst($u->last_login_at->diffForHumans()) : 'Never' }}</td>
+                        <td class="is-extra lds-acts"><a class="lds-edit" href="{{ route('crm.users.edit', $u) }}">Edit</a></td>
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
+            @include('crm.partials.list-foot', ['paginator' => $users])
+        @endif
+    </section>
+</x-crm.page>

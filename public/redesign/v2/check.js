@@ -154,6 +154,7 @@
         const answers = {};
         path.forEach((k) => { answers[k] = answer(k); });
         btn.disabled = true;
+        btn.setAttribute('aria-busy', 'true');
         label.textContent = 'Sending...';
         status.className = 'form__status';
         status.textContent = '';
@@ -192,6 +193,7 @@
             status.className = 'form__status err';
             status.textContent = err.message;
             btn.disabled = false;
+            btn.removeAttribute('aria-busy');
             label.textContent = 'Review my potential';
         }
     });

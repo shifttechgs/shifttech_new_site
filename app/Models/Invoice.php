@@ -14,6 +14,8 @@ class Invoice extends Model
 {
     use SoftDeletes;
 
+    public const OWED = ['Sent', 'PartiallyPaid', 'Overdue'];
+
     protected $fillable = [
         'invoice_id', 'business_id', 'job_id', 'client_id', 'sales_person_id',
         'created_by', 'invoice_date', 'due_date', 'sub_total', 'total_tax',
@@ -97,6 +99,30 @@ class Invoice extends Model
         $this->save();
     }
 
+    /**
+     * Totals from the lines, then a status that agrees with the money: Paid owes nothing and has a payment date, an owed
+     * invoice with nothing left is Paid, and only paid ones keep a payment date. $whole: "Paid" was chosen, so all of it came in.
+     */
+    public function settle(?string $paidOn = null, bool $whole = true): void
+    {
+        $this->load('items');
+        $sub   = round((float) $this->items->sum('line_total'), 2);
+        $extra = round((float) $this->payments()->sum('amount'), 2);
+        $total = max(0, round($sub - (float) $this->discount, 2));
+        $left  = max(0, round($total - (float) $this->deposit_paid - $extra, 2));
+
+        if ($total > 0 && $left <= 0 && in_array($this->status, self::OWED, true)) {
+            $this->status = 'Paid';
+        } elseif ($this->status === 'Paid' && $whole) {
+            $this->deposit_paid = max(0, round($total - $extra, 2));
+            $left = 0;
+        }
+        $this->fill([
+            'sub_total' => $sub, 'total_tax' => 0, 'total_amount' => $total, 'balance' => $left,
+            'paid_at'   => $this->status === 'Paid' ? ($paidOn ?: $this->paid_at ?: now()) : null,
+        ])->save();
+    }
+
     public function recalculateBalance(): void
     {
         $totalPaid = $this->payments()->sum('amount') + ($this->deposit_paid ?? 0);
@@ -107,6 +133,20 @@ class Invoice extends Model
             'status'  => $status,
             'paid_at' => $balance <= 0 && !$this->paid_at ? now() : $this->paid_at,
         ]);
+    }
+
+    /** Sent, not fully paid, and past its due date (or marked Overdue). Due today is not late yet. */
+    public function isLate(): bool
+    {
+        return in_array($this->status, self::OWED, true) && (float) $this->balance > 0
+            && ($this->status === 'Overdue' || ($this->due_date && $this->due_date->toDateString() < now('Africa/Johannesburg')->toDateString()));
+    }
+
+    /** The same rule in SQL. */
+    public function scopeLate($query)
+    {
+        return $query->whereIn('status', self::OWED)->where('balance', '>', 0)
+            ->where(fn ($q) => $q->where('status', 'Overdue')->orWhereDate('due_date', '<', now('Africa/Johannesburg')->toDateString()));
     }
 
     public function isOverdue(): bool

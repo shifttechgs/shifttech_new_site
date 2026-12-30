@@ -1,89 +1,41 @@
-<x-crm::layout title="Services & Pricing">
-<div class="crm-page-header">
-    <div>
-        <h1 class="crm-page-title">Services & Pricing</h1>
-        <p class="crm-page-subtitle">Services shown in quote and invoice dropdowns</p>
-    </div>
-    <a href="{{ route('crm.services.create') }}" class="crm-btn crm-btn-primary">
-        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-        Add Service
-    </a>
-</div>
-
 @php
-    $categories = $services->groupBy('category');
-    $unitLabels = ['hour' => '/hr', 'day' => '/day', 'item' => '/item', 'job' => ' fixed', 'month' => '/mo'];
+    use App\Support\Money;
+    $per = ['hour' => 'an hour', 'day' => 'a day', 'item' => 'each', 'job' => 'fixed price', 'month' => 'a month'];
+    $cat = fn ($c) => $c === 'AI' ? 'AI and automation' : ($c ?: 'Other');
+    $hues = ['#020e09', '#84b63a', '#4a7322', '#b9d68c', '#7d8f84']; $rest = $groups->slice(4)->sum();
+    $parts = $groups->take(4)->map(fn ($n, $c) => ['label' => $cat($c), 'value' => $n, 'text' => $n])->values()->map(fn ($p, $k) => $p + ['color' => $hues[$k]])->all();
+    if ($rest) { $parts[] = ['label' => 'Everything else', 'value' => $rest, 'text' => $rest, 'color' => $hues[4]]; }
 @endphp
-
-<div class="crm-table-wrap">
-    <div class="crm-table-toolbar" style="justify-content:flex-end;">
-        @include('crm.partials.per-page-selector', ['paginator' => $services])
-    </div>
-    <table class="crm-table">
-        <thead>
-            <tr>
-                <th>Service</th>
-                <th>Category</th>
-                <th>Unit</th>
-                <th>Price</th>
-                <th>Status</th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody>
-        @forelse($services as $svc)
-        <tr>
-            <td>
-                <p style="font-weight:500;">{{ $svc->name }}</p>
-                @if($svc->description)
-                    <p style="font-size:0.75rem;color:var(--color-ink-3);margin-top:2px;">{{ Str::limit($svc->description, 60) }}</p>
-                @endif
-            </td>
-            <td><span class="crm-badge crm-badge-neutral" style="font-size:0.6875rem;">{{ $svc->category ?? '—' }}</span></td>
-            <td style="color:var(--color-ink-2);font-size:0.875rem;">{{ ucfirst($svc->unit_type) }}</td>
-            <td style="font-weight:600;font-family:monospace;font-size:0.875rem;">
-                R{{ number_format($svc->unit_price, 2) }}{{ $unitLabels[$svc->unit_type] ?? '' }}
-            </td>
-            <td>
-                <span class="crm-badge {{ $svc->is_active ? 'crm-badge-success' : 'crm-badge-neutral' }}">
-                    {{ $svc->is_active ? 'Active' : 'Inactive' }}
-                </span>
-            </td>
-            <td style="display:flex;gap:0.375rem;align-items:center;" x-data="{ open: false }">
-                <a href="{{ route('crm.services.edit', $svc) }}" class="crm-btn crm-btn-ghost crm-btn-sm">Edit</a>
-                <button type="button" @click="open = true" class="crm-btn crm-btn-ghost crm-btn-sm" style="color:var(--color-danger);">Delete</button>
-                <div x-show="open" class="crm-modal-overlay" @click.self="open=false">
-                    <div class="crm-modal" @click.stop style="max-width:380px;">
-                        <div class="crm-modal-header">
-                            <h3 class="crm-modal-title">Delete Service</h3>
-                            <button type="button" @click="open=false" class="crm-icon-btn"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
-                        </div>
-                        <div class="crm-modal-body">
-                            <p style="font-size:0.9375rem;color:var(--color-ink-2);">Are you sure you want to delete <strong>{{ $svc->name }}</strong>? This action cannot be undone.</p>
-                        </div>
-                        <div class="crm-modal-footer">
-                            <button type="button" @click="open=false" class="crm-btn crm-btn-secondary">Cancel</button>
-                            <form method="POST" action="{{ route('crm.services.destroy', $svc) }}" style="display:inline;">
-                                @csrf @method('DELETE')
-                                <button type="submit" class="crm-btn crm-btn-danger">Delete</button>
-                            </form>
-                        </div>
-                    </div>
-                </div>
-            </td>
-        </tr>
-        @empty
-        <tr>
-            <td colspan="6">
-                <div class="crm-empty">
-                    <p class="crm-empty-title">No services yet</p>
-                    <a href="{{ route('crm.services.create') }}" class="crm-btn crm-btn-primary" style="margin-top:1rem;">Add Service</a>
-                </div>
-            </td>
-        </tr>
-        @endforelse
-        </tbody>
-    </table>
-    @if($services->hasPages())<div style="padding:1rem 1.25rem;border-top:1px solid var(--color-border);">{{ $services->links() }}</div>@endif
-</div>
-</x-crm::layout>
+<x-crm.page title="Services" small="Used in quotes and invoices" data="{ del: null }">
+    <section class="dsh-card dsh-money" aria-label="Your services"><div class="dsh-view">
+        <h1 class="dsh-money__say"><span>{{ $counts['on'] === 1 ? 'You offer one service.' : "You offer {$counts['on']} services." }}</span> <span data-b>{{ $counts['price'] ? ($counts['price'] === 1 ? 'One has no price.' : "{$counts['price']} have no price.") : ($counts['on'] ? 'Every one has a price.' : 'Add what you sell.') }}</span></h1>
+        <div class="dsh-decide">
+            @if ($counts['price'])<p>Set a price and it fills in on every quote.</p><a class="dsh-btn" href="{{ route('crm.services.index', ['status' => 'price']) }}">Show them</a>
+            @else<p>Selling something new?</p><a class="dsh-btn" href="{{ route('crm.services.create') }}">Add a service</a>@endif
+        </div>
+    </div></section>
+    <section class="dsh-card dsh-leads"><header><h2>What you offer</h2></header>@if ($parts)@include('crm.dashboard.donut', ['big' => $counts['on'], 'small' => $counts['on'] === 1 ? 'service' : 'services', 'parts' => $parts])@else<p class="led-note">Your services show here.</p>@endif</section>
+    <section class="dsh-card lds" aria-label="Service list">
+        @include('crm.partials.list-bar', ['route' => 'crm.services.index', 'tabs' => ['' => 'All', 'on' => 'On offer', 'price' => 'No price', 'off' => 'Switched off'], 'add' => ['Add a service', route('crm.services.create')], 'find' => 'Search services'])
+        @if ($services->isEmpty())
+            <p class="lds-empty">@if ($counts[''])No services match. <a href="{{ route('crm.services.index') }}">Show all services</a>@else No services yet. <a href="{{ route('crm.services.create') }}">Add the first one</a>@endif</p>
+        @else
+            <table class="lds-table">
+                <thead><tr><th>Service</th><th class="is-extra">Category</th><th>Status</th><th class="lds-num">Price</th><th class="is-extra"><span class="lds-sr">Actions</span></th></tr></thead>
+                <tbody>
+                @foreach ($services as $s)
+                    <tr>
+                        <td class="lds-who"><span><a href="{{ route('crm.services.edit', $s) }}">{{ $s->name }}</a>@if ($s->description)<small>{{ \Illuminate\Support\Str::limit($s->description, 90) }}</small>@endif</span></td>
+                        <td class="is-extra">{{ $cat($s->category) }}</td>
+                        <td class="{{ $s->is_active ? '' : 'is-done' }}">{{ $s->is_active ? 'On offer' : 'Switched off' }}</td>
+                        <td class="lds-num">@if ((float) $s->unit_price > 0)<b>{{ Money::show($s->unit_price) }}</b><small>{{ $per[$s->unit_type] ?? $s->unit_type }}</small>@else No price @endif</td>
+                        <td class="is-extra lds-acts"><a class="lds-edit" href="{{ route('crm.services.edit', $s) }}">Edit</a><button type="button" class="lds-edit" aria-label="Delete {{ $s->name }}" @click="del = {{ \Illuminate\Support\Js::from(['what' => $s->name, 'url' => route('crm.services.destroy', $s)]) }}">Delete</button></td>
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
+            @include('crm.partials.list-foot', ['paginator' => $services])
+        @endif
+    </section>
+    <x-crm.modal show="del" title="Delete this service?" yes="Delete service" no="Keep it" method="DELETE" late bind="del?.url"><p><span x-text="del?.what"></span> will be gone from new quotes and invoices. Old quotes and invoices don’t change. Switching it off under Edit does the same and can be undone.</p></x-crm.modal>
+</x-crm.page>

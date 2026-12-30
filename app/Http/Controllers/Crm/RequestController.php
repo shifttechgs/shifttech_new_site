@@ -16,51 +16,68 @@ class RequestController extends Controller
 {
     use HasPerPageSelector;
 
+    /** Requests from clients, the most urgent first. */
     public function index(Request $request)
     {
-        $query = ClientRequest::with('client')->orderBy('created_at', 'desc');
+        $status = (string) $request->get('status');
+        $all = ClientRequest::with('client')->orderBy('created_at')->get()->each(fn ($r) => $r->step = $this->step($r));
+        $find = mb_strtolower(trim((string) $request->get('q')));
+        $list = $all->when($status !== '', fn ($c) => $c->where('status', $status))
+            ->when($request->get('priority'), fn ($c, $p) => $c->where('priority', $p))
+            ->when($find !== '', fn ($c) => $c->filter(fn ($r) => str_contains(mb_strtolower("{$r->title} {$r->description} {$r->client?->full_name} {$r->client?->company}"), $find)))
+            ->sortBy(fn ($r) => $r->step['rank'])->values();
+        $open = $all->whereIn('status', ['New', 'InReview', 'Quoted', 'Approved']);
 
-        if ($search = $request->get('q')) {
-            $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%$search%")
-                  ->orWhere('description', 'like', "%$search%");
-            });
-        }
-        if ($status = $request->get('status')) {
-            $query->where('status', $status);
-        }
-        if ($priority = $request->get('priority')) {
-            $query->where('priority', $priority);
-        }
+        return view('crm.requests.index', [
+            'requests' => $this->pageOf($list, $request),
+            'status'   => $status,
+            'counts'   => ['' => $all->count()] + $all->countBy('status')->all(),
+            'first'    => $open->sortBy(fn ($r) => $r->step['rank'])->first(),
+            'waiting'  => $all->whereIn('status', ['New', 'InReview'])->count(),
+        ]);
+    }
 
-        $requests = $query->paginate($this->perPage($request))->withQueryString();
+    /** What to do next: urgent ones first, then the longest wait. */
+    private function step(ClientRequest $r): array
+    {
+        $days = (int) $r->updated_at->diffInDays(now());
+        [$say, $late] = match (true) {
+            $r->status === 'New' && $r->priority === 'Urgent' => ['Read it now', true],
+            $r->status === 'New'                     => ['Read it', $days > 3],
+            $r->status === 'InReview' && $days > 3   => ['Send the quote now', true],
+            $r->status === 'InReview'                => ['Write the quote', false],
+            $r->status === 'Quoted' && $days > 5     => ['Ask for a decision', true],
+            $r->status === 'Quoted'                  => ['Wait for their answer', false],
+            $r->status === 'Approved'                => ['Start the project', false],
+            default                                  => ['Closed', false],
+        };
+        $rank = ($r->status === 'Closed' ? 100 : 0) + (array_search($r->priority, ['Urgent', 'High', 'Medium', 'Low'], true) ?: ($r->priority === 'Urgent' ? 0 : 2)) * 10 + ($late ? 0 : 5);
 
-        $stats = [
-            'total'     => ClientRequest::count(),
-            'new'       => ClientRequest::where('status', 'New')->count(),
-            'in_review' => ClientRequest::where('status', 'InReview')->count(),
-            'quoted'    => ClientRequest::where('status', 'Quoted')->count(),
-        ];
-
-        return view('crm.requests.index', compact('requests', 'stats'));
+        return compact('say', 'late', 'rank');
     }
 
     public function show(ClientRequest $clientRequest)
     {
-        $clientRequest->load('client');
-        return view('crm.requests.show', compact('clientRequest'));
+        $clientRequest->load('client', 'service');
+        $quote = Quote::where('request_id', $clientRequest->request_id)->latest('id')->first();
+
+        return view('crm.requests.show', ['clientRequest' => $clientRequest, 'step' => $this->step($clientRequest), 'quote' => $quote]);
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        $clients = BusinessClient::orderBy('firstname')->get();
-        return view('crm.requests.create', compact('clients'));
+        return view('crm.requests.create', ['clients' => $this->clients(), 'clientId' => $request->get('client_id')]);
+    }
+
+    private function clients()
+    {
+        return BusinessClient::orderBy('company')->orderBy('firstname')->get();
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
-            'client_id'        => 'required|string',
+            'client_id'        => 'required|exists:business_clients,client_id',
             'title'            => 'required|string|max:255',
             'description'      => 'nullable|string',
             'status'           => 'required|in:New,InReview,Quoted,Approved,Closed',
@@ -78,8 +95,7 @@ class RequestController extends Controller
 
     public function edit(ClientRequest $clientRequest)
     {
-        $clients = BusinessClient::orderBy('firstname')->get();
-        return view('crm.requests.edit', compact('clientRequest', 'clients'));
+        return view('crm.requests.edit', compact('clientRequest'));
     }
 
     public function update(Request $request, ClientRequest $clientRequest)
@@ -108,6 +124,7 @@ class RequestController extends Controller
     {
         $quote = Quote::create([
             'client_id'  => $clientRequest->client_id,
+            'request_id' => $clientRequest->request_id,
             'user_id'    => auth()->id(),
             'job_title'  => $clientRequest->title,
             'status'     => 'Draft',

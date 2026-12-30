@@ -11,10 +11,26 @@ class BusinessServiceController extends Controller
 {
     use HasPerPageSelector;
 
+    /** The price list behind quotes, invoices and the website's contact form. */
     public function index(Request $request)
     {
-        $services = BusinessService::orderBy('category')->orderBy('name')->paginate($this->perPage($request));
-        return view('crm.services.index', compact('services'));
+        $all = BusinessService::orderBy('category')->orderBy('name')->get();
+        $in = [
+            ''      => fn ($s) => true,
+            'on'    => fn ($s) => $s->is_active,
+            'price' => fn ($s) => $s->is_active && (float) $s->unit_price <= 0,
+            'off'   => fn ($s) => ! $s->is_active,
+        ];
+        $status = isset($in[$request->get('status')]) ? (string) $request->get('status') : '';
+        $find = mb_strtolower(trim((string) $request->get('q')));
+        $list = $all->filter($in[$status])->when($find !== '', fn ($c) => $c->filter(fn ($s) => str_contains(mb_strtolower("{$s->name} {$s->category} {$s->description}"), $find)));
+
+        return view('crm.services.index', [
+            'services' => $this->pageOf($list->values(), $request),
+            'status'   => $status,
+            'counts'   => array_map(fn ($f) => $all->filter($f)->count(), $in),
+            'groups'   => $all->where('is_active', true)->groupBy(fn ($s) => $s->category ?: 'Other')->map->count()->sortDesc(),
+        ]);
     }
 
     public function create()
@@ -33,11 +49,11 @@ class BusinessServiceController extends Controller
             'is_active'   => 'boolean',
         ]);
 
-        $data['is_active'] = $request->boolean('is_active', true);
+        $data['is_active'] = $request->boolean('is_active');
 
         BusinessService::create($data);
 
-        return redirect()->route('crm.services.index')->with('success', 'Service created.');
+        return redirect()->route('crm.services.index')->with('success', 'Service added.');
     }
 
     public function edit(BusinessService $service)
@@ -56,11 +72,11 @@ class BusinessServiceController extends Controller
             'is_active'   => 'boolean',
         ]);
 
-        $data['is_active'] = $request->boolean('is_active', true);
+        $data['is_active'] = $request->boolean('is_active');
 
         $service->update($data);
 
-        return redirect()->route('crm.services.index')->with('success', 'Service updated.');
+        return redirect()->route('crm.services.index')->with('success', 'Changes saved.');
     }
 
     public function destroy(BusinessService $service)

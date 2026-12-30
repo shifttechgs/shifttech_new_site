@@ -226,13 +226,13 @@ class ClientHubController extends Controller
                 "Invoice {$invoice->invoice_id} paid via PayPal. Order: {$orderId}, Capture: {$captureId}");
 
             NotificationService::success(
-                "Invoice Paid via PayPal! 💰 {$invoice->invoice_id}",
+                "Invoice Paid via PayPal: {$invoice->invoice_id}",
                 "R " . number_format($invoice->total_amount, 2) . " received online.",
                 '/useluminii/invoices'
             );
 
             return redirect()->route('client-hub.invoice', $token)
-                ->with('success', '🎉 Payment successful! Thank you. Your invoice is now marked as paid.');
+                ->with('success', 'Thank you. Your payment went through. Your invoice is now marked as paid.');
         }
 
         return redirect()->route('client-hub.invoice', $token)
