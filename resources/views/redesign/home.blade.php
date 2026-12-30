@@ -67,7 +67,7 @@
     <meta property="og:image:type" content="image/jpeg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="ShiftTech: more customers, less admin. Found on Google and in AI answers; websites and software that win and run the work.">
+    <meta property="og:image:alt" content="ShiftTech: we fix what’s holding your business back. Found on Google and in AI answers; websites and software that win and run the work.">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Websites, custom software &amp; AI visibility, Cape Town | ShiftTech">
     <meta name="twitter:description" content="Founder-led Cape Town studio: get found on Google and in AI answers, websites that turn visits into enquiries, and custom software that runs the work.">

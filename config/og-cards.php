@@ -21,7 +21,7 @@ $before = ['Before the click', 'Found on Google and in AI answers'];
 return [
     'home' => [
         'kicker' => 'Cape Town studio · Websites, software, AI visibility',
-        'h' => 'More customers. Less admin.',
+        'h' => 'We fix what’s holding your business back.',
         'points' => [$before, ['After the click', 'Websites that win the enquiry, software that runs the work']],
         'art' => 'redesign/v2/img/drum-poster.webp',
     ],
