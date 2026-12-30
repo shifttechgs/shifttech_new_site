@@ -299,5 +299,5 @@ export function createDrum(root, { renderer, reduced }) {
 
     readScroll();
     p = progress;
-    return { root, stage, scene, camera, update, out, background: 0x07181a };   // the page's night: Mads green blended with black
+    return { root, stage, scene, camera, update, out, background: 0x020e09 };   // the page’s night: --space in redesign.css
 }

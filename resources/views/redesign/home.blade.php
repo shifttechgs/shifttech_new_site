@@ -55,7 +55,7 @@
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="{{ url('/') }}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" content="#07181a">
+    <meta name="theme-color" content="#020e09">
     <meta property="og:title" content="Websites, custom software &amp; AI visibility, Cape Town | ShiftTech">
     <meta property="og:description" content="Founder-led Cape Town studio: get found on Google and in AI answers, websites that turn visits into enquiries, and custom software that runs the work.">
     <meta property="og:type" content="website">
@@ -165,25 +165,26 @@
 
         {{-- right-hand column, as on Übernatural: caption, wordmark, call to action --}}
         <div class="dr__hero">
-            <h1 class="dr__cap" id="dr-title">More customers.<br>Less admin.</h1>
+            <div class="dr__cap">
+                <h1 class="dr__title" id="dr-title">We fix what’s <span>holding your business back.</span></h1>
+                <p class="dr__sub">We build websites and custom software, and get you found on Google and in AI answers.</p>
+            </div>
             <p class="dr__logo"><img src="{{ $v }}/img/shifttech-white.webp" alt="ShiftTech" width="460" height="110" fetchpriority="high"></p>
             <p class="dr__cta">
-                <a class="dr__pill" href="{{ url('/contact') }}" data-track="cta_hero">start a project</a>
-                <span class="dr__dot" aria-hidden="true"></span>
+                <a class="dr__pill" href="{{ url('/contact') }}" data-track="cta_hero">Tell us the problem <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 9 9 3M4 3h5v5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></a>
             </p>
         </div>
 
         {{-- after the first turn: the line about the work, on the left --}}
         <div class="dr__work">
-            <p class="dr__words"><span class="dr__eyebrow eb"><span class="eb__n">01</span><span class="eb__t">What we fix</span></span><span class="dr__indent"></span>customers can’t find you, enquiries go cold and admin eats your week. we fix all three.</p>
+            <p class="dr__words"><span class="dr__eyebrow eb"><span class="eb__n">01</span><span class="eb__t">What we fix</span></span><span class="dr__indent"></span>it’s usually one&nbsp;of&nbsp;three things.</p>
             <ul class="dr__fixes">
-                <li><span>Hard to find online?</span> <span class="dr__a">Websites that bring in leads.</span></li>
-                <li><span>Missing when people ask AI?</span> <span class="dr__a">AI visibility that gets you recommended.</span></li>
-                <li><span>Buried in admin?</span> <span class="dr__a">Systems that do the busywork for you.</span></li>
+                <li><span>Missed customers</span> <span class="dr__a">A website that gets found and turns visits into enquiries.</span></li>
+                <li><span>Costly manual processes</span> <span class="dr__a">Software that handles the quotes, bookings and invoices.</span></li>
+                <li><span>Systems you’ve outgrown</span> <span class="dr__a">One platform built around how you work, with room to grow.</span></li>
             </ul>
             <p class="dr__cta">
-                <a class="dr__pill" href="{{ url('/work') }}" data-track="cta_hero_work">see all work</a>
-                <span class="dr__dot" aria-hidden="true"></span>
+                <a class="dr__pill" href="{{ url('/work') }}" data-track="cta_hero_work">See all work <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 9 9 3M4 3h5v5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></a>
             </p>
         </div>
 
@@ -214,7 +215,7 @@
             <p class="gl__eyebrow eb"><span class="eb__n">02</span><span class="eb__t">From Cape Town</span></p>
             <h2 class="gl__title gl__title--one" id="gl-title">Close by, <span>wherever you are.</span></h2>
             <p class="gl__sub">From Cape Town we build websites, custom software and AI visibility for businesses anywhere. You work with one person who learns how your business runs, over video, email or WhatsApp, whatever your time zone.</p>
-            <p class="gl__ctas"><a class="gl__btn" href="{{ url('/contact') }}" data-track="cta_globe">Start a project <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 9 9 3M4 3h5v5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></a>
+            <p class="gl__ctas"><a class="gl__btn" href="{{ url('/contact') }}" data-track="cta_globe">Tell us the problem <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 9 9 3M4 3h5v5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></a>
             <span class="gl__more gl__continue">Scroll: what you get <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v10M2 7l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></span></p>
             <p class="gl__credit">Earth imagery · <a href="https://www.solarsystemscope.com/textures/" rel="noopener">Solar System Scope</a> (CC BY 4.0), from NASA</p>
         </div>
@@ -240,7 +241,7 @@
                 </ol>
                 <p class="gl__band-cta">
                     <a class="gl__btn" href="#work" data-track="cta_globe_band">See it in practice <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v10M2 7l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></a>
-                    <a class="gl__more" href="{{ url('/contact') }}">Start a project <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></a>
+                    <a class="gl__more" href="{{ url('/contact') }}">Tell us the problem <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></a>
                 </p>
             </div>
         </div>

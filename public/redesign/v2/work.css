@@ -32,7 +32,7 @@
     filter: blur(56px) saturate(1.35) brightness(1.15); transform: translateZ(0);   /* drawn once, on its own layer */
 }
 .cv__frost::after { content: ""; position: absolute; inset: 0; background: color-mix(in srgb, var(--c, var(--deep)) 48%, rgb(255 255 255 / .22)); }
-.cv__pane { position: absolute; inset: 6% 5%; z-index: 1; border-radius: 6px; overflow: hidden; box-shadow: 0 24px 48px -24px rgb(7 24 26 / .55); }
+.cv__pane { position: absolute; inset: 6% 5%; z-index: 1; border-radius: 6px; overflow: hidden; box-shadow: 0 24px 48px -24px rgb(2 14 9 / .55); }
 .cv__pane img, .cv__full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 0 0; }   /* top-left: where logos and headlines sit */
 .cv--full .cv__full { object-position: 50% 50%; }
 .cv__pane img, .cv__full { transition: scale 1.1s var(--ease-expo); }
@@ -355,7 +355,7 @@ html:not(.js) .wt { display: none; }
 
 /* INDEX HOVER: the project's hero, large, beside the cursor, whole (its own proportions).
    It opens from a smaller scale and the hero inside settles from a slight zoom. */
-.wx__pv { width: clamp(240px, 22vw, 360px); aspect-ratio: auto; scale: .4; background: var(--placeholder); box-shadow: 0 30px 60px -30px rgb(7 24 26 / .45); }
+.wx__pv { width: clamp(240px, 22vw, 360px); aspect-ratio: auto; scale: .4; background: var(--placeholder); box-shadow: 0 30px 60px -30px rgb(2 14 9 / .45); }
 .wx__pv img { position: relative; inset: auto; display: block; width: 100%; height: auto; object-fit: contain; scale: 1.15; transition: scale 1s var(--ease-expo); }
 .wx__pv.is-on img { scale: 1; }
 

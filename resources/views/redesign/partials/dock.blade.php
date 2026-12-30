@@ -41,9 +41,9 @@
                 </ul>
             </div>
         </li>
-        {{-- insights and "start a project" open their pages from every page, the home page included
+        {{-- insights and "tell us the problem" open their pages from every page, the home page included
              (on the home page they used to jump to its own sections, which read as broken links).
-             There is no separate "contact" link: it went to the same page as "start a project". --}}
+             There is no separate "contact" link: it went to the same page as "tell us the problem". --}}
         <li><a href="{{ url('/blog') }}" @if ($onBlog) aria-current="page" @endif>insights</a></li>
         {{-- free tools: a panel with the potential check and the AI visibility check, opened by
              hovering or focusing it like services. There is no tools page, so the trigger is not a
@@ -60,7 +60,7 @@
         </li>
     </ul>
     <a class="dock__cta" href="{{ url('/contact') }}" @if ($onContact) aria-current="page" @endif data-track="cta_dock">
-        <span>start a project</span>
+        <span>tell us the problem</span>
         <span class="dock__arrow" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12"><path d="M4 12 12 4M5.5 4H12v6.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span>
     </a>
 </nav>

@@ -131,7 +131,7 @@ return [
         'art' => 'assets/images/team/prosper.jpg',
     ],
     'contact' => [
-        'kicker' => 'Contact · Start a project',
+        'kicker' => 'Contact · Cape Town studio',
         'h' => 'Thirty minutes. Then you’ll know.',
         'points' => [['A free call', 'With the person who will build it'], ['Reply', 'Within one working day']],
         'art' => 'dark',
