@@ -46,11 +46,12 @@ class DiscoveryCrmTest extends TestCase
     {
         $d = $this->completed();
         $this->get('/luminii/discovery')->assertRedirect();
-        foreach ([['role' => 'Technician'], ['role' => 'Accountant'], ['role' => 'Admin', 'is_active' => false]] as $who) {
+        foreach ([['role' => 'Technician'], ['role' => 'Accountant']] as $who) {
             $this->actingAs($this->user($who))->get('/luminii/discovery')->assertForbidden();
             $this->get("/luminii/discovery/{$d->reference}")->assertForbidden();
             $this->patch("/luminii/discovery/{$d->reference}", ['outcome' => 'qualified'])->assertForbidden();
         }
+        $this->actingAs($this->user(['role' => 'Admin', 'is_active' => false]))->get('/luminii/discovery')->assertRedirect('/useluminii/login');
         $this->actingAs($this->user(['role' => 'SalesRep']))->get('/luminii/discovery')->assertOk()->assertSee('ABC Cleaning');
     }
 

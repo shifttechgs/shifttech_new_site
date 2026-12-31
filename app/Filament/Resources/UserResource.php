@@ -26,8 +26,10 @@ class UserResource extends Resource
                 Forms\Components\TextInput::make('email')->email()->required()->unique(ignoreRecord: true),
                 Forms\Components\TextInput::make('phone')->tel()->nullable(),
                 Forms\Components\Select::make('role')
-                    ->options(User::ROLES)->required()->default('Admin'),
-                Forms\Components\Toggle::make('is_active')->label('Active')->default(true),
+                    ->options(fn () => auth()->user()->assignableRoles())->required()->default('SalesRep')
+                    ->disabled(fn (?User $record) => (bool) $record?->is(auth()->user())),
+                Forms\Components\Toggle::make('is_active')->label('Active')->default(true)
+                    ->disabled(fn (?User $record) => (bool) $record?->is(auth()->user())),
                 Forms\Components\TextInput::make('password')
                     ->password()->minLength(8)
                     ->dehydrated(fn ($state) => filled($state))
@@ -56,8 +58,7 @@ class UserResource extends Resource
                 Tables\Columns\IconColumn::make('is_active')->label('Active')->boolean(),
                 Tables\Columns\TextColumn::make('last_login_at')->label('Last Login')->since()->placeholder('Never'),
             ])
-            ->actions([Tables\Actions\EditAction::make()])
-            ->bulkActions([Tables\Actions\BulkActionGroup::make([Tables\Actions\DeleteBulkAction::make()])]);
+            ->actions([Tables\Actions\EditAction::make()]);
     }
 
     public static function getPages(): array

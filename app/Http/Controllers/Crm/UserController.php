@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Crm;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Crm\Concerns\HasPerPageSelector;
+use App\Models\TeamMember;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
@@ -40,7 +42,7 @@ class UserController extends Controller
             'name'     => 'required|string|max:255',
             'email'    => 'required|email|unique:users',
             'password' => 'required|string|min:8|confirmed',
-            'role'     => 'required|in:' . implode(',', array_keys(User::ROLES)),
+            'role'     => ['required', Rule::in(array_keys($request->user()->assignableRoles()))],
             'is_active'=> 'boolean',
         ]);
 
@@ -62,19 +64,20 @@ class UserController extends Controller
 
     public function update(Request $request, User $user)
     {
+        $me = $user->is($request->user());   // nobody changes their own role or switches themselves off
         $data = $request->validate([
             'name'     => 'required|string|max:255',
             'email'    => 'required|email|unique:users,email,' . $user->id,
             'password' => 'nullable|string|min:8|confirmed',
-            'role'     => 'required|in:' . implode(',', array_keys(User::ROLES)),
+            'role'     => $me ? 'nullable' : ['required', Rule::in(array_keys($request->user()->assignableRoles()))],
             'is_active'=> 'boolean',
         ]);
 
         $update = [
             'name'      => $data['name'],
             'email'     => $data['email'],
-            'role'      => $data['role'],
-            'is_active' => $request->boolean('is_active') || $user->id === auth()->id(),
+            'role'      => $me ? $user->role : $data['role'],
+            'is_active' => $me || $request->boolean('is_active'),
         ];
 
         if (!empty($data['password'])) {
@@ -82,6 +85,7 @@ class UserController extends Controller
         }
 
         $user->update($update);
+        $this->syncTeam($user);
 
         return redirect()->route('crm.users.index')->with('success', 'Changes saved.');
     }
@@ -93,11 +97,17 @@ class UserController extends Controller
 
     public function destroy(User $user)
     {
-        if ($user->id === auth()->id()) {
-            return back()->with('error', 'You cannot delete your own account.');
-        }
         $user->update(['is_active' => false]);
+        $this->syncTeam($user);
+
         return redirect()->route('crm.users.index')->with('success', 'They can no longer sign in.');
     }
-}
 
+    /** The Team page shows the same access. It has no Super Admin role, so that one is left as it was. */
+    private function syncTeam(User $user): void
+    {
+        TeamMember::where('user_id', $user->id)->update(
+            ['is_active' => $user->is_active] + ($user->isSuperAdmin() ? [] : ['role' => $user->role])
+        );
+    }
+}

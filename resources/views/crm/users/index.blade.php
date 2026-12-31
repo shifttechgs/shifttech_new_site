@@ -14,11 +14,11 @@
                 <tbody>
                 @foreach ($users as $u)
                     <tr>
-                        <td class="lds-who"><span><a href="{{ route('crm.users.edit', $u) }}">{{ $u->name }}</a><small>{{ $u->email }}</small></span></td>
+                        <td class="lds-who"><span>@can('update', $u)<a href="{{ route('crm.users.edit', $u) }}">{{ $u->name }}</a>@else<b>{{ $u->name }}</b>@endcan<small>{{ $u->email }}</small></span></td>
                         <td>{{ $names[$u->role] ?? $u->role }}</td>
                         <td class="is-extra {{ $u->is_active ? '' : 'is-done' }}">{{ $u->is_active ? 'Can sign in' : 'Can’t sign in' }}</td>
                         <td class="is-extra">{{ $u->last_login_at ? ucfirst($u->last_login_at->diffForHumans()) : 'Never' }}</td>
-                        <td class="is-extra lds-acts"><a class="lds-edit" href="{{ route('crm.users.edit', $u) }}">Edit</a></td>
+                        <td class="is-extra lds-acts">@can('update', $u)<a class="lds-edit" href="{{ route('crm.users.edit', $u) }}">Edit</a>@endcan</td>
                     </tr>
                 @endforeach
                 </tbody>

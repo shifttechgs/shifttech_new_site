@@ -66,9 +66,9 @@
         ],
         'Workspace' => [
             ['Services', 'crm.services.index', 'crm.services.*', 'services', 0],
-            ['Team', 'crm.team.index', 'crm.team.*', 'team', 0],
+            ...(auth()->user()?->can('viewAny', \App\Models\TeamMember::class) ? [['Team', 'crm.team.index', 'crm.team.*', 'team', 0]] : []),
             ['Notifications', 'crm.notifications.index', 'crm.notifications.*', 'bell', $unreadNotifications],
-            ['Settings', 'crm.settings', 'crm.settings', 'settings', 0],
+            ...(auth()->user()?->can('settings') ? [['Settings', 'crm.settings', 'crm.settings', 'settings', 0]] : []),
         ],
     ];
     $badgeAlert = ['crm.invoices.index'];   // badges that mean "act now" (red)
@@ -142,7 +142,7 @@
                     <svg class="lx-user__chev" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 9l4-4 4 4m0 6l-4 4-4-4"/></svg>
                 </button>
                 <div x-show="open" x-transition x-cloak class="lx-menu lx-menu--up">
-                    <a href="{{ route('crm.settings') }}" class="lx-menu__item">Profile &amp; settings</a>
+                    @can('settings')<a href="{{ route('crm.settings') }}" class="lx-menu__item">Settings</a>@endcan
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit" class="lx-menu__item is-danger">Sign out</button>

@@ -38,7 +38,7 @@ class SettingsController extends Controller
             'logo'                  => 'nullable|image|max:2048',
         ]);
 
-        $setup = BusinessSetup::firstOrNew([]);
+        $setup = BusinessSetup::first() ?? BusinessSetup::current();
 
         if ($request->hasFile('logo')) {
             if ($setup->logo_path) {

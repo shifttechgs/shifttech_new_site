@@ -17,11 +17,11 @@
                 <tbody>
                 @foreach ($members as $m)
                     <tr>
-                        <td class="lds-who"><span><a href="{{ route('crm.team.edit', $m) }}">{{ $m->user?->name ?? 'Deleted user' }}</a><small>{{ $m->user?->email }}</small></span></td>
+                        <td class="lds-who"><span>@can('update', $m)<a href="{{ route('crm.team.edit', $m) }}">{{ $m->user?->name ?? 'Deleted user' }}</a>@else<b>{{ $m->user?->name }}</b>@endcan<small>{{ $m->user?->email }}</small></span></td>
                         <td>{{ $names[$m->role] ?? $m->role }}@if ($m->job_title)<small>{{ $m->job_title }}</small>@endif</td>
                         <td class="is-extra">{{ $m->phone ?: 'None' }}</td>
                         <td class="is-extra {{ $m->is_active ? '' : 'is-done' }}">{{ $m->is_active ? 'Can sign in' : 'Can’t sign in' }}<small>{{ $m->joined_at ? 'Joined ' . $m->joined_at->format('j M Y') : ($m->invited_at ? 'Invited ' . $m->invited_at->format('j M Y') : '') }}</small></td>
-                        <td class="is-extra lds-acts"><a class="lds-edit" href="{{ route('crm.team.edit', $m) }}">Edit</a>@if ($m->user && $m->is_active)<button type="button" class="lds-edit" @click="again = {{ \Illuminate\Support\Js::from(['name' => $m->user->name, 'email' => $m->user->email, 'url' => route('crm.team.invite', $m)]) }}">New invite</button>@endif</td>
+                        <td class="is-extra lds-acts">@can('update', $m)<a class="lds-edit" href="{{ route('crm.team.edit', $m) }}">Edit</a>@endcan @if ($m->user && $m->is_active && auth()->user()->can('update', $m))<button type="button" class="lds-edit" @click="again = {{ \Illuminate\Support\Js::from(['name' => $m->user->name, 'email' => $m->user->email, 'url' => route('crm.team.invite', $m)]) }}">New invite</button>@endif</td>
                     </tr>
                 @endforeach
                 </tbody>

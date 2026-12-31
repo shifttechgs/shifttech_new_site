@@ -8,6 +8,7 @@ use App\Mail\TeamMemberInvite;
 use App\Models\TeamMember;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -80,15 +81,19 @@ class TeamController extends Controller
 
     public function update(Request $request, TeamMember $teamMember)
     {
+        $user = $teamMember->user;
+        $me = $user && $user->is($request->user());   // nobody changes their own role or switches themselves off
+        $keepRole = $me || $user?->isSuperAdmin();
         $data = $request->validate([
-            'role'      => 'required|in:Admin,SalesRep,Technician,Engineer,Accountant,Support',
+            'role'      => $keepRole ? 'nullable' : 'required|in:Admin,SalesRep,Technician,Engineer,Accountant,Support',
             'job_title' => 'nullable|string|max:255',
             'phone'     => 'nullable|string|max:30',
             'is_active' => 'boolean',
         ]);
 
-        $teamMember->update($data + ['is_active' => $request->boolean('is_active')]);
-        $teamMember->user?->update(['role' => $data['role'], 'is_active' => $request->boolean('is_active')]);
+        $access = ['is_active' => $me || $request->boolean('is_active')] + ($keepRole ? [] : ['role' => $data['role']]);
+        $teamMember->update($access + Arr::only($data, ['job_title', 'phone']));
+        $user?->update($access);
 
         return redirect()->route('crm.team.index')->with('success', 'Changes saved.');
     }

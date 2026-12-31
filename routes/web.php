@@ -118,7 +118,7 @@ Route::get('/useluminii/pdf/quote/{quoteId}/preview', [QuotePdfController::class
     ->name('quote.pdf.preview');
 
 // ─── Luminii CRM — Blade SaaS UI ────────────────────────────────────────────
-Route::prefix('luminii')->name('crm.')->middleware(['auth'])->group(function () {
+Route::prefix('luminii')->name('crm.')->middleware(['auth', \App\Http\Middleware\ActiveStaff::class])->group(function () {
 
     // Dashboard
     Route::get('/', [\App\Http\Controllers\Crm\DashboardController::class, 'index'])->name('dashboard');
@@ -227,18 +227,22 @@ Route::prefix('luminii')->name('crm.')->middleware(['auth'])->group(function () 
     Route::post('notifications/read-all', [\App\Http\Controllers\Crm\NotificationsController::class, 'readAll'])->name('notifications.read-all');
 
     // Settings
-    Route::get('settings', [\App\Http\Controllers\Crm\SettingsController::class, 'index'])->name('settings');
-    Route::post('settings', [\App\Http\Controllers\Crm\SettingsController::class, 'update'])->name('settings.update');
+    Route::get('settings', [\App\Http\Controllers\Crm\SettingsController::class, 'index'])->name('settings')->middleware('can:settings');
+    Route::post('settings', [\App\Http\Controllers\Crm\SettingsController::class, 'update'])->name('settings.update')->middleware('can:settings');
 
     // Business Services
     Route::resource('services', \App\Http\Controllers\Crm\BusinessServiceController::class)->names('services');
 
-    // Team Members
-    Route::resource('team', \App\Http\Controllers\Crm\TeamController::class)->names('team')->parameters(['team' => 'teamMember'])->except('show');
-    Route::post('team/{teamMember}/invite', [\App\Http\Controllers\Crm\TeamController::class, 'resendInvite'])->name('team.invite');
+    // Team Members and Users: admins only (app/Policies)
+    Route::resource('team', \App\Http\Controllers\Crm\TeamController::class)->names('team')->parameters(['team' => 'teamMember'])->except('show')
+        ->middlewareFor(['index', 'create', 'store'], 'can:create,' . \App\Models\TeamMember::class)
+        ->middlewareFor(['edit', 'update'], 'can:update,teamMember')->middlewareFor('destroy', 'can:delete,teamMember');
+    Route::post('team/{teamMember}/invite', [\App\Http\Controllers\Crm\TeamController::class, 'resendInvite'])->name('team.invite')->middleware('can:update,teamMember');
 
     // Users
-    Route::resource('users', \App\Http\Controllers\Crm\UserController::class)->names('users');
+    Route::resource('users', \App\Http\Controllers\Crm\UserController::class)->names('users')
+        ->middlewareFor(['index', 'create', 'store'], 'can:create,' . \App\Models\User::class)
+        ->middlewareFor(['show', 'edit', 'update'], 'can:update,user')->middlewareFor('destroy', 'can:delete,user');
 });
 
 // CRM login redirect

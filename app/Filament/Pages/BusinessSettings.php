@@ -21,6 +21,11 @@ class BusinessSettings extends Page
 
     public array $data = [];
 
+    public static function canAccess(): bool
+    {
+        return (bool) auth()->user()?->can('settings');
+    }
+
     public function mount(): void
     {
         $setup = BusinessSetup::current();
@@ -168,6 +173,7 @@ class BusinessSettings extends Page
 
     public function save(): void
     {
+        abort_unless(static::canAccess(), 403);
         $data = $this->form->getState();
 
         $setup = BusinessSetup::current();
