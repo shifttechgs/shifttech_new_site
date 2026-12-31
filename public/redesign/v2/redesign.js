@@ -236,6 +236,7 @@
 
     /* ---------------- dock: skin + scrollspy ---------------- */
     const dock = $('.dock');
+    const heroPill = $('.dr__hero .dr__pill');
     const links = $$('.dock__links > li > a');   // the top-level links (not the services dropdown's)
     const spyTargets = links.map((a) => $('#' + a.dataset.spy)).filter(Boolean);
     const darkZones = [hero, $('.gl'), $('.hw'), $('.ap'), $('.fx'), ...$$('[data-dock="dark"]')].filter(Boolean);   // data-dock="dark": dark bands on other pages
@@ -246,6 +247,13 @@
         const hb = hero ? hero.getBoundingClientRect().bottom : 0;
         const top = hb < innerHeight * 0.5;
         dock.classList.toggle('dock--top', top);
+        // one "tell us the problem" at a time: the dock's waits until the hero's has gone. The drum
+        // is pinned and fades its copy out by 38% of the way (drum.js); without it the copy just scrolls
+        if (heroPill) {
+            const range = hero.offsetHeight - innerHeight, box = hero.getBoundingClientRect();
+            const pinned = range > innerHeight * .5;
+            dock.classList.toggle('dock--solo', pinned ? -box.top / range < .3 : heroPill.getBoundingClientRect().bottom > 0);
+        }
         // dark skin whenever a dark section sits under the dock
         const y = top ? 30 : innerHeight - 30;
         const dark = darkZones.some((z) => {

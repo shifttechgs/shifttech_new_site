@@ -265,7 +265,8 @@
                 </div>
                 <div class="p-5 space-y-3">
 
-                    {{-- PayPal CTA --}}
+                    {{-- PayPal charges in US dollars only: Invoice::takesPayPal() --}}
+                    @if($invoice->takesPayPal())
                     <a href="{{ route('client-hub.payment.checkout', $invoice->view_token) }}"
                        class="w-full flex items-center justify-center gap-2.5 py-3 rounded-xl font-bold text-sm transition-opacity hover:opacity-90"
                        style="background:#ffc439;color:#003087;">
@@ -281,10 +282,18 @@
                         <span style="font-size:10px;color:#a8a29e;font-weight:600;">OR PAY BY EFT</span>
                         <div style="flex:1;height:1px;background:#ede9e3;"></div>
                     </div>
+                    @endif
 
+                    @if($invoice->takesPayPal() || $business->bank_account_number)
                     <p class="text-xs text-center leading-relaxed" style="color:#78716c;">
+                        @unless($invoice->takesPayPal())Pay by EFT with the bank details on this page. @endunless
                         Use <strong style="color:#1c1917;">{{ $invoice->invoice_id }}</strong> as your payment reference.
                     </p>
+                    @else
+                    <p class="text-xs text-center leading-relaxed" style="color:#78716c;">
+                        Please contact us for our bank details{{ $business->email ? ': ' . $business->email : '.' }}
+                    </p>
+                    @endif
 
                 </div>
             </div>
