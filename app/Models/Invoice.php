@@ -59,6 +59,12 @@ class Invoice extends Model
         });
     }
 
+    /** PayPal checkout only charges in US dollars, so it is only offered on dollar invoices (R 350 must never become USD 350). */
+    public function takesPayPal(): bool
+    {
+        return strtoupper(trim((string) $this->currency)) === 'USD';
+    }
+
     public function client(): BelongsTo
     {
         return $this->belongsTo(BusinessClient::class, 'client_id', 'client_id');

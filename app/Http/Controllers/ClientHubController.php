@@ -157,6 +157,10 @@ class ClientHubController extends Controller
                 ->with('info', 'This invoice has already been paid.');
         }
 
+        if (! $invoice->takesPayPal()) {
+            return $this->noPayPal($token);
+        }
+
         $provider = new PayPalClient(config('paypal'));
         $provider->getAccessToken();
 
@@ -204,6 +208,11 @@ class ClientHubController extends Controller
     {
         $invoice = Invoice::where('view_token', $token)->firstOrFail();
 
+        // an order approved before the rule, or a changed currency: not captured, so nothing is charged
+        if (! $invoice->takesPayPal()) {
+            return $this->noPayPal($token);
+        }
+
         $provider = new PayPalClient(config('paypal'));
         $provider->getAccessToken();
 
@@ -227,7 +236,7 @@ class ClientHubController extends Controller
 
             NotificationService::success(
                 "Invoice Paid via PayPal: {$invoice->invoice_id}",
-                "R " . number_format($invoice->total_amount, 2) . " received online.",
+                BusinessSetup::currencySymbol($invoice->currency) . ' ' . number_format($invoice->total_amount, 2) . ' received online.',
                 '/useluminii/invoices'
             );
 
@@ -239,21 +248,26 @@ class ClientHubController extends Controller
             ->with('error', 'Payment could not be confirmed. Please contact us if you were charged.');
     }
 
+    private function noPayPal(string $token)
+    {
+        return redirect()->route('client-hub.invoice', $token)
+            ->with('info', 'This invoice can’t be paid with PayPal. Nothing was charged. Please pay by EFT or contact us.');
+    }
+
     // ── PayPal: IPN / Webhook (optional but recommended) ────────────────
 
     public function paypalWebhook(Request $request)
     {
         // PayPal IPN / Webhook — basic handler
-        $provider = new PayPalClient(config('paypal'));
-        $provider->getAccessToken();
-
         $payload = $request->all();
 
         if (($payload['event_type'] ?? '') === 'CHECKOUT.ORDER.APPROVED') {
             $orderId = $payload['resource']['id'] ?? null;
             if ($orderId) {
                 $invoice = Invoice::where('paypal_order_id', $orderId)->first();
-                if ($invoice && $invoice->status !== 'Paid') {
+                if ($invoice && $invoice->status !== 'Paid' && $invoice->takesPayPal()) {
+                    $provider = new PayPalClient(config('paypal'));
+                    $provider->getAccessToken();
                     $capture = $provider->capturePaymentOrder($orderId);
                     if (($capture['status'] ?? '') === 'COMPLETED') {
                         $captureId = $capture['purchase_units'][0]['payments']['captures'][0]['id'] ?? null;
