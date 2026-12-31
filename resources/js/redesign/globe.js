@@ -14,7 +14,7 @@
  * Earth textures: Solar System Scope (CC BY 4.0), from NASA imagery.
  */
 import {
-    Scene, Color, PerspectiveCamera, Group, Mesh, SphereGeometry, ShaderMaterial, TextureLoader, DataTexture,
+    Scene, Color, PerspectiveCamera, Group, Mesh, SphereGeometry, ShaderMaterial, ImageBitmapLoader, Texture, DataTexture,
     SRGBColorSpace, Vector3, BufferGeometry, Float32BufferAttribute, Points, PointsMaterial, Line,
     LineBasicMaterial, MeshBasicMaterial, RingGeometry, BackSide, AdditiveBlending, QuadraticBezierCurve3,
     DoubleSide,
@@ -137,13 +137,24 @@ export function createGlobe(root, { renderer, handoff }) {
     const spin = new Group();
     place.add(tilt); tilt.add(spin); scene.add(place);
 
-    const loader = new TextureLoader();
-    let loaded = 0;
-    const tex = (url) => {
-        const t = loader.load(url, () => { loaded++; if (loaded === 2) root.classList.add('is-loaded'); });
-        t.colorSpace = SRGBColorSpace;
-        t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-        return t;
+    // The maps are decoded off the main thread and handed to the graphics card one at a time, a few
+    // frames apart. Decoding them during a draw froze scrolling for seconds as the globe came into view.
+    const loader = new ImageBitmapLoader();
+    loader.setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+    const frames = (n) => new Promise((done) => { const step = () => (n-- > 0 ? requestAnimationFrame(step) : done()); step(); });
+    let queue = Promise.resolve();
+    const map = (url, aniso, use, srgb = true) => {
+        const bitmap = loader.loadAsync(url);
+        queue = queue.then(() => bitmap).then(async (image) => {
+            const t = new Texture(image);
+            t.flipY = false;   // already flipped while decoding
+            if (srgb) t.colorSpace = SRGBColorSpace;
+            t.anisotropy = Math.min(aniso, renderer.capabilities.getMaxAnisotropy());
+            t.needsUpdate = true;
+            renderer.initTexture(t);
+            await frames(6);
+            use(t);
+        }).catch(() => {});   // a map that fails to load leaves the rest working
     };
     const base = root.dataset.earth;
     const sun = new Vector3(-0.9, 0.35, 0.75).normalize();   // from the upper left, a little in front
@@ -164,33 +175,33 @@ export function createGlobe(root, { renderer, handoff }) {
     });
     const clouds = new Mesh(new SphereGeometry(1.006, 128, 96), cloudMat);
     spin.add(clouds);
-    // sharper maps and the cloud layer, once the page has settled (not on small or data-saving screens)
+    // the cloud layer: not on small or data-saving screens
     const big = innerWidth > 900 && !(navigator.connection && navigator.connection.saveData);
-    // Nothing of the Earth is fetched with the page (it was 720 KB, plus 3.9 MB of sharper maps on
-    // desktop, competing with the hero): the maps load once the section is within a screen of view.
+    // Nothing of the Earth is fetched with the page, where it would compete with the hero: the maps
+    // load once the section is within a screen of view. 4096 wide is enough: the camera never dives in.
+    let awake = false;
     const wake = () => {
-        earthMat.uniforms.uDay.value = tex(base + '/earth_day_4096.jpg');
-        earthMat.uniforms.uNight.value = tex(base + '/earth_night_4096.jpg');
-        if (big) sharpen();
+        if (awake) return;
+        awake = true;
+        renderer.compileAsync(scene, camera).catch(() => {});   // shaders ready before the first draw
+        map(base + '/earth_day_4096.jpg', 16, (t) => { earthMat.uniforms.uDay.value = t; });
+        map(base + '/earth_night_4096.jpg', 16, (t) => { earthMat.uniforms.uNight.value = t; root.classList.add('is-loaded'); });
+        if (big) map(base + '/earth_clouds_4k.webp', 16, (t) => {
+            earthMat.uniforms.uClouds.value = t; cloudMat.uniforms.uClouds.value = t;
+            earthMat.uniforms.uCloudOn.value = 1; cloudMat.uniforms.uOn.value = 1;
+        }, false);
     };
     const near = new IntersectionObserver((es) => {
         if (!es.some((e) => e.isIntersecting)) return;
         near.disconnect(); wake();
     }, { rootMargin: '100% 0px' });
     near.observe(root);
-    function sharpen() {
-        const later = window.requestIdleCallback || ((fn) => setTimeout(fn, 1200));
-        later(() => {
-            const up = (url, fn) => loader.load(url, (t) => { t.colorSpace = SRGBColorSpace; t.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy()); fn(t); });
-            up(base + '/earth_day_8k.webp', (t) => { earthMat.uniforms.uDay.value = t; });
-            up(base + '/earth_night_8k.webp', (t) => { earthMat.uniforms.uNight.value = t; });
-            loader.load(base + '/earth_clouds_4k.webp', (t) => {
-                t.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
-                earthMat.uniforms.uClouds.value = t; cloudMat.uniforms.uClouds.value = t;
-                earthMat.uniforms.uCloudOn.value = 1; cloudMat.uniforms.uOn.value = 1;
-            });
-        });
-    }
+    // with a mouse: start at its first move once the hero is up, so the work is done before the scroll
+    const early = (e) => {
+        if (awake) return removeEventListener('pointermove', early);
+        if (e.pointerType === 'mouse' && document.documentElement.classList.contains('is-ready')) { near.disconnect(); wake(); }
+    };
+    addEventListener('pointermove', early, { passive: true });
     // the glow round the edge (the sun stays fixed in the world, so it is passed in world space)
     const halo = new Mesh(
         new SphereGeometry(1.06, 64, 48),
