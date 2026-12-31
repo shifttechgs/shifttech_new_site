@@ -2522,3 +2522,8 @@ label.ck__opt { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
     .ck { transition: opacity .2s; translate: none; }
 }
+
+/* home page: the dock's button waits while the hero shows the same one. Its space is kept, so the menu never moves */
+.dock__cta { transition: background-color .4s var(--ease-out), box-shadow .4s, color .4s, opacity .4s var(--ease-out), visibility .4s; }
+.js .dock--solo .dock__cta { opacity: 0; visibility: hidden; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .dock__cta { transition: none; } }
