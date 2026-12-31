@@ -14,31 +14,35 @@ class ExpenseController extends Controller
 {
     use HasPerPageSelector;
 
+    /** What the business spends, newest first. */
     public function index(Request $request)
     {
-        $query = Expense::with('category')->orderBy('expense_date', 'desc');
-
-        if ($search = $request->get('q')) {
-            $query->where(function ($q) use ($search) {
-                $q->where('description', 'like', "%$search%")
-                  ->orWhere('vendor', 'like', "%$search%")
-                  ->orWhere('expense_id', 'like', "%$search%");
-            });
+        $query = Expense::with('category')->orderByDesc('expense_date')->orderByDesc('id');
+        if ($search = trim((string) $request->get('q'))) {
+            $query->where(fn ($q) => $q->where('description', 'like', "%$search%")->orWhere('vendor', 'like', "%$search%")->orWhere('expense_id', 'like', "%$search%"));
         }
         if ($cat = $request->get('category')) {
             $query->where('category_id', $cat);
         }
+        $status = in_array($request->get('status'), ['repeat', 'none'], true) ? $request->get('status') : '';
+        match ($status) { 'repeat' => $query->where('is_recurring', true), 'none' => $query->whereNull('receipt_path'), default => null };
 
-        $expenses    = $query->paginate($this->perPage($request))->withQueryString();
-        $categories  = ExpenseCategory::orderBy('name')->get();
+        $now = now('Africa/Johannesburg');
+        $sum = fn ($from, $to) => (float) Expense::whereBetween('expense_date', [$from, $to])->sum('amount');
+        $repeat = Expense::where('is_recurring', true)->orderByDesc('expense_date')->get()->unique(fn ($e) => mb_strtolower($e->vendor ?: $e->description));
 
-        $stats = [
-            'total_month' => Expense::whereBetween('expense_date', [now()->startOfMonth(), now()->endOfMonth()])->sum('amount'),
-            'total_year'  => Expense::whereYear('expense_date', now()->year)->sum('amount'),
-            'count'       => Expense::count(),
-        ];
-
-        return view('crm.expenses.index', compact('expenses', 'categories', 'stats'));
+        return view('crm.expenses.index', [
+            'expenses'   => $query->paginate($this->perPage($request))->withQueryString(),
+            'categories' => ExpenseCategory::orderBy('name')->get(),
+            'status'     => $status,
+            'counts'     => ['' => Expense::count(), 'repeat' => Expense::where('is_recurring', true)->count(), 'none' => Expense::whereNull('receipt_path')->count()],
+            'month'      => $sum($now->copy()->startOfMonth(), $now->copy()->endOfMonth()),
+            'before'     => $sum($now->copy()->subMonthNoOverflow()->startOfMonth(), $now->copy()->subMonthNoOverflow()->endOfMonth()),
+            'year'       => $sum($now->copy()->startOfYear(), $now->copy()->endOfYear()),
+            'monthly'    => $repeat->sum(fn ($e) => (float) $e->amount * match ($e->recurrence_type) { 'Weekly' => 52 / 12, 'Yearly' => 1 / 12, default => 1 }),
+            'byCategory' => Expense::with('category')->whereBetween('expense_date', [$now->copy()->startOfYear(), $now->copy()->endOfYear()])->get()
+                ->groupBy('category_id')->map(fn ($g) => ['name' => $g->first()->category?->name ?? 'No category', 'id' => $g->first()->category_id, 'value' => (float) $g->sum('amount')])->sortByDesc('value')->values(),
+        ]);
     }
 
     public function create()
@@ -113,7 +117,7 @@ class ExpenseController extends Controller
 
         $expense->update($data + ['is_recurring' => $request->boolean('is_recurring'), 'user_id' => auth()->id()]);
 
-        return redirect()->route('crm.expenses.index')->with('success', 'Expense updated.');
+        return redirect()->route('crm.expenses.index')->with('success', 'Changes saved.');
     }
 
     public function destroy(Expense $expense)

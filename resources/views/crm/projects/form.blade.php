@@ -1,6 +1,6 @@
 @php $editing = $p->exists; @endphp
 <x-crm::layout :title="$editing ? 'Edit ' . $p->job_title : 'New project'">
-<a href="{{ $editing ? route('crm.projects.show', $p) : route('crm.projects.index') }}" class="lxl-crumb">← {{ $editing ? $p->job_title : 'Projects' }}</a>
+<a href="{{ $editing ? route('crm.projects.show', $p) : route('crm.projects.index') }}" class="lxl-crumb">{{ $editing ? $p->job_title : 'Projects' }}</a>
 
 <div class="lxl-head" style="margin-top:.6rem">
     <div>
@@ -26,7 +26,7 @@
         <label>From quote <span style="font-weight:400;color:var(--lx-ink-3)">(optional)</span>
             <select name="quote_id">
                 <option value="">No quote</option>
-                @foreach ($quotes as $qt)<option value="{{ $qt->quote_id }}" @selected(old('quote_id', $p->quote_id) === $qt->quote_id)>{{ $qt->quote_id }} · {{ $qt->job_title ?: 'Untitled' }} · {{ $qt->client->full_name ?? '' }}</option>@endforeach
+                @foreach ($quotes as $qt)<option value="{{ $qt->quote_id }}" @selected(old('quote_id', $p->quote_id) === $qt->quote_id)>{{ $qt->quote_id }}, {{ $qt->job_title ?: 'Untitled' }}, {{ $qt->client->full_name ?? '' }}</option>@endforeach
             </select>
         </label>
     </div>

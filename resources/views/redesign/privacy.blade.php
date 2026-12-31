@@ -11,7 +11,7 @@
 --}}
 @extends('redesign.layout')
 @php
-    $updated = '14 December 2026';
+    $updated = '30 December 2026';
     $lines = fn (array $ls) => collect($ls)->map(fn ($l, $i) => '<span class="sp-ln"><span style="--i: ' . $i . '">' . e($l) . '</span></span>')->implode(' ');
     $sections = [
         'who'      => 'Who we are',
@@ -99,6 +99,13 @@
                         <div>
                             <p>The website address, business name, service and area you enter, what our check read from that website's public homepage, the result, and your IP address. Your browser also asks Google PageSpeed Insights to measure the site's speed, so Google receives the website address. If you ask for a review, your name, email address and phone number if you give it.</p>
                             <p class="pv-why"><b>Why</b> To show you the result, let you come back to it with its link, and reply if you ask for a review. The IP address is used only to limit how many checks one connection can run. Results are deleted after {{ config('ai-visibility-check.keep_days') }} days unless you asked for a review.</p>
+                        </div>
+                    </div>
+                    <div class="pv-row">
+                        <h3>When you fill in our discovery questionnaire</h3>
+                        <div>
+                            <p>Your answers about your business, the problem you want to fix, your figures, budget and timing, and when you started and finished. You only see it if we send you a personal link. No analytics or outside services run on those pages.</p>
+                            <p class="pv-why"><b>Why</b> To prepare for our conversation and suggest a next step. A person on our team always makes the recommendation. Questionnaires that are never finished are deleted {{ config('discovery.retention.unfinished_days') }} days after the link expires.</p>
                         </div>
                     </div>
                     <div class="pv-row">

@@ -10,7 +10,7 @@
 <div class="lxl-head">
     <div>
         <h1>{{ $isMe ? 'My time' : $user->name . '’s time' }}</h1>
-        <p>{{ $start->format('d M') }} – {{ $end->format('d M Y') }} · start a timer, or log time against a project.</p>
+        <p>{{ $start->format('d M') }} – {{ $end->format('d M Y') }}. Start a timer, or log time against a project.</p>
     </div>
     <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
         @if ($users->count() > 1)
@@ -39,7 +39,7 @@
     @if ($running)
         <div class="lxj-timerbar__on">
             <span class="lx-timer__dot"></span>
-            <div><b>Timer running</b><small>{{ $running->task->title ?? 'No task' }} · {{ $running->project->job_title ?? '' }} · since {{ $running->running_since->tz('Africa/Johannesburg')->format('H:i') }}</small></div>
+            <div><b>Timer running</b><small>{{ $running->task->title ?? 'No task' }}, {{ $running->project->job_title ?? '' }}, since {{ $running->running_since->tz('Africa/Johannesburg')->format('H:i') }}</small></div>
             <form method="POST" action="{{ route('crm.time.stop') }}">@csrf<button class="lx-btn lx-btn--deep">Stop and save</button></form>
         </div>
     @else
@@ -47,7 +47,7 @@
             @csrf
             <select name="job_id" required x-model="job" data-native aria-label="Project">
                 <option value="">Project…</option>
-                @foreach ($projects as $p)<option value="{{ $p->job_id }}">{{ $p->job_title }}{{ $p->client ? ' · ' . ($p->client->company ?: $p->client->full_name) : '' }}</option>@endforeach
+                @foreach ($projects as $p)<option value="{{ $p->job_id }}">{{ $p->job_title }}{{ $p->client ? ', ' . ($p->client->company ?: $p->client->full_name) : '' }}</option>@endforeach
             </select>
             <select name="task_id" data-native aria-label="Task" :disabled="!job">
                 <option value="">No task</option>
@@ -78,7 +78,7 @@
             @forelse ($rows as $r)
                 <tr>
                     <td><a href="{{ $r['project'] ? route('crm.projects.show', [$r['project'], 'tab' => 'time']) : '#' }}" class="lxj-sheet__p">{{ $r['project']->job_title ?? 'Removed project' }}</a>
-                        <small>{{ $r['task']->title ?? 'No task' }}{{ $r['billable'] ? '' : ' · not billable' }}</small></td>
+                        <small>{{ $r['task']->title ?? 'No task' }}{{ $r['billable'] ? '' : ', not billable' }}</small></td>
                     @foreach ($r['days'] as $i => $m)<td class="{{ $days[$i]->toDateString() === $today ? 'is-today' : '' }} {{ $days[$i]->isWeekend() ? 'is-wkd' : '' }}">{{ $fmt($m) }}</td>@endforeach
                     <td><b>{{ $fmt($r['total']) }}</b></td>
                 </tr>
@@ -104,7 +104,7 @@
                 <div class="lxj-entry">
                     <div class="lxj-entry__row">
                         <span class="lxj-entry__d">{{ $e->work_date->format('D d') }}</span>
-                        <span style="min-width:0"><b>{{ $e->project->job_title ?? '—' }}</b><small>{{ $e->task->title ?? 'No task' }}{{ $e->note ? ' · ' . $e->note : '' }}</small></span>
+                        <span style="min-width:0"><b>{{ $e->project->job_title ?? 'None' }}</b><small>{{ $e->task->title ?? 'No task' }}{{ $e->note ? ', ' . $e->note : '' }}</small></span>
                         <span class="lxj-entry__t">{{ $e->running_since ? 'running' : \App\Models\TimeEntry::fmt($e->minutes) }}<small>{{ $e->invoice_id ? 'invoiced' : ($e->billable ? 'billable' : 'not billable') }}</small></span>
                         @if (! $e->invoice_id && ! $e->running_since)
                             <button type="button" class="lx-link lxj-entry__edit" @click="edit = edit === {{ $e->id }} ? null : {{ $e->id }}">Edit</button>
@@ -123,7 +123,7 @@
                             <label>Note<input name="note" value="{{ $e->note }}" maxlength="500"></label>
                             <div style="display:flex;gap:.5rem">
                                 <button class="lx-btn lx-btn--deep lx-btn--sm">Save</button>
-                                <button type="button" class="lx-btn lx-btn--danger lx-btn--sm" style="margin-left:auto" @click="if (confirm('Delete this entry?')) $refs.del{{ $e->id }}.submit()">Delete</button>
+                                <button type="button" class="lx-btn lx-btn--danger lx-btn--sm" style="margin-left:auto" @click="if (confirm('Delete this entry?')) $refs.del{{ $e->id }}.requestSubmit()">Delete</button>
                             </div>
                         </form>
                         <form x-ref="del{{ $e->id }}" method="POST" action="{{ route('crm.time.destroy', $e) }}" style="display:none">@csrf @method('DELETE')</form>

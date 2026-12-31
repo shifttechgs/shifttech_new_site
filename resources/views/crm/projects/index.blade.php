@@ -65,14 +65,14 @@
                             <span class="lxj-type lxj-type--{{ strtolower($p->project_type ?? 'build') }}" title="{{ $p->project_type }}">{{ mb_substr($p->project_type ?? 'B', 0, 1) }}</span>
                             <span style="min-width:0">
                                 <b>{{ \Illuminate\Support\Str::limit($p->job_title, 40) }}</b>
-                                <small>{{ $p->client->full_name ?? '—' }}{{ $p->client?->company ? ' · ' . $p->client->company : '' }} · <span class="lxl-id">{{ $p->job_id }}</span></small>
+                                <small>{{ $p->client->full_name ?? 'None' }}{{ $p->client?->company ? ', ' . $p->client->company : '' }}, <span class="lxl-id">{{ $p->job_id }}</span></small>
                             </span>
                         </div>
                     </td>
                     <td>@include('crm.partials.job-badge', ['status' => $p->job_status])</td>
-                    <td><span class="lxj-health lxj-health--{{ $h['tone'] }}" title="{{ implode(' · ', $h['reasons']) }}"><i></i>{{ $h['label'] }}</span>
+                    <td><span class="lxj-health lxj-health--{{ $h['tone'] }}" title="{{ implode(', ', $h['reasons']) }}"><i></i>{{ $h['label'] }}</span>
                         @if ($h['reasons'])<small class="lxj-why">{{ \Illuminate\Support\Str::limit($h['reasons'][0], 38) }}</small>@endif</td>
-                    <td style="min-width:120px"><div class="lxj-bar"><i style="width: {{ $prog }}%"></i></div><small class="lxj-why">{{ $prog }}% · {{ $p->tasks->where('status', 'Done')->count() }}/{{ $p->tasks->count() }} tasks</small></td>
+                    <td style="min-width:120px"><div class="lxj-bar"><i style="width: {{ $prog }}%"></i></div><small class="lxj-why">{{ $prog }}%, {{ $p->tasks->where('status', 'Done')->count() }}/{{ $p->tasks->count() }} tasks</small></td>
                     <td>
                         @if ($next)
                             <b class="lxj-strong">{{ \Illuminate\Support\Str::limit($next->title, 24) }}</b>
@@ -83,12 +83,12 @@
                             <span class="lxj-why">Add milestones</span>
                         @endif
                     </td>
-                    <td>{{ $p->budget_amount ? $money($p->budget_amount) : '—' }}<small class="lxj-why">{{ \App\Models\Job::PRICING[$p->pricing_model] ?? '' }}</small></td>
+                    <td>{{ $p->budget_amount ? $money($p->budget_amount) : 'None' }}<small class="lxj-why">{{ \App\Models\Job::PRICING[$p->pricing_model] ?? '' }}</small></td>
                     <td>
                         <div class="lxj-faces">
                             @foreach ($p->members->take(4) as $mbr)<span class="lx-initials" title="{{ $mbr->user->name ?? '' }}{{ $mbr->role ? ', ' . $mbr->role : '' }}">{{ $initials($mbr->user->name ?? '?') }}</span>@endforeach
                             @if ($p->members->count() > 4)<span class="lx-initials">+{{ $p->members->count() - 4 }}</span>@endif
-                            @if ($p->members->isEmpty())<span class="lxj-why">—</span>@endif
+                            @if ($p->members->isEmpty())<span class="lxj-why">None</span>@endif
                         </div>
                     </td>
                 </tr>

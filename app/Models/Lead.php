@@ -36,6 +36,12 @@ class Lead extends Model
         });
     }
 
+    /** Discovery invitations, newest first (docs/discovery). */
+    public function discoveries()
+    {
+        return $this->hasMany(Discovery::class, 'lead_id', 'lead_id')->orderByDesc('id');
+    }
+
     public function assignedTo()
     {
         return $this->belongsTo(User::class, 'assigned_to');

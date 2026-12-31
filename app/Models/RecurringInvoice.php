@@ -42,6 +42,23 @@ class RecurringInvoice extends Model
         return $this->belongsTo(BusinessClient::class, 'client_id', 'client_id');
     }
 
+    /** Schedules that have not reached their end date. */
+    public function scopeNotEnded($query)
+    {
+        return $query->where(fn ($q) => $q->whereNull('end_date')->orWhereDate('end_date', '>=', now('Africa/Johannesburg')->toDateString()));
+    }
+
+    /** What this schedule is worth per month, whatever its frequency. */
+    public function monthlyValue(): float
+    {
+        return round((float) $this->total_amount * match ($this->frequency) {
+            'Weekly'    => 52 / 12,
+            'Quarterly' => 1 / 3,
+            'Annually'  => 1 / 12,
+            default     => 1,
+        }, 2);
+    }
+
     public function items(): HasMany
     {
         return $this->hasMany(RecurringInvoiceItem::class);

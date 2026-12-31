@@ -24,6 +24,7 @@
     $work = [
         ['name' => 'Nexa',                 'line' => 'Mining supply, across four countries.',      'tags' => ['Website', 'Quote requests'],       'img' => 'nexa-site',           'slug' => 'nexa-mining', 'color' => '#2e7d3e', 'scene' => 'nexa-showcase'],
         ['name' => 'ARLink28',             'line' => 'Flights, hotels, visas and holidays, quoted online.', 'tags' => ['Website', 'Travel quotes'], 'img' => 'arlink28-site', 'slug' => 'arlink28', 'color' => '#c8282d', 'scene' => 'arlink28-showcase'],
+        ['name' => 'HavenIQ',              'line' => 'A home you can cost and try before it is built.', 'tags' => ['Web application', 'Simulator'],    'img' => 'haveniq-showcase',    'slug' => 'haveniq', 'color' => '#143c31', 'scene' => 'haveniq-home', 'what' => 'web application'],
         ['name' => 'BSL Auction Services', 'line' => 'Auctions, off paper and online.',           'tags' => ['Web platform', 'Admin dashboard'], 'img' => 'bsl-hero',            'slug' => 'bsl-auction-services', 'color' => '#1e2f5c', 'scene' => 'bsl-showcase'],
         ['name' => 'useLuminii',           'line' => 'Five tools, replaced by one platform.',      'tags' => ['SaaS', 'Multi-tenant'],            'img' => 'luminii-hero',        'slug' => 'luminii-saas-platform', 'color' => '#1e2f5c', 'scene' => 'luminii-showcase'],
         ['name' => 'Peekaboo Daycare',     'line' => 'Found in search. Run without paper.',        'tags' => ['Website', 'Admissions'],           'img' => 'peekaboo-site',       'slug' => 'peekaboo-daycare', 'color' => '#c2672e', 'scene' => 'peekaboo-showcase'],
@@ -127,19 +128,21 @@
     // 640x400 crops in img/cyl, each tied to its case study (config/case-studies.php)
     // the drum: the latest work (Downloads/Portfolio, December 2026), sites and the systems
     // behind them alternating. img = cyl/{img}.webp at 640x400. Keep the count off a multiple
-    // of 5: drum.js steps through the list five at a time.
+    // of 5: drum.js steps through the list five at a time. The latest project goes first.
     $shots = [
-        ['img' => 'nexa-site',           'slug' => 'nexa-mining',           'name' => 'Nexa'],
+        ['img' => 'haveniq',             'slug' => 'haveniq',               'name' => 'HavenIQ'],
+        ['img' => 'peekaboo-hero',       'slug' => 'peekaboo-daycare',      'name' => 'Peekaboo Daycare'],
         ['img' => 'arlink28-site',       'slug' => 'arlink28',              'name' => 'ARLink28'],
         ['img' => 'bsl-dash',            'slug' => 'bsl-auction-services',  'name' => 'BSL Auction Services'],
         ['img' => 'springkleaners-hero', 'slug' => 'springkleaners',        'name' => 'SpringKleaners'],
+        ['img' => 'nexa-site',           'slug' => 'nexa-mining',           'name' => 'Nexa'],
         ['img' => 'baardy-crm',          'slug' => 'baardy-micro-capital',  'name' => 'Baardy Micro Capital'],
         ['img' => 'luminii-hero',        'slug' => 'luminii-saas-platform', 'name' => 'useLuminii'],
         ['img' => 'kadoki-site',         'slug' => 'kadoki-slime',          'name' => 'Kadoki Slime'],
+        ['img' => 'haveniq-side',        'slug' => 'haveniq',               'name' => 'HavenIQ'],
         ['img' => 'bsl-hero',            'slug' => 'bsl-auction-services',  'name' => 'BSL Auction Services'],
         ['img' => 'baardy-site',         'slug' => 'baardy-micro-capital',  'name' => 'Baardy Micro Capital'],
         ['img' => 'vision-plus-site',    'slug' => 'vision-plus-wealth-management', 'name' => 'Vision Plus Wealth'],
-        ['img' => 'peekaboo-hero',       'slug' => 'peekaboo-daycare',      'name' => 'Peekaboo Daycare'],
     ];
     // a shot links to its case study when there is one, otherwise to the work page (no dead links)
     $hasStudy = fn ($slug) => array_key_exists($slug, config('case-studies', []));
@@ -257,13 +260,20 @@
      arrives, in the same hand as the service rows below (number, hairline, name and arrow,
      one line). The last card hands over to Services. Script: public/redesign/v2/journey.js --}}
 @php
-    // the proof: our six latest projects, newest first, told as value, not features.
+    // the proof: seven recent projects, the latest first, told as value, not features.
     // value: the problem solved. Then two cards: BEFORE THE CLICK (visibility: found on Google
     // and in AI answers, every site) and AFTER THE CLICK (efficiency: the workflow that now runs
     // itself, and how it scales; a dashboard screenshot or the client's own words where we have one).
     // Facts come from the case studies, the client's own site or its admin; no invented numbers.
     $before = ['label' => 'Visibility', 'sub' => 'Found on Google and in AI answers'];
     $sel = [
+        ['slug' => 'haveniq',
+         'value' => 'House plans can’t tell you what the build will cost, or how the home will feel to live in. This simulator shows both before move-in.',
+         'tags' => ['Custom software', 'Simulator'],
+         'cards' => [
+            ['type' => 'shot', 'img' => 'cyl/haveniq-estimate.webp', 'cap' => 'Before the build: the cost', 'sub' => 'The drawings became an estimate split by stage and material, so the homeowner has something to compare quotes with.'],
+            ['type' => 'note', 'kicker' => 'Before you spend', 'text' => 'Compare outside finishes, see the house from every side, go through the rooms and check how long the battery would last. Then decide, before paying for paint, walls or batteries.', 'label' => 'Better decisions', 'sub' => 'Finish, views, layout and power, settled on screen'],
+        ]],
         ['slug' => 'nexa-mining',
          'value' => 'Mine buyers in four countries couldn’t find a supplier online. Now they find Nexa, and ask for a quote on the spot.',
          'tags' => ['Visibility', 'Quote requests'],
@@ -348,7 +358,7 @@
                 @if (! empty($w['scene']))
                 {{-- a finished showcase scene (img/work/{scene}.webp, 1600 and 800 wide): edge to edge, no plate --}}
                 <figure class="sel__img sel__img--scene">
-                    <img src="{{ $v }}/img/work/{{ $w['scene'] }}-800.webp" srcset="{{ $v }}/img/work/{{ $w['scene'] }}-800.webp 800w, {{ $v }}/img/work/{{ $w['scene'] }}.webp 1600w" sizes="(max-width: 900px) 92vw, 46vw" width="1600" height="900" alt="{{ $w['name'] }}: the website we built" loading="lazy" decoding="async">
+                    <img src="{{ $v }}/img/work/{{ $w['scene'] }}-800.webp" srcset="{{ $v }}/img/work/{{ $w['scene'] }}-800.webp 800w, {{ $v }}/img/work/{{ $w['scene'] }}.webp 1600w" sizes="(max-width: 900px) 92vw, 46vw" width="1600" height="900" alt="{{ $w['name'] }}: the {{ $w['what'] ?? 'website' }} we built" loading="lazy" decoding="async">
                 </figure>
                 @else
                 <figure class="sel__img">

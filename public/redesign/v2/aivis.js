@@ -362,6 +362,7 @@
             const bad = Object.keys(rf).filter((k) => !check(k));
             if (bad.length) { rf[bad[0]].el.focus(); return; }
             btn.disabled = true;
+            btn.setAttribute('aria-busy', 'true');
             label.textContent = 'Sending...';
             status.className = 'form__status';
             status.textContent = '';
@@ -395,6 +396,7 @@
                 status.className = 'form__status err';
                 status.textContent = ex.message;
                 btn.disabled = false;
+                btn.removeAttribute('aria-busy');
                 label.textContent = 'Get my free fix plan';
             }
         });

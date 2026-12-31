@@ -34,12 +34,13 @@ class CalendarController extends Controller
     {
         $jobs = ScheduledJob::with(['job.client'])->get();
 
+        // the CRM's own greens: [fill, text]
         $colors = [
-            'New'        => ['bg' => '#6366f1', 'border' => '#4f46e5'],
-            'Scheduled'  => ['bg' => '#2e90fa', 'border' => '#1570ef'],
-            'InProgress' => ['bg' => '#f79009', 'border' => '#dc6803'],
-            'Completed'  => ['bg' => '#12b76a', 'border' => '#039855'],
-            'Cancelled'  => ['bg' => '#f04438', 'border' => '#d92d20'],
+            'New'        => ['#b9d68c', '#020e09'],
+            'Scheduled'  => ['#84b63a', '#020e09'],
+            'InProgress' => ['#020e09', '#ffffff'],
+            'Completed'  => ['#4a7322', '#ffffff'],
+            'Cancelled'  => ['#cdd4d0', '#020e09'],
         ];
 
         $events = $jobs->map(function ($sj) use ($colors) {
@@ -47,19 +48,19 @@ class CalendarController extends Controller
             $color  = $colors[$status] ?? $colors['New'];
             return [
                 'id'              => $sj->id,
-                'title'           => $sj->job->job_title ?? 'Job',
+                'title'           => $sj->job->job_title ?? 'Deleted project',
                 'start'           => $sj->scheduled_date,
                 'end'             => $sj->scheduled_end,
-                'backgroundColor' => $color['bg'],
-                'borderColor'     => $color['border'],
-                'textColor'       => '#ffffff',
+                'backgroundColor' => $color[0],
+                'borderColor'     => $color[0],
+                'textColor'       => $color[1],
                 'extendedProps'   => [
-                    'job_id'   => $sj->job->job_id ?? null,
-                    'client'   => $sj->job->client->full_name ?? 'N/A',
+                    'open'     => $sj->job ? route('crm.projects.show', $sj->job) : null,
+                    'client'   => $sj->job->client->full_name ?? 'Deleted client',
                     'status'   => $status,
                     'location' => $sj->location,
                     'notes'    => $sj->notes ?? null,
-                    'member'   => $sj->teamMember->name ?? 'Unassigned',
+                    'member'   => $sj->teamMember->name ?? 'Nobody yet',
                 ],
             ];
         });
@@ -74,7 +75,7 @@ class CalendarController extends Controller
             'team_member_id'     => 'nullable|exists:users,id',
             'job_type'           => 'required|in:Once-off,Recurring',
             'scheduled_date'     => 'required|date',
-            'scheduled_end'      => 'nullable|date',
+            'scheduled_end'      => 'nullable|date|after_or_equal:scheduled_date',
             'location'           => 'nullable|string|max:255',
             'notes'              => 'nullable|string',
         ]);
@@ -99,10 +100,10 @@ class CalendarController extends Controller
             'scheduled_status'        => 'Scheduled',
             'job_date_time'           => $data['scheduled_date'],
             'team_member_assigned_id' => $data['team_member_id'] ?? $job->team_member_assigned_id,
-            'assigned_status'         => $data['team_member_id'] ? 'Assigned' : $job->assigned_status,
+            'assigned_status'         => ($data['team_member_id'] ?? null) ? 'Assigned' : $job->assigned_status,
         ]);
 
-        return back()->with('success', 'Job scheduled successfully.');
+        return back()->with('success', 'Added to the calendar.');
     }
 }
 

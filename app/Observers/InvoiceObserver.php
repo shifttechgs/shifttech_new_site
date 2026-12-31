@@ -31,7 +31,7 @@ class InvoiceObserver
 
             if ($new === 'Paid') {
                 NotificationService::success(
-                    "Invoice Paid! 🎉 {$invoice->invoice_id}",
+                    "Invoice Paid: {$invoice->invoice_id}",
                     "R " . number_format($invoice->total_amount, 2) . " received",
                     '/useluminii/invoices'
                 );

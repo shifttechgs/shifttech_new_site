@@ -1,141 +1,71 @@
-<x-crm::layout title="{{ $quote->quote_id }}">
-
-<div class="crm-page-header">
-    <div>
-        <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.25rem;">
-            <a href="{{ route('crm.quotes.index') }}" style="color:var(--color-ink-3);font-size:0.875rem;">Quotes</a>
-            <span style="color:var(--color-ink-3);">/</span>
-            <span style="font-size:0.875rem;">{{ $quote->quote_id }}</span>
+@php
+    use App\Support\Money;
+    $code = $quote->currency;
+    $cash = fn ($v) => Money::show($v, $code);
+    $name = $quote->client ? ($quote->client->company ?: rtrim($quote->client->full_name, ' -')) : 'Deleted client';
+    $email = $quote->client?->email;
+    $open = in_array($quote->status, ['Draft', 'Sent', 'Expired'], true);
+    $job = $quote->job->first();
+    $say = match (true) {
+        $step['key'] === 'start'       => 'said yes to ' . $cash($quote->grand_total) . '. Start the project.',
+        $quote->status === 'Accepted'  => 'said yes to ' . $cash($quote->grand_total) . '.',
+        $quote->status === 'Declined'  => 'said no to this one.',
+        $quote->status === 'Expired'   => 'This quote ran out.',
+        $quote->status === 'Draft'     => (float) $quote->grand_total > 0 ? $cash($quote->grand_total) . ' hasn’t been sent.' : 'This quote has no prices yet.',
+        $step['late']                  => $step['say'] . '.',
+        default                        => $cash($quote->grand_total) . ' is waiting for an answer.',
+    };
+    $facts = array_filter([
+        'Total' => $cash($quote->grand_total), 'Deposit' => (float) $quote->required_deposit ? $cash($quote->required_deposit) : 'None',
+        'Written' => $quote->quote_date?->format('j M Y'), $quote->accepted_at ? 'Accepted' : 'Open until' => ($quote->accepted_at ?? $quote->expiry_date)?->format('j M Y') ?? 'No end date',
+    ]);
+    $sums = array_values(array_filter([
+        (float) $quote->discount ? ['Lines', $quote->sub_total, false] : null, (float) $quote->discount ? ['Discount', -$quote->discount, false] : null,
+        ['Total', $quote->grand_total, true], (float) $quote->required_deposit ? ['Deposit to start', $quote->required_deposit, false] : null,
+    ]));
+    $details = array_filter(['Quote' => $quote->quote_id, 'Status' => $quote->status, 'Emailed to' => $email ?: 'No email address', 'Written by' => $quote->salesRep?->name, 'Currency' => $code && $code !== 'ZAR' ? $code : null]);
+@endphp
+<x-crm.page :title="$quote->job_title ?: $quote->quote_id" :heading="$quote->quote_id" small="Back to quotes" :back="route('crm.quotes.index')" data="{ send: null, del: null }">
+    <section class="dsh-card dsh-money" aria-label="Where this quote stands">
+        <div class="dsh-view led-brief">
+            <h1 class="dsh-money__say"><span>{{ $name }}</span> <span data-b>{{ $say }}</span></h1>
+            <dl class="led-facts">@foreach ($facts as $label => $value)<div><dt>{{ $label }}</dt><dd>{{ $value }}</dd></div>@endforeach</dl>
+            <div class="dsh-decide led-reach">
+                @if ($step['key'] === 'start')<form method="POST" action="{{ route('crm.quotes.convert-to-job', $quote) }}">@csrf<button type="submit" class="dsh-btn">Start the project</button></form>
+                @elseif ($job)<a class="dsh-btn" href="{{ route('crm.projects.show', $job) }}">Open the project</a>@endif
+                @if ($open && $email)<button type="button" class="dsh-btn" @click="send = 1">{{ $quote->status === 'Draft' ? 'Send quote' : 'Send again' }}</button>@endif
+                <a class="dsh-btn is-plain" href="{{ route('quote.pdf', $quote->quote_id) }}" target="_blank" rel="noopener">PDF</a>
+                <a class="dsh-btn is-plain" href="{{ route('crm.quotes.edit', $quote) }}">Edit</a>
+            </div>
         </div>
-        <div style="display:flex;align-items:center;gap:0.75rem;">
-            <h1 class="crm-page-title">{{ $quote->job_title }}</h1>
-            @include('crm.partials.quote-badge', ['status' => $quote->status])
-        </div>
+    </section>
+    <section class="dsh-card led-details">
+        <header><h2>Details</h2></header>
+        <dl class="led-dl">
+            <div><dt>Client</dt><dd>@if ($quote->client)<a href="{{ route('crm.clients.show', $quote->client) }}">{{ $name }}</a>@else{{ $name }}@endif</dd></div>
+            @foreach ($details as $label => $value)<div><dt>{{ $label }}</dt><dd>{{ $value }}</dd></div>@endforeach
+        </dl>
+    </section>
+    <div class="led-col">
+        @include('crm.partials.doc-lines', ['items' => $quote->items, 'code' => $code])
+        @if ($quote->client_notes)<section class="dsh-card"><header><h2>Message to the client</h2></header><p class="led-msg">{{ $quote->client_notes }}</p></section>@endif
     </div>
-    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-        @if(in_array($quote->status, ['Draft','Sent']))
-        <form method="POST" action="{{ route('crm.quotes.send', $quote) }}">@csrf
-            <button type="submit" class="crm-btn crm-btn-secondary">
-                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-                Send Email
-            </button>
-        </form>
-        @endif
-        @if($quote->status === 'Accepted' && !$quote->job()->exists())
-        <form method="POST" action="{{ route('crm.quotes.convert-to-job', $quote) }}">@csrf
-            <button type="submit" class="crm-btn crm-btn-secondary">Convert to Job</button>
-        </form>
-        @endif
-        <a href="{{ route('quote.pdf', $quote->quote_id) }}" class="crm-btn crm-btn-secondary" target="_blank">Download PDF</a>
-        <a href="{{ route('crm.quotes.edit', $quote) }}" class="crm-btn crm-btn-primary">Edit</a>
+    <div class="led-col">
+        @if ($quote->accepted_token)@include('crm.partials.share-link', ['url' => route('client-hub.quote', $quote->accepted_token), 'note' => 'They can read the quote and say yes here, without signing in.'])@endif
+        <section class="dsh-card">
+            <header><h2>Notes</h2><span>Only your team sees these</span></header>
+            <p class="{{ $quote->internal_notes ? 'led-msg' : 'led-note' }}">{{ $quote->internal_notes ?: 'No notes yet. Add them under Edit.' }}</p>
+            <div class="led-acts"><button type="button" class="led-del" @click="del = 1">Delete quote</button></div>
+        </section>
     </div>
-</div>
-
-<div style="display:grid;grid-template-columns:1fr 300px;gap:1.25rem;">
-
-    {{-- Left --}}
-    <div style="display:flex;flex-direction:column;gap:1.25rem;">
-        {{-- Line items --}}
-        <div class="crm-card">
-            <div class="crm-card-header"><span class="crm-card-title">Line Items</span></div>
-            <table class="crm-table">
-                <thead><tr><th>Description</th><th>Qty</th><th>Unit Price</th><th>Total</th></tr></thead>
-                <tbody>
-                @forelse($quote->items as $item)
-                <tr>
-                    <td>{{ $item->description }}</td>
-                    <td>{{ $item->quantity }}</td>
-                    <td>R {{ number_format($item->unit_price, 2) }}</td>
-                    <td style="font-weight:600;">R {{ number_format($item->line_total, 2) }}</td>
-                </tr>
-                @empty
-                <tr><td colspan="4"><div class="crm-empty" style="padding:1rem;"><p class="crm-empty-text">No items</p></div></td></tr>
-                @endforelse
-                </tbody>
-            </table>
-            <div class="crm-card-footer">
-                <div style="margin-left:auto;min-width:220px;">
-                    <div class="crm-detail-row"><span class="crm-detail-label">Subtotal</span><span class="crm-detail-value">R {{ number_format($quote->sub_total, 2) }}</span></div>
-                    @if($quote->discount > 0)
-                    <div class="crm-detail-row"><span class="crm-detail-label">Discount</span><span class="crm-detail-value" style="color:var(--color-success-text);">– R {{ number_format($quote->discount, 2) }}</span></div>
-                    @endif
-                    <div class="crm-detail-row" style="font-size:1rem;font-weight:700;">
-                        <span class="crm-detail-label" style="font-weight:700;color:var(--color-ink-1);">Total</span>
-                        <span class="crm-detail-value">R {{ number_format($quote->grand_total, 2) }}</span>
-                    </div>
-                    @if($quote->required_deposit > 0)
-                    <div class="crm-detail-row"><span class="crm-detail-label">Deposit Required</span><span class="crm-detail-value" style="color:var(--color-warning-text);">R {{ number_format($quote->required_deposit, 2) }}</span></div>
-                    @endif
-                </div>
-            </div>
-        </div>
-
-        @if($quote->client_notes)
-        <div class="crm-card">
-            <div class="crm-card-header"><span class="crm-card-title">Client Message</span></div>
-            <div class="crm-card-body"><p style="font-size:0.875rem;color:var(--color-ink-2);line-height:1.6;">{{ $quote->client_notes }}</p></div>
-        </div>
-        @endif
-        @if($quote->internal_notes)
-        <div class="crm-card">
-            <div class="crm-card-header"><span class="crm-card-title">Internal Notes</span><span class="crm-badge crm-badge-warning">Internal</span></div>
-            <div class="crm-card-body"><p style="font-size:0.875rem;color:var(--color-ink-2);line-height:1.6;">{{ $quote->internal_notes }}</p></div>
-        </div>
-        @endif
-    </div>
-
-    {{-- Right --}}
-    <div style="display:flex;flex-direction:column;gap:1.25rem;">
-        <div class="crm-card">
-            <div class="crm-card-header"><span class="crm-card-title">Details</span></div>
-            <div class="crm-card-body">
-                <div class="crm-detail-row"><span class="crm-detail-label">Quote ID</span><span class="crm-detail-value crm-mono">{{ $quote->quote_id }}</span></div>
-                <div class="crm-detail-row"><span class="crm-detail-label">Client</span><span class="crm-detail-value"><a href="{{ route('crm.clients.show', $quote->client) }}" style="color:var(--color-info-text);">{{ $quote->client->full_name }}</a></span></div>
-                <div class="crm-detail-row"><span class="crm-detail-label">Sales Rep</span><span class="crm-detail-value">{{ $quote->salesRep->name ?? '—' }}</span></div>
-                <div class="crm-detail-row"><span class="crm-detail-label">Quote Date</span><span class="crm-detail-value">{{ $quote->quote_date ? $quote->quote_date->format('d M Y') : '—' }}</span></div>
-                <div class="crm-detail-row"><span class="crm-detail-label">Expiry Date</span><span class="crm-detail-value">{{ $quote->expiry_date ? $quote->expiry_date->format('d M Y') : '—' }}</span></div>
-                @if($quote->accepted_at)
-                <div class="crm-detail-row"><span class="crm-detail-label">Accepted</span><span class="crm-detail-value" style="color:var(--color-success-text);">{{ $quote->accepted_at->format('d M Y') }}</span></div>
-                @endif
-            </div>
-        </div>
-        {{-- Client Hub Link --}}
-        <div class="crm-card">
-            <div class="crm-card-header"><span class="crm-card-title">Client Hub</span></div>
-            <div class="crm-card-body">
-                <p style="font-size:0.8125rem;color:var(--color-ink-3);margin-bottom:0.75rem;">Share this link with your client:</p>
-                <div style="background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:0.5rem 0.625rem;font-size:0.75rem;font-family:monospace;word-break:break-all;color:var(--color-ink-2);">
-                    {{ route('client-hub.quote', $quote->accepted_token) }}
-                </div>
-            </div>
-        </div>
-        {{-- Danger --}}
-        <div class="crm-card" x-data="{ deleteOpen: false }">
-            <div class="crm-card-body">
-                <button type="button" @click="deleteOpen = true" class="crm-btn crm-btn-danger" style="width:100%;">Delete Quote</button>
-            </div>
-            <div x-show="deleteOpen" class="crm-modal-overlay" @click.self="deleteOpen = false">
-                <div class="crm-modal" @click.stop style="max-width:420px;">
-                    <div class="crm-modal-header">
-                        <h3 class="crm-modal-title">Delete Quote</h3>
-                        <button type="button" @click="deleteOpen = false" class="crm-icon-btn"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
-                    </div>
-                    <div class="crm-modal-body">
-                        <p style="font-size:0.9375rem;color:var(--color-ink-2);">Are you sure you want to delete <strong>{{ $quote->quote_id }}</strong>? This action cannot be undone.</p>
-                    </div>
-                    <div class="crm-modal-footer">
-                        <button type="button" @click="deleteOpen = false" class="crm-btn crm-btn-secondary">Cancel</button>
-                        <form method="POST" action="{{ route('crm.quotes.destroy', $quote) }}" style="display:inline;">
-                            @csrf @method('DELETE')
-                            <button type="submit" class="crm-btn crm-btn-danger">Delete Quote</button>
-                        </form>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-</div>
-
-</x-crm::layout>
-
+    @if ($open && $email)
+        <x-crm.modal show="send" :title="$quote->status === 'Draft' ? 'Send this quote?' : 'Send it again?'" yes="Send quote" no="Not yet" :action="route('crm.quotes.send', $quote)">
+            <p>{{ $quote->quote_id }} for {{ $cash($quote->grand_total) }} will be emailed to {{ $email }}.</p>
+            @if ((float) $quote->grand_total <= 0)<p>It has no prices on it yet. <a href="{{ route('crm.quotes.edit', $quote) }}">Add them first</a></p>
+            @elseif ($quote->expiry_date && $quote->expiry_date->toDateString() < now('Africa/Johannesburg')->toDateString())<p>It ran out on {{ $quote->expiry_date->format('j F') }}. <a href="{{ route('crm.quotes.edit', $quote) }}">Change the date first</a></p>@endif
+        </x-crm.modal>
+    @endif
+    <x-crm.modal show="del" title="Delete this quote?" yes="Delete quote" no="Keep it" method="DELETE" late :action="route('crm.quotes.destroy', $quote)">
+        <p>{{ $quote->quote_id }} for {{ $name }} will be removed from your quotes. If they said no, setting it to Declined under Edit keeps a record.</p>
+    </x-crm.modal>
+</x-crm.page>

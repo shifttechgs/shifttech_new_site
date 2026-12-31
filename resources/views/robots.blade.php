@@ -2,6 +2,7 @@ User-agent: *
 Allow: /
 Disallow: /useluminii/
 Disallow: /client-hub/
+Disallow: /discovery
 Disallow: /webhooks/
 
 # AI search and answer engines are welcome: being named in AI answers is a service we sell,
@@ -21,6 +22,7 @@ User-agent: Googlebot
 Allow: /
 Disallow: /useluminii/
 Disallow: /client-hub/
+Disallow: /discovery
 Disallow: /webhooks/
 
 Sitemap: {{ url('/sitemap.xml') }}

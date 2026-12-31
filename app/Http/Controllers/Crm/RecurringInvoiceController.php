@@ -3,116 +3,121 @@
 namespace App\Http\Controllers\Crm;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Crm\Concerns\HasLines;
 use App\Http\Controllers\Crm\Concerns\HasPerPageSelector;
 use App\Models\ActivityLog;
-use App\Models\BusinessClient;
 use App\Models\RecurringInvoice;
 use App\Models\RecurringInvoiceItem;
 use Illuminate\Http\Request;
 
 class RecurringInvoiceController extends Controller
 {
-    use HasPerPageSelector;
+    use HasLines, HasPerPageSelector;
 
+    /** Every schedule, the ones with a problem first. */
     public function index(Request $request)
     {
-        $query = RecurringInvoice::with('client')->orderBy('created_at', 'desc');
+        $status = (string) $request->get('status');
+        $all = RecurringInvoice::with('client')->orderBy('next_invoice_date')->get()->each(fn ($r) => $r->step = $this->step($r));
+        $state = fn ($r) => $r->status === 'Active' && ! $r->step['live'] ? 'Completed' : $r->status;
+        $find = mb_strtolower(trim((string) $request->get('q')));
+        $list = $all->when($status !== '', fn ($c) => $c->filter(fn ($r) => $state($r) === $status))
+            ->when($find !== '', fn ($c) => $c->filter(fn ($r) => str_contains(mb_strtolower("{$r->recurring_invoice_id} {$r->client?->full_name} {$r->client?->company}"), $find)))
+            ->sortBy(fn ($r) => $r->step['rank'])->values();
+        $live = $all->filter(fn ($r) => $r->step['live']);
 
-        if ($status = $request->get('status')) {
-            $query->where('status', $status);
-        }
-
-        $recurring = $query->paginate($this->perPage($request))->withQueryString();
-
-        $stats = [
-            'active'   => RecurringInvoice::where('status', 'Active')->count(),
-            'paused'   => RecurringInvoice::where('status', 'Paused')->count(),
-            'monthly'  => RecurringInvoice::where('status', 'Active')->where('frequency', 'Monthly')->sum('total_amount'),
-        ];
-
-        return view('crm.recurring.index', compact('recurring', 'stats'));
+        return view('crm.recurring.index', [
+            'recurring' => $this->pageOf($list, $request),
+            'status'    => $status,
+            'counts'    => ['' => $all->count()] + $all->countBy($state)->all(),
+            'monthly'   => $live->sum(fn ($r) => $r->monthlyValue()),
+            'live'      => $live->count(),
+            'problems'  => $all->filter(fn ($r) => $r->step['late'])->sortBy(fn ($r) => $r->step['rank'])->values(),
+            'next'      => $live->filter(fn ($r) => ! $r->step['late'])->sortBy('next_invoice_date')->first(),
+            'byClient'  => $live->groupBy('client_id')->map(fn ($g) => ['client' => $g->first()->client, 'value' => $g->sum(fn ($r) => $r->monthlyValue())])->filter(fn ($p) => $p['value'] > 0)->sortByDesc('value')->values(),
+        ]);
     }
 
-    public function create()
+    private function step(RecurringInvoice $r): array
     {
-        $clients = BusinessClient::orderBy('firstname')->get();
-        return view('crm.recurring.create', compact('clients'));
+        $today = now('Africa/Johannesburg')->toDateString();
+        $next = $r->next_invoice_date;
+        $ended = $r->end_date && $r->end_date->toDateString() < $today;
+        $live = $r->status === 'Active' && ! $ended;
+        [$say, $note, $late, $rank] = match (true) {
+            $ended && $r->status === 'Active' => ['Finished', 'Ended ' . $r->end_date->format('j M Y'), false, 4],
+            $r->status === 'Paused'           => ['Paused', 'Nothing goes out', false, 3],
+            $r->status !== 'Active'           => [$r->status, null, false, 5],
+            (float) $r->total_amount <= 0     => ['Set an amount', 'It would go out as R 0', true, 0],
+            $next && $next->toDateString() < $today => ['Send the missed invoice', 'Was due ' . $next->format('j M Y'), true, 1],
+            default                           => ['Goes out by itself', $next ? 'Next ' . $next->format('j M Y') : 'Next run', false, 2],
+        };
+
+        return compact('say', 'note', 'late', 'rank', 'live');
+    }
+
+    public function create(Request $request)
+    {
+        return view('crm.recurring.create', ['clients' => $this->clientList($request->get('client_id')), 'services' => $this->serviceList(), 'clientId' => $request->get('client_id')]);
     }
 
     public function store(Request $request)
     {
-        $data = $request->validate([
-            'client_id'           => 'required|string',
-            'frequency'           => 'required|in:Weekly,Monthly,Quarterly,Annually',
-            'status'              => 'required|in:Active,Paused,Cancelled',
-            'start_date'          => 'required|date',
-            'end_date'            => 'nullable|date',
-            'internal_notes'      => 'nullable|string',
-            'client_message'      => 'nullable|string',
-            'items'               => 'array',
-            'items.*.description' => 'required|string',
-            'items.*.quantity'    => 'required|numeric|min:0',
-            'items.*.unit_price'  => 'required|numeric|min:0',
-        ]);
-
-        $subTotal = collect($data['items'] ?? [])->sum(fn($i) => $i['quantity'] * $i['unit_price']);
-
-        $rec = RecurringInvoice::create([
-            'client_id'       => $data['client_id'],
-            'frequency'       => $data['frequency'],
-            'status'          => $data['status'],
-            'start_date'      => $data['start_date'],
-            'end_date'        => $data['end_date'] ?? null,
+        $data = $request->validate(['client_id' => 'required|exists:business_clients,client_id'] + $this->rules($request), $this->messages());
+        $rec = RecurringInvoice::create($this->fields($data) + [
+            'client_id'         => $data['client_id'],
             'next_invoice_date' => $data['start_date'],
-            'total_amount'    => $subTotal,
-            'internal_notes'  => $data['internal_notes'] ?? null,
-            'client_message'  => $data['client_message'] ?? null,
         ]);
-
         $this->saveItems($rec, $data['items'] ?? []);
+        ActivityLog::record('created', 'RecurringInvoice', $rec->recurring_invoice_id, 'Recurring invoice created');
 
-        ActivityLog::record('created', 'RecurringInvoice', $rec->recurring_invoice_id, "Recurring invoice created");
-
-        return redirect()->route('crm.recurring.index')->with('success', 'Recurring invoice created.');
+        return redirect()->route('crm.recurring.show', $rec)->with('success', 'Recurring invoice saved.');
     }
 
     public function edit(RecurringInvoice $recurringInvoice)
     {
         $recurringInvoice->load('items', 'client');
-        $clients = BusinessClient::orderBy('firstname')->get();
-        return view('crm.recurring.edit', compact('recurringInvoice', 'clients'));
+
+        return view('crm.recurring.edit', ['recurringInvoice' => $recurringInvoice, 'clients' => collect(), 'services' => $this->serviceList()]);
     }
 
     public function update(Request $request, RecurringInvoice $recurringInvoice)
     {
-        $data = $request->validate([
-            'frequency'           => 'required|in:Weekly,Monthly,Quarterly,Annually',
-            'status'              => 'required|in:Active,Paused,Cancelled',
-            'start_date'          => 'required|date',
-            'end_date'            => 'nullable|date',
-            'internal_notes'      => 'nullable|string',
-            'client_message'      => 'nullable|string',
-            'items'               => 'array',
-            'items.*.description' => 'required|string',
-            'items.*.quantity'    => 'required|numeric|min:0',
-            'items.*.unit_price'  => 'required|numeric|min:0',
-        ]);
-
-        $subTotal = collect($data['items'] ?? [])->sum(fn($i) => $i['quantity'] * $i['unit_price']);
-
-        $recurringInvoice->update([
-            'frequency'       => $data['frequency'],
-            'status'          => $data['status'],
-            'start_date'      => $data['start_date'],
-            'end_date'        => $data['end_date'] ?? null,
-            'total_amount'    => $subTotal,
-            'internal_notes'  => $data['internal_notes'] ?? null,
-            'client_message'  => $data['client_message'] ?? null,
-        ]);
-
+        $data = $request->validate($this->rules($request) + ['next_invoice_date' => 'nullable|date'], $this->messages());
+        $recurringInvoice->update($this->fields($data) + ['next_invoice_date' => $data['next_invoice_date'] ?? $recurringInvoice->next_invoice_date]);
         $this->saveItems($recurringInvoice, $data['items'] ?? []);
 
-        return redirect()->route('crm.recurring.index')->with('success', 'Recurring invoice updated.');
+        return redirect()->route('crm.recurring.show', $recurringInvoice)->with('success', 'Changes saved.');
+    }
+
+    private function rules(Request $request): array
+    {
+        return [
+            'frequency'      => 'required|in:Weekly,Monthly,Quarterly,Annually',
+            'status'         => 'required|in:Active,Paused,Cancelled',
+            'start_date'     => 'required|date',
+            'end_date'       => 'nullable|date|after_or_equal:start_date',
+            'internal_notes' => 'nullable|string',
+            'client_message' => 'nullable|string',
+        ] + $this->lineRules($request);
+    }
+
+    private function messages(): array
+    {
+        return ['client_id.required' => 'Choose a client.', 'client_id.exists' => 'Choose a client from the list.', 'end_date.after_or_equal' => 'It can’t end before it starts.'];
+    }
+
+    private function fields(array $data): array
+    {
+        return [
+            'frequency'      => $data['frequency'],
+            'status'         => $data['status'],
+            'start_date'     => $data['start_date'],
+            'end_date'       => $data['end_date'] ?? null,
+            'total_amount'   => round(collect($data['items'] ?? [])->sum(fn ($i) => round($i['quantity'] * $i['unit_price'], 2)), 2),
+            'internal_notes' => $data['internal_notes'] ?? null,
+            'client_message' => $data['client_message'] ?? null,
+        ];
     }
 
     public function destroy(RecurringInvoice $recurringInvoice)
@@ -138,7 +143,9 @@ class RecurringInvoiceController extends Controller
     public function show(RecurringInvoice $recurringInvoice)
     {
         $recurringInvoice->load(['client', 'items']);
-        return view('crm.recurring.show', compact('recurringInvoice'));
+        $made = \App\Models\Invoice::where('recurring_invoice_id', $recurringInvoice->recurring_invoice_id)->orderByDesc('invoice_date')->limit(6)->get();
+
+        return view('crm.recurring.show', ['recurringInvoice' => $recurringInvoice, 'step' => $this->step($recurringInvoice), 'made' => $made]);
     }
 
     /**

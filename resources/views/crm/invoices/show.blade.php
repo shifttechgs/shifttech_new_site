@@ -1,157 +1,107 @@
-<x-crm::layout title="{{ $invoice->invoice_id }}">
-<div class="crm-page-header">
-    <div>
-        <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.25rem;">
-            <a href="{{ route('crm.invoices.index') }}" style="color:var(--color-ink-3);font-size:0.875rem;">Invoices</a>
-            <span style="color:var(--color-ink-3);">/</span>
-            <span style="font-size:0.875rem;">{{ $invoice->invoice_id }}</span>
+@php
+    use App\Support\Money;
+    $code = $invoice->currency;
+    $cash = fn ($v) => Money::show($v, $code);
+    $name = $invoice->client ? ($invoice->client->company ?: rtrim($invoice->client->full_name, ' -')) : 'Deleted client';
+    $email = $invoice->client?->email;
+    $late = $invoice->isLate();
+    $owed = in_array($invoice->status, \App\Models\Invoice::OWED, true);
+    $draft = $invoice->status === 'Draft';
+    $today = \Illuminate\Support\Carbon::parse(now('Africa/Johannesburg')->toDateString());
+    $days = $invoice->due_date ? (int) $today->diffInDays(\Illuminate\Support\Carbon::parse($invoice->due_date->toDateString()), false) : null;
+    $count = fn ($n) => $n === 1 ? '1 day' : "$n days";
+    $stale = $draft && $days !== null && $days < 0;
+    $paid = max(0, (float) $invoice->total_amount - (float) $invoice->balance);
+    $say = match (true) {
+        $invoice->status === 'Paid'      => 'has paid ' . $cash($invoice->total_amount) . '.',
+        $invoice->status === 'Cancelled' => 'This invoice was cancelled.',
+        $draft                           => $cash($invoice->total_amount) . ' hasn’t been sent.',
+        $late                            => $cash($invoice->balance) . ' is ' . ($days !== null && $days < 0 ? $count(-$days) . ' late.' : 'late.'),
+        $days === 0                      => $cash($invoice->balance) . ' is due today.',
+        default                          => $cash($invoice->balance) . ' is on its way.',
+    };
+    $facts = array_filter([
+        'Total' => $cash($invoice->total_amount), 'Paid' => $paid > 0 && $invoice->status !== 'Draft' ? $cash($paid) : 'Nothing',
+        'Due'   => $invoice->due_date?->format('j M Y') ?? 'No date', 'Paid on' => $invoice->paid_at?->format('j M Y'),
+    ]);
+    $sums = array_values(array_filter([
+        (float) $invoice->discount || $paid ? ['Lines', $invoice->sub_total ?: $invoice->items->sum('line_total'), false] : null,
+        (float) $invoice->discount ? ['Discount', -$invoice->discount, false] : null,
+        ['Total', $invoice->total_amount, ! $paid],
+        $paid ? ['Paid', -$paid, false] : null,
+        $paid ? ['Still owed', $invoice->balance, true] : null,
+    ]));
+    $details = array_filter([
+        'Invoice' => $invoice->invoice_id, 'Written' => $invoice->invoice_date?->format('j M Y'), 'Emailed to' => $email ?: 'No email address',
+        'Paid by' => $paid ? $invoice->payment_method : null, 'Reference' => $invoice->payment_reference, 'Currency' => $code && $code !== 'ZAR' ? $code : null,
+    ]);
+@endphp
+<x-crm.page :title="$invoice->invoice_id" :heading="$invoice->invoice_id" small="Back to invoices" :back="route('crm.invoices.index')" data="{ pay: null, send: null, del: null }">
+    <section class="dsh-card dsh-money led-brief" aria-label="Where this invoice stands">
+        <div class="dsh-view">
+            <h1 class="dsh-money__say"><span>{{ $name }}</span> <span data-b>{{ $say }}</span></h1>
+            <dl class="led-facts">@foreach ($facts as $label => $value)<div><dt>{{ $label }}</dt><dd class="{{ $label === 'Due' && $late ? 'is-late' : '' }}">{{ $value }}</dd></div>@endforeach</dl>
+            <div class="dsh-decide led-reach">
+                @if ($owed)<button type="button" class="dsh-btn" @click="pay = 1">Record a payment</button>@endif
+                @if (($owed || $draft) && $email)<button type="button" class="dsh-btn {{ $owed ? 'is-plain' : '' }}" @click="send = 1">{{ $draft ? 'Send invoice' : 'Send again' }}</button>@endif
+                <a class="dsh-btn is-plain" href="{{ route('invoice.pdf', $invoice->invoice_id) }}" target="_blank" rel="noopener">PDF</a>
+                <a class="dsh-btn is-plain" href="{{ route('crm.invoices.edit', $invoice) }}">Edit</a>
+            </div>
         </div>
-        <div style="display:flex;align-items:center;gap:0.75rem;">
-            <h1 class="crm-page-title">{{ $invoice->invoice_id }}</h1>
-            @include('crm.partials.invoice-badge', ['status' => $invoice->status])
-        </div>
-    </div>
-    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-        @if(in_array($invoice->status, ['Draft','Sent','PartiallyPaid','Overdue']))
-        <form method="POST" action="{{ route('crm.invoices.send', $invoice) }}">@csrf
-            <button type="submit" class="crm-btn crm-btn-secondary">
-                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-                Send Email
-            </button>
-        </form>
+    </section>
+
+    <section class="dsh-card dsh-leads is-money">
+        <header><h2>Paid so far</h2></header>
+        @if ((float) $invoice->total_amount > 0)
+            @include('crm.dashboard.donut', ['big' => round($paid / $invoice->total_amount * 100) . '%', 'small' => 'paid', 'parts' => [
+                ['label' => 'Paid', 'value' => $paid, 'text' => $cash($paid), 'color' => '#84b63a'],
+                ['label' => $late ? 'Late' : ($draft ? 'Not sent' : 'Waiting'), 'value' => (float) $invoice->balance, 'text' => $cash($invoice->balance), 'color' => $late ? '#c8483f' : ($draft ? '#cdd4d0' : '#020e09')],
+            ]])
+        @else
+            <p class="led-note">Nothing on this invoice yet. Add lines under Edit.</p>
         @endif
-        <a href="{{ route('invoice.pdf', $invoice->invoice_id) }}" class="crm-btn crm-btn-secondary" target="_blank">Download PDF</a>
-        <a href="{{ route('crm.invoices.edit', $invoice) }}" class="crm-btn crm-btn-primary">Edit</a>
-    </div>
-</div>
+    </section>
 
-{{-- Record Payment Modal --}}
-@if(!in_array($invoice->status, ['Paid','Cancelled']))
-<div class="crm-card" style="margin-bottom:1.25rem;border-color:var(--color-success);background:var(--color-success-light);" x-data="{open:false}">
-    <div class="crm-card-body" style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
-        <div>
-            <p style="font-size:0.875rem;font-weight:600;color:var(--color-success-text);">Balance Due: R {{ number_format($invoice->balance, 2) }}</p>
-            <p style="font-size:0.8125rem;color:var(--color-success-text);">Due {{ $invoice->due_date ? $invoice->due_date->format('d M Y') : '—' }}</p>
-        </div>
-        <button type="button" @click="open=true" class="crm-btn crm-btn-primary">Record Payment</button>
+    <div class="led-col">
+        @include('crm.partials.doc-lines', ['items' => $invoice->items, 'code' => $code])
+        @if ($invoice->client_message)<section class="dsh-card"><header><h2>Message to the client</h2></header><p class="led-msg">{{ $invoice->client_message }}</p></section>@endif
+        @if ($invoice->internal_notes)<section class="dsh-card"><header><h2>Notes</h2><span>Only your team sees these</span></header><p class="led-msg">{{ $invoice->internal_notes }}</p></section>@endif
     </div>
 
-    <div x-show="open" class="crm-modal-overlay" @click.self="open=false">
-        <form method="POST" action="{{ route('crm.invoices.payment', $invoice) }}" class="crm-modal" @click.stop>
-            @csrf
-            <div class="crm-modal-header">
-                <h3 class="crm-modal-title">Record Payment</h3>
-                <button type="button" @click="open=false" class="crm-icon-btn"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
-            </div>
-            <div class="crm-modal-body" style="display:flex;flex-direction:column;gap:1rem;">
-                <div>
-                    <label class="crm-label">Amount (R) <span style="color:var(--color-danger);">*</span></label>
-                    <input type="number" name="amount" class="crm-input" step="0.01" min="0.01" value="{{ $invoice->balance }}" required>
-                </div>
-                <div>
-                    <label class="crm-label">Payment Method</label>
-                    <select name="method" class="crm-select">
-                        @foreach(['EFT','Cash','PayPal','Card','Cheque'] as $m)
-                        <option value="{{ $m }}">{{ $m }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div>
-                    <label class="crm-label">Reference <span class="crm-label-hint">(optional)</span></label>
-                    <input type="text" name="reference" class="crm-input" placeholder="Bank ref, receipt #…">
-                </div>
-            </div>
-            <div class="crm-modal-footer">
-                <button type="button" @click="open=false" class="crm-btn crm-btn-secondary">Cancel</button>
-                <button type="submit" class="crm-btn crm-btn-primary">Save Payment</button>
-            </div>
-        </form>
-    </div>
-</div>
-@endif
-
-<div style="display:grid;grid-template-columns:1fr 300px;gap:1.25rem;">
-    <div style="display:flex;flex-direction:column;gap:1.25rem;">
-        <div class="crm-card">
-            <div class="crm-card-header"><span class="crm-card-title">Line Items</span></div>
-            <table class="crm-table">
-                <thead><tr><th>Description</th><th>Qty</th><th>Unit Price</th><th>Total</th></tr></thead>
-                <tbody>
-                @forelse($invoice->items as $item)
-                <tr>
-                    <td>{{ $item->description }}</td>
-                    <td>{{ $item->quantity }}</td>
-                    <td>R {{ number_format($item->unit_price, 2) }}</td>
-                    <td style="font-weight:600;">R {{ number_format($item->line_total, 2) }}</td>
-                </tr>
-                @empty
-                <tr><td colspan="4"><div class="crm-empty" style="padding:1rem;"><p class="crm-empty-text">No items</p></div></td></tr>
-                @endforelse
-                </tbody>
-            </table>
-            <div class="crm-card-footer">
-                <div style="margin-left:auto;min-width:220px;">
-                    <div class="crm-detail-row"><span class="crm-detail-label">Subtotal</span><span class="crm-detail-value">R {{ number_format($invoice->sub_total, 2) }}</span></div>
-                    @if($invoice->discount > 0)<div class="crm-detail-row"><span class="crm-detail-label">Discount</span><span class="crm-detail-value" style="color:var(--color-success-text);">– R {{ number_format($invoice->discount, 2) }}</span></div>@endif
-                    <div class="crm-detail-row" style="font-size:1rem;font-weight:700;"><span class="crm-detail-label" style="font-weight:700;color:var(--color-ink-1);">Total</span><span class="crm-detail-value">R {{ number_format($invoice->total_amount, 2) }}</span></div>
-                    @if($invoice->deposit_paid > 0)<div class="crm-detail-row"><span class="crm-detail-label">Paid</span><span class="crm-detail-value" style="color:var(--color-success-text);">– R {{ number_format($invoice->deposit_paid, 2) }}</span></div>@endif
-                    <div class="crm-detail-row" style="font-size:1rem;font-weight:700;"><span class="crm-detail-label" style="font-weight:700;color:var(--color-ink-1);">Balance</span><span class="crm-detail-value" style="{{ $invoice->balance > 0 ? 'color:var(--color-warning-text);' : 'color:var(--color-success-text);' }}">R {{ number_format($invoice->balance, 2) }}</span></div>
-                </div>
-            </div>
-        </div>
-        @if($invoice->client_message)
-        <div class="crm-card"><div class="crm-card-header"><span class="crm-card-title">Client Message</span></div><div class="crm-card-body"><p style="font-size:0.875rem;color:var(--color-ink-2);line-height:1.6;">{{ $invoice->client_message }}</p></div></div>
-        @endif
-        @if($invoice->internal_notes)
-        <div class="crm-card"><div class="crm-card-header"><span class="crm-card-title">Internal Notes</span><span class="crm-badge crm-badge-warning">Internal</span></div><div class="crm-card-body"><p style="font-size:0.875rem;color:var(--color-ink-2);line-height:1.6;">{{ $invoice->internal_notes }}</p></div></div>
-        @endif
+    <div class="led-col">
+        <section class="dsh-card">
+            <header><h2>Details</h2></header>
+            <dl class="led-dl">
+                <div><dt>Client</dt><dd>@if ($invoice->client)<a href="{{ route('crm.clients.show', $invoice->client) }}">{{ $name }}</a>@else{{ $name }}@endif</dd></div>
+                @if ($invoice->job)<div><dt>Project</dt><dd><a href="{{ route('crm.projects.show', $invoice->job) }}">{{ $invoice->job->job_title }}</a></dd></div>@endif
+                @foreach ($details as $label => $value)<div><dt>{{ $label }}</dt><dd>{{ $value }}</dd></div>@endforeach
+            </dl>
+            <div class="led-acts"><button type="button" class="led-del" @click="del = 1">Delete invoice</button></div>
+        </section>
+        @if ($invoice->view_token)@include('crm.partials.share-link', ['url' => route('client-hub.invoice', $invoice->view_token), 'note' => 'They can see and pay the invoice here, without signing in.'])@endif
     </div>
 
-    <div style="display:flex;flex-direction:column;gap:1.25rem;">
-        <div class="crm-card">
-            <div class="crm-card-header"><span class="crm-card-title">Details</span></div>
-            <div class="crm-card-body">
-                <div class="crm-detail-row"><span class="crm-detail-label">Invoice ID</span><span class="crm-detail-value crm-mono">{{ $invoice->invoice_id }}</span></div>
-                <div class="crm-detail-row"><span class="crm-detail-label">Client</span><span class="crm-detail-value"><a href="{{ route('crm.clients.show', $invoice->client) }}" style="color:var(--color-info-text);">{{ $invoice->client->full_name }}</a></span></div>
-                @if($invoice->job)<div class="crm-detail-row"><span class="crm-detail-label">Project</span><span class="crm-detail-value"><a href="{{ route('crm.projects.show', $invoice->job) }}" style="color:var(--color-info-text);">{{ $invoice->job->job_title }} <span class="crm-mono" style="opacity:.6">{{ $invoice->job->job_id }}</span></a></span></div>@endif
-                <div class="crm-detail-row"><span class="crm-detail-label">Invoice Date</span><span class="crm-detail-value">{{ $invoice->invoice_date ? $invoice->invoice_date->format('d M Y') : '—' }}</span></div>
-                <div class="crm-detail-row"><span class="crm-detail-label">Due Date</span><span class="crm-detail-value">{{ $invoice->due_date ? $invoice->due_date->format('d M Y') : '—' }}</span></div>
-                @if($invoice->paid_at)<div class="crm-detail-row"><span class="crm-detail-label">Paid At</span><span class="crm-detail-value" style="color:var(--color-success-text);">{{ $invoice->paid_at->format('d M Y') }}</span></div>@endif
-                <div class="crm-detail-row"><span class="crm-detail-label">Method</span><span class="crm-detail-value">{{ $invoice->payment_method ?? '—' }}</span></div>
-                @if($invoice->payment_reference)<div class="crm-detail-row"><span class="crm-detail-label">Reference</span><span class="crm-detail-value">{{ $invoice->payment_reference }}</span></div>@endif
-            </div>
-        </div>
-        <div class="crm-card">
-            <div class="crm-card-header"><span class="crm-card-title">Client Hub</span></div>
-            <div class="crm-card-body">
-                <p style="font-size:0.8125rem;color:var(--color-ink-3);margin-bottom:0.5rem;">Share with client:</p>
-                <div style="background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:0.5rem 0.625rem;font-size:0.75rem;font-family:monospace;word-break:break-all;color:var(--color-ink-2);">{{ route('client-hub.invoice', $invoice->view_token) }}</div>
-            </div>
-        </div>
-        <div class="crm-card" x-data="{ deleteOpen: false }">
-            <div class="crm-card-body">
-                <button type="button" @click="deleteOpen = true" class="crm-btn crm-btn-danger" style="width:100%;">Delete Invoice</button>
-            </div>
-            <div x-show="deleteOpen" class="crm-modal-overlay" @click.self="deleteOpen = false">
-                <div class="crm-modal" @click.stop style="max-width:420px;">
-                    <div class="crm-modal-header">
-                        <h3 class="crm-modal-title">Delete Invoice</h3>
-                        <button type="button" @click="deleteOpen = false" class="crm-icon-btn"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
-                    </div>
-                    <div class="crm-modal-body">
-                        <p style="font-size:0.9375rem;color:var(--color-ink-2);">Are you sure you want to delete <strong>{{ $invoice->invoice_id }}</strong>? This action cannot be undone.</p>
-                    </div>
-                    <div class="crm-modal-footer">
-                        <button type="button" @click="deleteOpen = false" class="crm-btn crm-btn-secondary">Cancel</button>
-                        <form method="POST" action="{{ route('crm.invoices.destroy', $invoice) }}" style="display:inline;">
-                            @csrf @method('DELETE')
-                            <button type="submit" class="crm-btn crm-btn-danger">Delete Invoice</button>
-                        </form>
-                    </div>
+    @if ($owed)
+        <x-crm.modal show="pay" title="Record a payment" yes="Save payment" :action="route('crm.invoices.payment', $invoice)">
+            <div class="lfm">
+                <div class="lfm-row">
+                    <label>Amount in {{ $code && $code !== 'ZAR' ? $code : 'rand' }}<input type="number" name="amount" step="0.01" min="0.01" value="{{ (float) $invoice->balance }}" required></label>
+                    <label>Date<input type="date" name="paid_at" value="{{ $today->toDateString() }}" required></label>
+                </div>
+                <div class="lfm-row">
+                    <label>How they paid<select name="method" data-native>@foreach (['EFT', 'Cash', 'PayPal', 'Card', 'Cheque'] as $m)<option>{{ $m }}</option>@endforeach</select></label>
+                    <label>Reference, if any<input name="reference" autocomplete="off"></label>
                 </div>
             </div>
-        </div>
-    </div>
-</div>
-</x-crm::layout>
-
+        </x-crm.modal>
+    @endif
+    @if (($owed || $draft) && $email)
+        <x-crm.modal show="send" :title="$draft ? 'Send this invoice?' : 'Send it again?'" yes="Send invoice" no="Not yet" :action="route('crm.invoices.send', $invoice)">
+            <p>{{ $invoice->invoice_id }} for {{ $cash($invoice->total_amount) }} will be emailed to {{ $email }}.</p>
+            @if ($stale)<p>Its due date, {{ $invoice->due_date->format('j F') }}, has passed, so it will be late as soon as it arrives. <a href="{{ route('crm.invoices.edit', $invoice) }}">Change the date first</a></p>@endif
+        </x-crm.modal>
+    @endif
+    <x-crm.modal show="del" title="Delete this invoice?" yes="Delete invoice" no="Keep it" method="DELETE" late :action="route('crm.invoices.destroy', $invoice)">
+        <p>{{ $invoice->invoice_id }} for {{ $name }} will be removed from your invoices and totals. If it was sent by mistake, setting it to Cancelled under Edit keeps a record.</p>
+    </x-crm.modal>
+</x-crm.page>

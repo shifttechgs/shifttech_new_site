@@ -64,7 +64,7 @@
                                 </td>
                                 <td width="50%">
                                     <p style="margin:0 0 2px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.9px;color:#a8a29e;">Total Value</p>
-                                    <p style="margin:0;font-size:14px;font-weight:700;color:#1a3a2a;">R&nbsp;{{ number_format($quote->grand_total, 2) }}</p>
+                                    <p style="margin:0;font-size:14px;font-weight:700;color:#1a3a2a;">{{ \App\Models\BusinessSetup::currencySymbol($quote->currency ?: 'ZAR') }}&nbsp;{{ number_format($quote->grand_total, 2) }}</p>
                                 </td>
                             </tr>
                         </table>
@@ -128,7 +128,7 @@
                 <tr>
                     <td style="background:#fffbeb;border-left:3px solid #f59e0b;padding:12px 16px;border-radius:0 6px 6px 0;">
                         <p style="margin:0;font-size:12px;color:#92400e;line-height:1.6;">
-                            A deposit of <strong>R&nbsp;{{ number_format($quote->required_deposit, 2) }}</strong> is required to confirm your booking.
+                            A deposit of <strong>{{ \App\Models\BusinessSetup::currencySymbol($quote->currency ?: 'ZAR') }}&nbsp;{{ number_format($quote->required_deposit, 2) }}</strong> is required to confirm your booking.
                             Please use <strong>{{ $quote->quote_id }}</strong> as your payment reference.
                         </p>
                     </td>

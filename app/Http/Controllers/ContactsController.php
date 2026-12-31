@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\ContactFormNotification;
+use App\Services\Discovery\DiscoveryService;
 
 class ContactsController extends Controller
 {
@@ -101,6 +102,14 @@ class ContactsController extends Controller
             self::toSales($adminEmail)->send(new ContactFormNotification($data, true, $submission));
         } catch (\Throwable $e) {
             Log::error('Contact form email failed', ['error' => $e->getMessage()]);
+        }
+
+        // 3. Invite them to the discovery questionnaire (config/discovery.php, off by default).
+        // Non-fatal for the same reason; staff can invite from the lead page.
+        try {
+            app(DiscoveryService::class)->inviteFromWebsite($submission);
+        } catch (\Throwable $e) {
+            Log::error('Discovery invitation failed', ['lead_id' => $submission->lead_id, 'error' => $e->getMessage()]);
         }
 
         return response()->json([

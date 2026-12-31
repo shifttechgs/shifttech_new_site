@@ -234,7 +234,7 @@ class Quote extends Model
         $subTotal = $this->items->sum('line_total');
         $this->sub_total   = $subTotal;
         $this->total_tax   = 0; // VAT not charged yet
-        $this->grand_total = $subTotal - ($this->discount ?? 0);
+        $this->grand_total = max(0, $subTotal - ($this->discount ?? 0));
         $this->save();
     }
 }

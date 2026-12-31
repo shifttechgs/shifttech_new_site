@@ -86,6 +86,23 @@
         </div>
     </section>
 
+    {{-- screens from the project, when it has them: wide ones full width, phones three across (swipe on small screens) --}}
+    @if (! empty($p['gallery']))
+        <section class="cs__shots" aria-label="Screens from {{ $p['title'] }}">
+            @foreach (collect($p['gallery'])->chunkWhile(fn ($g, $k, $c) => ($g['phone'] ?? false) === ($c->last()['phone'] ?? false)) as $row)
+            @if ($row->first()['phone'] ?? false)<div class="cs__phones" tabindex="0" role="group" aria-label="Phone screens">@endif
+            @foreach ($row as $g)
+                @php $phone = $g['phone'] ?? false; $src = '/redesign/v2/img/work/' . $g['img']; $s = $phone ? 390 : 800; @endphp
+                <figure class="cs__shot{{ $phone ? ' is-phone' : '' }}">
+                    <img src="{{ $src }}-{{ $s }}.webp" srcset="{{ $src }}-{{ $s }}.webp {{ $s }}w, {{ $src }}.webp {{ $g['w'] }}w" sizes="{{ $phone ? '(max-width: 900px) 62vw, 340px' : '(max-width: 1200px) 92vw, 1100px' }}" width="{{ $g['w'] }}" height="{{ $g['h'] }}" alt="{{ $g['alt'] }}" loading="lazy" decoding="async">
+                    <figcaption>{{ $g['caption'] }}</figcaption>
+                </figure>
+            @endforeach
+            @if ($row->first()['phone'] ?? false)</div>@endif
+            @endforeach
+        </section>
+    @endif
+
     {{-- business value --}}
     <section class="cs__sec">
         <p class="cs__label"><b>03</b> Business value</p>
@@ -171,7 +188,7 @@
     'description' => $project['meta_description'] ?? $project['summary'],
     'image' => $cover ? (is_file(public_path('redesign/v2/img/og/' . pathinfo(parse_url($cover, PHP_URL_PATH) ?? '', PATHINFO_FILENAME) . '.jpg')) ? asset('redesign/v2/img/og/' . pathinfo(parse_url($cover, PHP_URL_PATH) ?? '', PATHINFO_FILENAME) . '.jpg') : $cover) : null,   // the 1200x630 JPG twin, when there is one
     'mainEntityOfPage' => ['@type' => 'WebPage', '@id' => url()->current()],
-    'about' => ['@type' => 'Organization', 'name' => $project['client_name']],
+    'about' => ($project['private_client'] ?? false) ? null : ['@type' => 'Organization', 'name' => $project['client_name']],
     'keywords' => $tech ? implode(', ', $tech) : null,
     'author' => ['@type' => 'Person', '@id' => url('/agency') . '#founder', 'name' => 'Prosper Tinarwo', 'url' => url('/agency') . '#founder'],
     'publisher' => ['@type' => 'Organization', 'name' => 'ShiftTech', 'logo' => ['@type' => 'ImageObject', 'url' => asset('assets/images/logo/shifttech.png')]],

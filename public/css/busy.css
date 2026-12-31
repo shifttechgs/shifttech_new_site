@@ -1,0 +1,10 @@
+/* A button that is saving (public/js/crm-busy.js): same size, its label gives way to a spinner. */
+.is-busy { position: relative; pointer-events: none; cursor: progress; color: transparent !important; }
+.is-busy > * { visibility: hidden; }
+.is-busy::after {
+    content: ""; position: absolute; top: 50%; left: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px;
+    border: 2px solid var(--busy, currentColor); border-right-color: transparent; border-radius: 50%; animation: busy .7s linear infinite;
+}
+@keyframes busy { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .is-busy::after { animation-duration: 2.4s; } }
+.busy-live { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

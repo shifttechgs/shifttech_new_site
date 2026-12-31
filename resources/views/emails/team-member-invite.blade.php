@@ -34,11 +34,11 @@
             <p>You've been invited to join <strong>{{ $businessName }}</strong> on Luminii CRM as a <strong>{{ $role }}</strong>.</p>
             <p>Here are your login credentials. Please change your password after first login.</p>
             <div class="cred-box">
-                <p>🔗 <strong>Login URL:</strong> {{ $loginUrl }}</p>
-                <p>🔑 <strong>Temporary Password:</strong> {{ $tempPassword }}</p>
+                <p><strong>Login URL:</strong> {{ $loginUrl }}</p>
+                <p><strong>Temporary Password:</strong> {{ $tempPassword }}</p>
             </div>
             <div class="btn">
-                <a href="{{ $loginUrl }}">Access Luminii CRM →</a>
+                <a href="{{ $loginUrl }}">Sign in to Luminii</a>
             </div>
             <p style="font-size:13px;color:#94a3b8;">If you did not expect this invitation, you can safely ignore this email.</p>
         </div>

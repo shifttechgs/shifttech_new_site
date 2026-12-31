@@ -374,6 +374,7 @@
             if (bad.length) { bad.sort((a, b) => (fields[a].el.compareDocumentPosition(fields[b].el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)); const el = fields[bad[0]].el; /* the topmost missing field */ (el.matches('fieldset') ? el.querySelector('input') : el).focus(); return; }
 
             btn.disabled = true;
+            btn.setAttribute('aria-busy', 'true');
             label.textContent = 'Sending...';
             status.className = 'form__status';
             status.textContent = '';
@@ -424,6 +425,7 @@
                 track('form_error', { form: 'contact_v2' });
             } finally {
                 btn.disabled = label.textContent === 'Sent';
+                btn.removeAttribute('aria-busy');
             }
         });
     }

@@ -13,7 +13,7 @@ class NotificationsController extends Controller
 
     public function index(Request $request)
     {
-        $notifications = Notification::orderBy('created_at', 'desc')->paginate($this->perPage($request));
+        $notifications = Notification::orderBy('created_at', 'desc')->paginate($this->perPage($request))->withQueryString();
         $unread = Notification::where('is_read', false)->count();
         return view('crm.notifications.index', compact('notifications', 'unread'));
     }
@@ -27,7 +27,7 @@ class NotificationsController extends Controller
     public function readAll()
     {
         Notification::where('is_read', false)->update(['is_read' => true]);
-        return back()->with('success', 'All notifications marked as read.');
+        return back()->with('success', 'All marked as read.');
     }
 }
 

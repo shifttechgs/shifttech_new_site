@@ -9,6 +9,18 @@ use Illuminate\Support\Facades\Log;
 
 class ContactFormObserver
 {
+    /** A won lead that came through discovery counts in its funnel (docs/discovery). */
+    public function updated(Lead $lead): void
+    {
+        if (! $lead->wasChanged('status') || $lead->status !== 'Converted') return;
+        try {
+            $d = $lead->discoveries()->whereNotNull('completed_at')->first();
+            if ($d && ! $d->events()->where('name', 'deal_won')->exists()) $d->log('deal_won');
+        } catch (\Throwable $e) {
+            Log::error('Could not record a won discovery', ['lead_id' => $lead->lead_id, 'error' => $e->getMessage()]);
+        }
+    }
+
     public function created(Lead $lead): void
     {
         // Audit trail and CRM notifications are secondary to capturing the

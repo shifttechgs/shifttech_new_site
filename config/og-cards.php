@@ -26,7 +26,7 @@ return [
         'art' => 'redesign/v2/img/drum-poster.webp',
     ],
     'work' => [
-        'kicker' => 'Our work · 9 projects, all live',
+        'kicker' => 'Our work · 10 projects',
         'h' => 'Websites that win the customer, and the software that runs the work behind them.',
         'points' => [['Visibility', 'Found on Google and in AI answers'], ['Efficiency', 'Enquiries, bookings and jobs run in one system']],
         'art' => 'collage',
@@ -62,6 +62,12 @@ return [
         'h' => 'Software that follows the way your business works.',
         'points' => [['Efficiency', 'Quotes, jobs, approvals and invoices in one place'], ['Built to scale', 'Yours to own, built around your process']],
         'art' => 'redesign/v2/img/work/luminii-showcase-800.webp',
+    ],
+    'work-haveniq' => [
+        'kicker' => 'Case study · HavenIQ · PropTech',
+        'h' => 'A home you can walk through and cost before it is built.',
+        'points' => [['The build', 'Costed by stage, from the drawings'], ['The house', 'Lights, weather and power, simulated']],
+        'art' => 'redesign/v2/img/work/haveniq-showcase-800.webp',
     ],
     'work-nexa-mining' => [
         'kicker' => 'Case study · Nexa · Mining supply',

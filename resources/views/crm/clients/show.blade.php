@@ -1,161 +1,158 @@
-<x-crm::layout title="{{ $client->full_name }}">
+@php
+    $name = $client->company ?: rtrim($client->full_name, ' -');
+    $person = rtrim($client->full_name, ' -');
+    $cash = fn ($v, $code = 'ZAR') => (in_array($code, [null, '', 'ZAR'], true) ? 'R' : $code) . "\u{00A0}" . number_format((float) $v, 0, '.', "\u{00A0}");
+    $words = fn ($s) => ucfirst(strtolower(\Illuminate\Support\Str::headline((string) $s)));
+    $digits = preg_replace('/\D+/', '', (string) $client->phone_number);
+    $wa = $digits ? (str_starts_with($digits, '0') ? '27' . substr($digits, 1) : $digits) : null;
+    $new = fn ($what) => route("crm.$what.create", ['client_id' => $client->client_id]);
+    $facts = [
+        'Owes you'     => $f['owes'] ?? 'Nothing',
+        'Every month'  => ($f['monthly'] ?? null) === null ? 'None' : ($f['monthly'] > 0 ? $cash($f['monthly']) : 'No amount set'),
+        'Last invoice' => ($f['last'] ?? null)?->format('j M Y') ?? 'Never',
+        'With you since' => $client->created_at->format('M Y'),
+    ];
+    $details = array_filter([
+        'Contact'     => $client->company ? $person : null,
+        'Email'       => $client->email,
+        'Phone'       => $client->phone_number,
+        'Prefers'     => $client->communication_preference ? (strtolower($client->communication_preference) === 'whatsapp' ? 'WhatsApp' : $words($client->communication_preference)) : null,
+        'Address'     => implode(', ', array_filter([$client->street, $client->city, $client->province, $client->postal_code, $client->country])),
+        'Came from'   => $client->lead_source ? $words($client->lead_source) : null,
+        'Looked after by' => $client->assignedRep?->name,
+        'Client ID'   => $client->client_id,
+    ]);
+    $parts = [
+        ['label' => 'Paid', 'value' => $sums['paid'], 'color' => '#84b63a'], ['label' => 'Waiting', 'value' => $sums['waiting'], 'color' => '#020e09'],
+        ['label' => 'Late', 'value' => $sums['late'], 'color' => '#c8483f'], ['label' => 'Draft', 'value' => $sums['draft'], 'color' => '#cdd4d0'],
+    ];
 
-<div class="crm-page-header">
-    <div>
-        <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.25rem;">
-            <a href="{{ route('crm.clients.index') }}" style="color:var(--color-ink-3);font-size:0.875rem;">Clients</a>
-            <span style="color:var(--color-ink-3);">/</span>
-            <span style="font-size:0.875rem;color:var(--color-ink-2);">{{ $client->full_name }}</span>
-        </div>
-        <h1 class="crm-page-title">{{ $client->full_name }}</h1>
-        @php $typeMap = ['Client'=>'crm-badge-success','Lead'=>'crm-badge-info','Inactive'=>'crm-badge-neutral']; @endphp
-        <span class="crm-badge {{ $typeMap[$client->client_type] ?? 'crm-badge-neutral' }}" style="margin-top:0.375rem;">{{ $client->client_type }}</span>
-    </div>
-    <div style="display:flex;gap:0.5rem;">
-        <a href="{{ route('crm.clients.edit', $client) }}" class="crm-btn crm-btn-secondary">Edit Client</a>
-        <a href="{{ route('crm.quotes.create', ['client_id' => $client->client_id]) }}" class="crm-btn crm-btn-primary">New Quote</a>
-    </div>
-</div>
+    // the three lists: [title, link to add one, what an empty list says, rows of [name, small print, amount, status, is it late, date, url]]
+    $lists = [
+        ['Invoices', $new('invoices'), 'New invoice', 'No invoices yet.', $client->invoices->sortByDesc('invoice_date')->map(fn ($i) => [
+            $i->invoice_id, null, $cash($i->total_amount, $i->currency),
+            in_array($i->id, $lateIds) ? 'Late' : (['Sent' => 'Waiting', 'PartiallyPaid' => 'Part paid', 'Overdue' => 'Waiting'][$i->status] ?? $words($i->status)),
+            in_array($i->id, $lateIds), $i->due_date ? 'Due ' . $i->due_date->format('j M Y') : 'No due date', route('crm.invoices.show', $i),
+        ])],
+        ['Quotes', $new('quotes'), 'New quote', 'No quotes yet.', $client->quotes->sortByDesc('quote_date')->map(fn ($q) => [
+            $q->job_title ?: $q->quote_id, $q->job_title ? $q->quote_id : null, $cash($q->grand_total, $q->currency), $words($q->status), false, $q->quote_date?->format('j M Y') ?? 'No date', route('crm.quotes.show', $q),
+        ])],
+        ['Projects', $new('projects'), 'New project', 'No projects yet.', $client->jobs->sortByDesc('created_at')->map(fn ($j) => [
+            $j->job_title ?: $j->job_id, $j->job_title ? $j->job_id : null, null, $words($j->job_status), false, $j->target_date ? 'Launch ' . $j->target_date->format('j M Y') : 'No launch date', route('crm.projects.show', $j),
+        ])],
+    ];
+@endphp
+<x-crm::layout title="{{ $name }}">
+{{-- Styles: public/css/crm-dashboard.css (cards, circle) and crm-list.css. What the headline says: ClientController::show. --}}
+@push('head')
+@foreach (['crm-dashboard', 'crm-list'] as $css)
+<link rel="stylesheet" href="{{ asset("css/$css.css") }}?v={{ filemtime(public_path("css/$css.css")) }}">
+@endforeach
+@endpush
 
-{{-- Stats --}}
-<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem;">
-    <div class="crm-stat"><span class="crm-stat-label">Total Invoiced</span><span class="crm-stat-value" style="font-size:1.3rem;">R {{ number_format($stats['total_invoiced'], 2) }}</span></div>
-    <div class="crm-stat"><span class="crm-stat-label">Total Paid</span><span class="crm-stat-value" style="font-size:1.3rem;color:var(--color-success-text);">R {{ number_format($stats['total_paid'], 2) }}</span></div>
-    <div class="crm-stat"><span class="crm-stat-label">Open Quotes</span><span class="crm-stat-value">{{ $stats['open_quotes'] }}</span></div>
-    <div class="crm-stat"><span class="crm-stat-label">Active Jobs</span><span class="crm-stat-value">{{ $stats['active_jobs'] }}</span></div>
-</div>
+<x-slot:heading>
+    <span class="lx-hello"><small><a href="{{ route('crm.clients.index') }}">Back to clients</a></small><b>{{ $client->client_type }}</b></span>
+</x-slot:heading>
 
-<div style="display:grid;grid-template-columns:320px 1fr;gap:1.25rem;">
+<div class="dsh is-page" x-data="{ del: false }">
+    <p class="dsh-hello"><small><a href="{{ route('crm.clients.index') }}">Back to clients</a></small>{{ $client->client_type }}</p>
 
-    {{-- Left: Profile --}}
-    <div style="display:flex;flex-direction:column;gap:1.25rem;">
-        <div class="crm-card">
-            <div class="crm-card-header"><span class="crm-card-title">Contact Info</span></div>
-            <div class="crm-card-body">
-                <div class="crm-detail-row"><span class="crm-detail-label">ID</span><span class="crm-detail-value crm-mono">{{ $client->client_id }}</span></div>
-                <div class="crm-detail-row"><span class="crm-detail-label">Email</span><span class="crm-detail-value">{{ $client->email ?: '—' }}</span></div>
-                <div class="crm-detail-row"><span class="crm-detail-label">Phone</span><span class="crm-detail-value">{{ $client->phone_number ?: '—' }}</span></div>
-                <div class="crm-detail-row"><span class="crm-detail-label">Company</span><span class="crm-detail-value">{{ $client->company ?: '—' }}</span></div>
-                <div class="crm-detail-row"><span class="crm-detail-label">Source</span><span class="crm-detail-value">{{ $client->lead_source ?: '—' }}</span></div>
-                <div class="crm-detail-row"><span class="crm-detail-label">Rep</span><span class="crm-detail-value">{{ $client->assignedRep->name ?? '—' }}</span></div>
-                <div class="crm-detail-row"><span class="crm-detail-label">Address</span>
-                    <span class="crm-detail-value" style="text-align:right;">
-                        {{ implode(', ', array_filter([$client->street, $client->city, $client->province, $client->postal_code])) ?: '—' }}
-                    </span>
-                </div>
+    <section class="dsh-card dsh-money led-brief" aria-label="Where this client stands">
+        <div class="dsh-view">
+            <h1 class="dsh-money__say"><span>{{ $name }}</span> <span data-b>{{ $says }}</span></h1>
+            <dl class="led-facts">
+                @foreach ($facts as $label => $value)<div><dt>{{ $label }}</dt><dd class="{{ $label === 'Owes you' && $lateIds ? 'is-late' : '' }}">{{ $value }}</dd></div>@endforeach
+            </dl>
+            <div class="dsh-decide led-reach">
+                @if ($act)<a class="dsh-btn" href="{{ route('crm.invoices.show', $act) }}">{{ $lateIds ? 'Open late invoice' : 'Open draft invoice' }}</a>@endif
+                <a class="dsh-btn {{ $act ? 'is-plain' : '' }}" href="{{ $new('quotes') }}">New quote</a>
+                <a class="dsh-btn is-plain" href="{{ $new('invoices') }}">New invoice</a>
+                <a class="dsh-btn is-plain" href="{{ $new('projects') }}">New project</a>
             </div>
         </div>
+    </section>
 
-        @if($client->notes)
-        <div class="crm-card">
-            <div class="crm-card-header"><span class="crm-card-title">Notes</span></div>
-            <div class="crm-card-body"><p style="font-size:0.875rem;color:var(--color-ink-2);line-height:1.6;">{{ $client->notes }}</p></div>
-        </div>
+    <section class="dsh-card dsh-leads is-money">
+        <header><h2>Invoiced so far</h2>@if ($others)<span>{{ $currency === 'ZAR' ? 'Rand' : $currency }} only</span>@endif</header>
+        @if (array_sum($sums) > 0)
+            @include('crm.dashboard.donut', ['big' => $cash(array_sum($sums), $currency), 'small' => 'in total', 'parts' => array_map(fn ($p) => $p + ['text' => $cash($p['value'], $currency)], $parts)])
+        @else
+            <p class="led-note">Nothing invoiced yet.</p>
+            <div class="led-acts"><a class="dsh-btn is-plain" href="{{ $new('invoices') }}">New invoice</a></div>
+        @endif
+    </section>
+
+    <div class="led-col">
+        @foreach ($lists as [$title, $add, $addLabel, $none, $rows])
+            <section class="dsh-card" x-data="{ all: false }">
+                <header><h2>{{ $title }}@if ($rows->count()) <span class="led-n">{{ $rows->count() }}</span>@endif</h2><a href="{{ $add }}">{{ $addLabel }}</a></header>
+                @if ($rows->isEmpty())
+                    <p class="led-note">{{ $none }}</p>
+                @else
+                    <table class="lds-table led-rows">
+                        <thead class="lds-sr"><tr><th>Name</th><th>Status</th><th>Date</th><th>Amount</th></tr></thead>
+                        <tbody>
+                        @foreach ($rows->values() as $k => [$what, $id, $sum, $state, $isLate, $date, $url])
+                            <tr @if ($k >= 5) x-show="all" x-cloak @endif>
+                                <td class="lds-who"><span><a href="{{ $url }}">{{ $what }}</a>@if ($id)<small>{{ $id }}</small>@endif</span></td>
+                                <td class="{{ $isLate ? 'is-late' : '' }}"><b>{{ $state }}</b></td>
+                                <td class="is-extra">{{ $date }}</td>
+                                <td class="led-sum">@if ($sum)<b>{{ $sum }}</b>@endif</td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                    @if ($rows->count() > 5)<button type="button" class="led-more" x-show="! all" @click="all = true">Show all {{ $rows->count() }}</button>@endif
+                @endif
+            </section>
+        @endforeach
+    </div>
+
+    <div class="led-col">
+        <section class="dsh-card">
+            <header><h2>Details</h2><a href="{{ route('crm.clients.edit', $client) }}">Edit</a></header>
+            <dl class="led-dl">
+                @foreach ($details as $label => $value)
+                    <div><dt>{{ $label }}</dt><dd>@if ($label === 'Email')<a href="mailto:{{ $value }}">{{ $value }}</a>@elseif ($label === 'Phone')<a href="tel:{{ $value }}">{{ $value }}</a>@else{{ $value }}@endif</dd></div>
+                @endforeach
+            </dl>
+            @if ($wa || $client->email)
+                <div class="led-acts">
+                    @if ($wa)<a class="dsh-btn is-plain" href="tel:{{ $client->phone_number }}">Call</a><a class="dsh-btn is-plain" href="https://wa.me/{{ $wa }}" target="_blank" rel="noopener">WhatsApp</a>@endif
+                    @if ($client->email)<a class="dsh-btn is-plain" href="mailto:{{ $client->email }}">Email</a>@endif
+                </div>
+            @endif
+        </section>
+
+        @if ($recurring->isNotEmpty())
+            <section class="dsh-card">
+                <header><h2>Recurring</h2></header>
+                <dl class="led-dl">
+                    @foreach ($recurring as $r)
+                        <div><dt><a href="{{ route('crm.recurring.edit', $r) }}">{{ $words($r->frequency) }}{{ $r->status === 'Paused' ? ', paused' : '' }}</a>@if ($r->status === 'Active' && $r->next_invoice_date)<small>Next {{ $r->next_invoice_date->format('j M Y') }}</small>@endif</dt><dd>{{ (float) $r->total_amount > 0 ? $cash($r->total_amount) : 'No amount set' }}</dd></div>
+                    @endforeach
+                </dl>
+            </section>
         @endif
 
-        {{-- Danger zone --}}
-        <div class="crm-card" style="border-color:var(--color-border);" x-data="{ deleteOpen: false }">
-            <div class="crm-card-header"><span class="crm-card-title" style="color:var(--color-danger-text);">Danger Zone</span></div>
-            <div class="crm-card-body">
-                <button type="button" @click="deleteOpen = true" class="crm-btn crm-btn-danger" style="width:100%;">Delete Client</button>
-            </div>
-            <div x-show="deleteOpen" class="crm-modal-overlay" @click.self="deleteOpen = false">
-                <div class="crm-modal" @click.stop style="max-width:420px;">
-                    <div class="crm-modal-header">
-                        <h3 class="crm-modal-title">Delete Client</h3>
-                        <button type="button" @click="deleteOpen = false" class="crm-icon-btn"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
-                    </div>
-                    <div class="crm-modal-body">
-                        <p style="font-size:0.9375rem;color:var(--color-ink-2);">Are you sure you want to delete <strong>{{ $client->full_name }}</strong>? This action cannot be undone.</p>
-                    </div>
-                    <div class="crm-modal-footer">
-                        <button type="button" @click="deleteOpen = false" class="crm-btn crm-btn-secondary">Cancel</button>
-                        <form method="POST" action="{{ route('crm.clients.destroy', $client) }}" style="display:inline;">
-                            @csrf @method('DELETE')
-                            <button type="submit" class="crm-btn crm-btn-danger">Delete Client</button>
-                        </form>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <section class="dsh-card">
+            <header><h2>Notes</h2></header>
+            <p class="{{ $client->notes ? 'led-msg' : 'led-note' }}">{{ $client->notes ?: 'No notes yet. Add them under Edit.' }}</p>
+            <div class="led-acts"><button type="button" class="led-del" @click="del = true">Delete client</button></div>
+        </section>
     </div>
 
-    {{-- Right: Activity --}}
-    <div style="display:flex;flex-direction:column;gap:1.25rem;">
-
-        {{-- Quotes --}}
-        <div class="crm-card">
-            <div class="crm-card-header">
-                <span class="crm-card-title">Quotes ({{ $client->quotes->count() }})</span>
-                <a href="{{ route('crm.quotes.create', ['client_id' => $client->client_id]) }}" class="crm-btn crm-btn-secondary crm-btn-sm">New Quote</a>
+    {{-- outside the frosted cards: a fixed box inside one would be trapped in it --}}
+    <div x-show="del" x-cloak class="crm-modal-overlay" @click.self="del = false" @keydown.escape.window="del = false">
+        <div class="crm-modal led-modal" role="dialog" aria-modal="true" aria-labelledby="del-title">
+            <h2 id="del-title">Delete this client?</h2>
+            <p>{{ $name }} will be removed from your clients. Their quotes, projects and invoices stay. If they stopped working with you, setting them to Inactive keeps them on file.</p>
+            <div class="led-acts">
+                <form method="POST" action="{{ route('crm.clients.destroy', $client) }}">@csrf @method('DELETE')<button type="submit" class="dsh-btn is-late">Delete client</button></form>
+                <button type="button" class="dsh-btn is-plain" @click="del = false">Keep them</button>
             </div>
-            <table class="crm-table">
-                <thead><tr><th>Quote</th><th>Title</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead>
-                <tbody>
-                @forelse($client->quotes->sortByDesc('created_at')->take(5) as $q)
-                <tr onclick="window.location='{{ route('crm.quotes.show', $q) }}'">
-                    <td class="crm-mono">{{ $q->quote_id }}</td>
-                    <td>{{ $q->job_title }}</td>
-                    <td>R {{ number_format($q->grand_total, 2) }}</td>
-                    <td>@include('crm.partials.quote-badge', ['status' => $q->status])</td>
-                    <td style="color:var(--color-ink-3);">{{ $q->quote_date->format('d M Y') }}</td>
-                </tr>
-                @empty
-                <tr><td colspan="5"><div class="crm-empty" style="padding:1rem;"><p class="crm-empty-text">No quotes yet</p></div></td></tr>
-                @endforelse
-                </tbody>
-            </table>
         </div>
-
-        {{-- Projects --}}
-        <div class="crm-card">
-            <div class="crm-card-header">
-                <span class="crm-card-title">Projects ({{ $client->jobs->count() }})</span>
-                <a href="{{ route('crm.projects.create', ['client_id' => $client->client_id]) }}" class="crm-btn crm-btn-secondary crm-btn-sm">New project</a>
-            </div>
-            <table class="crm-table">
-                <thead><tr><th>Project</th><th>Name</th><th>Status</th><th>Target launch</th></tr></thead>
-                <tbody>
-                @forelse($client->jobs->sortByDesc('created_at')->take(5) as $j)
-                <tr onclick="window.location='{{ route('crm.projects.show', $j) }}'">
-                    <td class="crm-mono">{{ $j->job_id }}</td>
-                    <td>{{ $j->job_title }}</td>
-                    <td>@include('crm.partials.job-badge', ['status' => $j->job_status])</td>
-                    <td style="color:var(--color-ink-3);">{{ $j->target_date ? $j->target_date->format('d M Y') : '—' }}</td>
-                </tr>
-                @empty
-                <tr><td colspan="4"><div class="crm-empty" style="padding:1rem;"><p class="crm-empty-text">No jobs yet</p></div></td></tr>
-                @endforelse
-                </tbody>
-            </table>
-        </div>
-
-        {{-- Invoices --}}
-        <div class="crm-card">
-            <div class="crm-card-header">
-                <span class="crm-card-title">Invoices ({{ $client->invoices->count() }})</span>
-                <a href="{{ route('crm.invoices.create', ['client_id' => $client->client_id]) }}" class="crm-btn crm-btn-secondary crm-btn-sm">New Invoice</a>
-            </div>
-            <table class="crm-table">
-                <thead><tr><th>Invoice</th><th>Amount</th><th>Balance</th><th>Status</th><th>Due</th></tr></thead>
-                <tbody>
-                @forelse($client->invoices->sortByDesc('created_at')->take(5) as $inv)
-                <tr onclick="window.location='{{ route('crm.invoices.show', $inv) }}'">
-                    <td class="crm-mono">{{ $inv->invoice_id }}</td>
-                    <td>R {{ number_format($inv->total_amount, 2) }}</td>
-                    <td style="font-weight:600;">R {{ number_format($inv->balance, 2) }}</td>
-                    <td>@include('crm.partials.invoice-badge', ['status' => $inv->status])</td>
-                    <td style="color:var(--color-ink-3);">{{ $inv->due_date ? $inv->due_date->format('d M Y') : '—' }}</td>
-                </tr>
-                @empty
-                <tr><td colspan="5"><div class="crm-empty" style="padding:1rem;"><p class="crm-empty-text">No invoices yet</p></div></td></tr>
-                @endforelse
-                </tbody>
-            </table>
-        </div>
-
     </div>
 </div>
-
+@include('crm.dashboard.donut-script')
 </x-crm::layout>
-

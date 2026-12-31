@@ -60,6 +60,12 @@ class User extends Authenticatable implements FilamentUser
 
     public function isSuperAdmin(): bool   { return $this->role === 'SuperAdmin'; }
     public function isAdmin(): bool        { return in_array($this->role, ['SuperAdmin', 'Admin']); }
+    /** The roles this person may give to someone else. */
+    public function assignableRoles(): array
+    {
+        return $this->isSuperAdmin() ? self::ROLES : array_diff_key(self::ROLES, ['SuperAdmin' => 1]);
+    }
+
     public function isSalesRep(): bool     { return $this->role === 'SalesRep'; }
     public function isTechnician(): bool   { return $this->role === 'Technician'; }
     public function isEngineer(): bool     { return $this->role === 'Engineer'; }

@@ -63,7 +63,16 @@ class LeadsController extends Controller
             'rate'      => ($t = Lead::count()) ? round(($counts['Converted'] ?? 0) / $t * 100) : 0,
         ];
 
+        // the card at the top: how long new leads have waited, and the one to start with
+        $open = Lead::whereNotIn('status', ['Converted', 'Closed'])
+            ->orderByRaw("CASE status WHEN 'New' THEN 0 ELSE 1 END")
+            ->orderByRaw("CASE priority WHEN 'Urgent' THEN 0 WHEN 'High' THEN 1 WHEN 'Normal' THEN 2 WHEN 'Low' THEN 3 ELSE 4 END")
+            ->orderBy('created_at')->first();
+        $oldest = Lead::where('status', 'New')->min('created_at');
+
         return view('crm.leads.index', [
+            'first'   => $open,
+            'waited'  => $oldest ? (int) \Illuminate\Support\Carbon::parse($oldest)->diffInDays(now()) : null,
             'leads'   => $leads,
             'stats'   => $stats,
             'counts'  => $counts,
@@ -183,6 +192,21 @@ class LeadsController extends Controller
         ActivityLog::record('deleted', 'Lead', $lead->lead_id, "Lead removed: {$lead->name}");
 
         return redirect()->route('crm.leads.index')->with('success', 'Lead removed.');
+    }
+
+    /** The next action as the end of a sentence: "Start with Ann: call today." */
+    public static function nextInWords(Lead $lead): string
+    {
+        $label = self::nextAction($lead)[0];
+
+        return [
+            'Overdue outreach'  => 'their first reply is overdue',
+            'Awaiting decision' => 'they are deciding on your proposal',
+            'Chase decision'    => 'ask for their decision',
+            'Send proposal'     => 'send the proposal',
+            'Qualify lead'      => 'check it’s a good fit',
+            'Done'              => $lead->status === 'Converted' ? 'they’re a client now' : 'this lead is closed',
+        ][$label] ?? lcfirst($label);
     }
 
     /** What to do next, from status and age (CLAUDE.md, Next Action — Leads). [label, tone] */

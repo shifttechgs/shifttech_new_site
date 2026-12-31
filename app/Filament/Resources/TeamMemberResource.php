@@ -83,6 +83,7 @@ class TeamMemberResource extends Resource
             ->actions([
                 Tables\Actions\EditAction::make(),
                 Action::make('invite')
+                    ->authorize('update')
                     ->label('Resend Invite')
                     ->icon('heroicon-o-envelope')
                     ->color('warning')
@@ -113,12 +114,13 @@ class TeamMemberResource extends Resource
             ])
             ->headerActions([
                 Action::make('invite_new')
+                    ->authorize('create', TeamMember::class)
                     ->label('Invite New Member')
                     ->icon('heroicon-o-paper-airplane')
                     ->color('primary')
                     ->form([
                         Forms\Components\TextInput::make('name')->required(),
-                        Forms\Components\TextInput::make('email')->email()->required(),
+                        Forms\Components\TextInput::make('email')->email()->required()->unique(User::class, 'email'),
                         Forms\Components\Select::make('role')
                             ->options([
                                 'Admin' => 'Admin', 'SalesRep' => 'Sales Rep',
@@ -136,7 +138,7 @@ class TeamMemberResource extends Resource
                             'name'     => $data['name'],
                             'email'    => $data['email'],
                             'password' => Hash::make($tempPassword),
-                            'role'     => strtolower($data['role']),
+                            'role'     => $data['role'],
                         ]);
 
                         $member = TeamMember::create([

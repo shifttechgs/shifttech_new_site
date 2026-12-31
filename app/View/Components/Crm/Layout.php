@@ -28,7 +28,7 @@ class Layout extends Component
         $this->leadsCount           = BusinessClient::where('client_type', 'Lead')->count();
         $this->newRequestsCount     = ClientRequest::whereIn('status', ['New', 'InReview'])->count();
         $this->newLeadsCount        = Lead::whereIn('status', ['New', 'Contacted'])->count();
-        $this->overdueInvoicesCount = Invoice::where('status', 'Overdue')->count();
+        $this->overdueInvoicesCount = Invoice::late()->count();
         $this->draftQuotesCount     = Quote::where('status', 'Draft')->count();
         $this->activeJobsCount      = Job::whereIn('job_status', ['Scheduled', 'InProgress', 'UAT'])->count();
         $this->runningTimer = auth()->check()

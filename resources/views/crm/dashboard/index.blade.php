@@ -1,275 +1,215 @@
 <x-crm::layout title="Dashboard">
+{{-- Styles: public/css/crm-dashboard.css. Figures and wording: DashboardController. Circles: donut.blade.php. --}}
+@push('head')
+<link rel="stylesheet" href="{{ asset('css/crm-dashboard.css') }}?v={{ filemtime(public_path('css/crm-dashboard.css')) }}">
+@endpush
 @php
-    // a smooth trend line + soft fill for the KPI cards (values oldest first)
-    $spark = function (array $vals, string $id) {
-        $w = 240; $h = 54; $n = max(count($vals) - 1, 1);
-        $max = max(max($vals ?: [0]), 1);
-        $pts = [];
-        foreach (array_values($vals) as $k => $v) $pts[] = [round($k / $n * $w, 1), round($h - 6 - ($v / $max) * ($h - 14), 1)];
-        $d = 'M' . $pts[0][0] . ',' . $pts[0][1];
-        for ($k = 1; $k < count($pts); $k++) {
-            $mx = round(($pts[$k - 1][0] + $pts[$k][0]) / 2, 1);
-            $d .= " C{$mx},{$pts[$k-1][1]} {$mx},{$pts[$k][1]} {$pts[$k][0]},{$pts[$k][1]}";
+    $money = fn ($v) => "R\u{00A0}" . number_format((float) $v, 0, '.', "\u{00A0}");
+
+    // a smooth line through the points that never rises above or dips below them (monotone cubic)
+    $curve = function (array $p) {
+        $n = count($p); $d = 'M' . $p[0][0] . ',' . $p[0][1];
+        $s = []; for ($i = 0; $i < $n - 1; $i++) $s[$i] = ($p[$i + 1][1] - $p[$i][1]) / ($p[$i + 1][0] - $p[$i][0]);
+        $t = [$s[0]]; for ($i = 1; $i < $n - 1; $i++) $t[$i] = $s[$i - 1] * $s[$i] <= 0 ? 0 : 2 * $s[$i - 1] * $s[$i] / ($s[$i - 1] + $s[$i]);
+        $t[$n - 1] = $s[$n - 2];
+        for ($i = 0; $i < $n - 1; $i++) {
+            $h = ($p[$i + 1][0] - $p[$i][0]) / 3;
+            $d .= ' C' . round($p[$i][0] + $h, 1) . ',' . round($p[$i][1] + $t[$i] * $h, 1) . ' ' . round($p[$i + 1][0] - $h, 1) . ',' . round($p[$i + 1][1] - $t[$i + 1] * $h, 1) . ' ' . $p[$i + 1][0] . ',' . $p[$i + 1][1];
         }
-        return '<svg class="lxd-kpi__spark" viewBox="0 0 ' . $w . ' ' . $h . '" preserveAspectRatio="none" aria-hidden="true">'
-            . '<defs><linearGradient id="' . $id . '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#84b63a" stop-opacity=".28"/><stop offset="1" stop-color="#84b63a" stop-opacity="0"/></linearGradient></defs>'
-            . '<path d="' . $d . ' L' . $w . ',' . $h . ' L0,' . $h . ' Z" fill="url(#' . $id . ')"/>'
-            . '<path d="' . $d . '" fill="none" stroke="#5e8c00" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>';
+        return $d;
     };
-    $kpiIco = [
-        'cash'  => 'M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0z',
-        'lead'  => 'M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75',
-        'quote' => 'M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z',
-        'alert' => 'M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z',
-    ];
-    $statusPill = fn ($s) => 'lx-pill lx-pill--' . \Illuminate\Support\Str::slug($s);
-    $initials = fn ($name) => collect(preg_split('/\s+/', trim((string) $name)))->filter()->take(2)->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('');
-    $money = fn ($v) => 'R ' . number_format((float) $v, 0, '.', ' ');
+    $area = fn ($p) => $curve($p) . ' L' . end($p)[0] . ',200 L' . $p[0][0] . ',200 Z';
+    $scale = fn ($v) => $v >= 1000 ? 'R' . rtrim(rtrim(number_format($v / 1000, 1, '.', ''), '0'), '.') . 'k' : 'R' . round($v);
+    $hues = ['#020e09', '#84b63a', '#4a7322', '#b9d68c', '#7d8f84']; // the home page green-black, the lime and shades of it, dark and light by turns
+    $steps = ['#b9d68c', '#84b63a', '#4a7322', '#020e09'];
 @endphp
 
-{{-- ── Greeting ── --}}
-<div class="lxd-hello lxd-rise">
-    <div>
-        <p class="lxd-hello__date">{{ $now->format('l, j F') }}</p>
-        <h1>{{ $greeting }}, <span>{{ explode(' ', auth()->user()->name)[0] }}</span></h1>
-    </div>
-    <div class="lxd-hello__acts">
-        <a href="{{ route('crm.leads.index') }}" class="lx-btn lx-btn--ghost">View leads</a>
-        <a href="{{ route('crm.quotes.create') }}" class="lx-btn lx-btn--deep">
-            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
-            New quote
-        </a>
-    </div>
-</div>
+<x-slot:heading>
+    <span class="lx-hello"><small>{{ $now->format('l, j F') }}</small><b>{{ $greeting }}, {{ explode(' ', auth()->user()->name)[0] }}</b></span>
+</x-slot:heading>
 
-<div class="lxd-grid">
+<div class="dsh">
+    <p class="dsh-hello"><small>{{ $now->format('l, j F') }}</small>{{ $greeting }}, {{ explode(' ', auth()->user()->name)[0] }}</p>
 
-    {{-- ── KPI cards ── --}}
-    @foreach ($kpis as $i => $k)
-        <a href="{{ $k['href'] }}" class="lx-card lxd-kpi lxd-span-3 lxd-rise {{ !empty($k['alert']) ? 'lxd-kpi--alert' : '' }}" style="--i: {{ $i + 1 }}">
-            <div class="lxd-kpi__top">
-                <span class="lxd-kpi__label">
-                    <span class="lxd-kpi__ico"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $kpiIco[$k['icon']] }}"/></svg></span>
-                    {{ $k['label'] }}
-                </span>
-                @if ($k['trend'] !== null)
-                    <span class="lxd-kpi__trend"><b class="{{ $k['trend'] >= 0 ? 'up' : 'down' }}">{{ $k['trend'] >= 0 ? '↗' : '↘' }} {{ abs($k['trend']) }}%</b> vs last month</span>
-                @endif
-            </div>
-            <span class="lxd-kpi__value">{{ $k['value'] }}</span>
-            <span class="lxd-kpi__sub">{{ $k['sub'] }}</span>
-            {!! $spark($k['spark'], 'sp' . $i) !!}
-        </a>
-    @endforeach
-
-    {{-- ── Invoiced this year: bars ── --}}
-    <section class="lx-card lxd-income lxd-span-5 lxd-rise" style="--i: 5" aria-labelledby="inc-h">
-        <div>
-            <h2 class="lx-card__title" id="inc-h">Invoiced in {{ $income['year'] }}</h2>
-            <div class="lxd-income__big">
-                <strong>{{ $money($income['total']) }}</strong>
-                @if ($income['change'] !== null)
-                    <span class="lxd-chip {{ $income['change'] < 0 ? 'down' : '' }}">{{ $income['change'] >= 0 ? '+' : '' }}{{ $income['change'] }}%</span>
-                @endif
-            </div>
-            <p class="lxd-income__note">
-                @if ($income['change'] !== null)
-                    {{ $income['change'] >= 0 ? 'Ahead of' : 'Behind' }} the same point last year by {{ abs($income['change']) }}%.
-                @else
-                    Your first invoices of the year will show here.
-                @endif
-            </p>
-            <div class="lxd-target">
-                <div class="lxd-target__row"><span>Collected this month</span><span><b>{{ $income['progress'] }}%</b></span></div>
-                <div class="lxd-target__bar"><i style="width: {{ $income['progress'] }}%"></i></div>
-                <div class="lxd-target__row"><span><b>{{ $money($income['collected']) }}</b> collected</span><span>of {{ $money($income['invoiced']) }} invoiced</span></div>
-            </div>
-        </div>
-        <div class="lxd-bars" role="img" aria-label="Invoiced per month, last five months">
-            @foreach ($income['bars'] as $b)
-                <div class="lxd-bar {{ $b['now'] ? 'is-now' : '' }}" title="{{ $b['m'] }}: {{ $money($b['v']) }}">
-                    <span class="lxd-bar__pct">@if ($b['pct'] !== null){{ $b['pct'] >= 0 ? '↗' : '↘' }} {{ abs(round($b['pct'])) }}%@else&nbsp;@endif</span>
-                    <span class="lxd-bar__col"><i data-h="{{ max($b['h'], $b['v'] > 0 ? 4 : 0) }}"></i></span>
-                    <span class="lxd-bar__m">{{ $b['m'] }}</span>
-                </div>
+    {{-- ── The brief: how the month, quarter or year is going, and the decision to take ── --}}
+    <section class="dsh-card dsh-money" aria-label="How the business is doing">
+        <div class="dsh-switch" role="group" aria-label="Show figures by">
+            @foreach (['month' => 'Month', 'quarter' => 'Quarter', 'year' => 'Year'] as $unit => $label)
+                <button type="button" data-view="{{ $unit }}" aria-pressed="{{ $unit === 'month' ? 'true' : 'false' }}">{{ $label }}</button>
             @endforeach
         </div>
-    </section>
-
-    {{-- ── Collected: area chart (week / month / year) ── --}}
-    <section class="lx-card lxd-trend lxd-span-7 lxd-rise" style="--i: 6" aria-labelledby="tr-h"
-             x-data="lxdTrend(@js($trend))">
-        <div class="lxd-trend__head">
-            <div>
-                <h2 class="lx-card__title" id="tr-h">Collected</h2>
-                <p class="lxd-trend__big"><strong x-text="fmt(total)"></strong><span class="lx-card__sub" x-text="caption"></span></p>
-            </div>
-            <div class="lxd-tabs" role="tablist" aria-label="Period">
-                <template x-for="p in ['week','month','year']" :key="p">
-                    <button type="button" role="tab" :aria-selected="period === p" :class="period === p ? 'is-on' : ''" @click="show(p)" x-text="p[0].toUpperCase() + p.slice(1)"></button>
-                </template>
-            </div>
-        </div>
-        <div class="lxd-trend__chart"><canvas x-ref="c" aria-label="Collected revenue chart"></canvas></div>
-    </section>
-
-    {{-- ── Calendar ── --}}
-    <section class="lx-card lxd-cal lxd-span-5 lxd-rise" style="--i: 7" aria-labelledby="cal-h" x-data="lxdCal(@js($cal))">
-        <div>
-            <div class="lxd-cal__head">
-                <h2 class="lxd-cal__month" id="cal-h" x-text="title"></h2>
-                <div class="lxd-cal__nav">
-                    <button type="button" @click="move(-1)" :disabled="ym <= min" aria-label="Previous month">‹</button>
-                    <button type="button" @click="move(1)" :disabled="ym >= max" aria-label="Next month">›</button>
+        @foreach ($views as $unit => $v)
+            @php
+                $n = count($v['points']); $in = []; $due = [];
+                foreach ($v['points'] as $x => $m) {
+                    $at = fn ($val) => [round(($x + .5) * 1000 / $n, 1), round(200 - $val / $v['top'] * 200, 1)];
+                    if ($m['k'] <= 0) $in[] = $at($m['in']);
+                    if ($m['k'] >= 0) $due[] = $at($m['ahead']);
+                }
+                [$says, $do, $url, $warn] = $v['decision'];
+            @endphp
+            <div class="dsh-view" data-panel="{{ $unit }}" @if ($unit !== 'month') hidden @endif>
+                <h1 class="dsh-money__say" aria-live="polite"><span data-a>{{ $v['now']['a'] }}</span> <span data-b>{{ $v['now']['b'] }}</span></h1>
+                <ul class="dsh-facts">
+                    @foreach ($v['facts'] as [$label, $value, $note, $link, $late])
+                        <li><a href="{{ $link }}"><span>{{ $label }}</span><b class="{{ $late && ! $note ? 'is-late' : '' }}">{{ $value }}</b>@if ($note)<em class="{{ $late ? 'is-late' : '' }}">{{ $note }}</em>@endif</a></li>
+                    @endforeach
+                </ul>
+                <div class="dsh-chart">
+                    <div class="dsh-plot">
+                        @foreach ([1, .5, 0] as $g)<span class="dsh-grid" style="--v: {{ $g }}">{{ $g ? $scale($v['top'] * $g) : 'R0' }}</span>@endforeach
+                        <svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true">
+                            <path class="is-due-fill" d="{{ $area($due) }}"/><path class="is-in-fill" d="{{ $area($in) }}"/>
+                            <path class="is-due" d="{{ $curve($due) }}"/><path class="is-in" d="{{ $curve($in) }}"/>
+                        </svg>
+                        <div class="dsh-months" style="--n: {{ $n }}">
+                            @foreach ($v['points'] as $m)
+                                <button type="button" class="dsh-m {{ $m['k'] === 0 ? 'is-now is-on' : '' }}" data-a="{{ $m['a'] }}" data-b="{{ $m['b'] }}" aria-label="{{ $m['a'] }} {{ $m['b'] }}">
+                                    @if ($m['k'] >= 0)<i class="is-due" style="--v: {{ round($m['ahead'] / $v['top'], 4) }}"></i>@endif
+                                    @if ($m['k'] <= 0)<i class="is-in" style="--v: {{ round($m['in'] / $v['top'], 4) }}"></i>@endif
+                                    <span aria-hidden="true">{{ $m['short'] }}</span>
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
+                <div class="dsh-decide">
+                    <p>{{ $says }}</p>
+                    <span class="dsh-key"><span><i></i>Collected</span><span><i class="is-due"></i>Still to come</span></span>
+                    <a href="{{ $url }}" class="dsh-btn">{{ $do }}</a>
                 </div>
             </div>
-            <div class="lxd-cal__grid">
-                <template x-for="d in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']"><span class="lxd-cal__dow" x-text="d"></span></template>
-                <template x-for="c in cells" :key="c.key">
-                    <button type="button" class="lxd-cal__day"
-                            :class="{ 'is-out': !c.inMonth, 'is-today': c.date === today, 'has-items': c.items.length }"
-                            @click="c.items.length && (pick = c.date)" :aria-label="c.date + (c.items.length ? ', ' + c.items.length + ' items' : '')">
-                        <span x-text="c.day"></span>
-                        <span class="lxd-cal__dots"><template x-for="t in c.types"><i :class="'lxd-dot--' + t"></i></template></span>
-                    </button>
-                </template>
-            </div>
-        </div>
-        <div class="lxd-legend">
-            <div class="lxd-legend__row"><i class="lxd-dot--job"></i> Milestones and launches <b x-text="count('job')"></b></div>
-            <div class="lxd-legend__row"><i class="lxd-dot--due"></i> Invoices due <b x-text="count('due')"></b></div>
-            <div class="lxd-legend__row"><i class="lxd-dot--lead"></i> New leads <b x-text="count('lead')"></b></div>
-            <div class="lxd-day-list" x-show="pick" x-cloak>
-                <span class="lx-k" x-text="pickTitle"></span>
-                <template x-for="it in (items[pick] || [])"><a :href="it.u"><i :class="'lxd-dot--' + it.t" style="width:7px;height:7px;border-radius:50%;flex:none"></i><span x-text="it.l"></span></a></template>
-            </div>
-        </div>
+        @endforeach
     </section>
 
-    {{-- ── Leads to act on ── --}}
-    <section class="lx-card lxd-span-4 lxd-rise" style="--i: 8; overflow: hidden" aria-labelledby="ld-h">
-        <div class="lx-card__head">
-            <div>
-                <h2 class="lx-card__title" id="ld-h">Leads to act on</h2>
-                <p class="lx-card__sub">{{ (int) ($leadStatus['New'] ?? 0) }} new · {{ (int) ($leadStatus['Contacted'] ?? 0) }} contacted · {{ (int) ($leadStatus['Qualified'] ?? 0) }} qualified</p>
-            </div>
-            <a href="{{ route('crm.leads.index') }}" class="lx-link">All leads →</a>
-        </div>
-        @if ($openLeads->isEmpty())
-            <p class="lxd-empty">No open leads. New enquiries from the website land here.</p>
-        @else
-            <table class="lxd-table" style="margin-top:.6rem">
-                <thead><tr><th>Lead</th><th>Status</th></tr></thead>
-                <tbody>
-                @foreach ($openLeads as $l)
-                    <tr onclick="location.href='{{ route('crm.leads.show', $l) }}'">
-                        <td>
-                            <div class="who">
-                                <span class="lx-initials">{{ $initials($l->name) }}</span>
-                                <span><b>{{ \Illuminate\Support\Str::limit($l->name, 22) }}</b><small>{{ \Illuminate\Support\Str::limit($l->company ?: (collect($l->services_interested)->first() ?: $l->email), 26) }}</small></span>
-                            </div>
-                        </td>
-                        <td><span class="{{ $statusPill($l->status) }}">{{ $l->status }}</span></td>
-                    </tr>
+    {{-- ── What needs you: the first one large, the rest listed ── --}}
+    <section class="dsh-card dsh-todo" aria-labelledby="todo-h">
+        <header><h2 id="todo-h">Needs you</h2>@if ($todo['more'])<span>{{ $todo['more'] }} more after these</span>@endif</header>
+        @if ($todo['items'])
+            <ol>
+                @foreach ($todo['items'] as $t)
+                    <li class="{{ $loop->first ? 'is-first' : '' }}">
+                        <a href="{{ $t['url'] }}">
+                            <span class="dsh-todo__what">{{ $t['what'] }}<small>{{ $t['detail'] }}</small></span>
+                            <span class="dsh-todo__fig {{ $t['late'] ? 'is-late' : '' }}">{{ $t['figure'] }}</span>
+                            @if ($loop->first)<span class="dsh-btn">Open this one</span>@endif
+                        </a>
+                    </li>
                 @endforeach
-                </tbody>
-            </table>
+            </ol>
+        @else
+            <p class="dsh-fix">Nothing is waiting on you. A good day to call an old client. <a href="{{ route('crm.clients.index') }}">Open clients</a></p>
         @endif
     </section>
 
-    {{-- ── Next up (dark) ── --}}
-    <section class="lxd-next lxd-span-3 lxd-rise" style="--i: 9" aria-labelledby="nx-h">
-        @if ($next)
-            <span class="lxd-next__k">{{ $next['kicker'] }}</span>
-            <h2 class="lxd-next__t" id="nx-h">{{ $next['title'] }}</h2>
-            <div class="lxd-next__meta">
-                <div><span>{{ $next['a'][0] }}</span><b>{{ $next['a'][1] }}</b></div>
-                <div><span>{{ $next['b'][0] }}</span><b>{{ \Illuminate\Support\Str::limit($next['b'][1], 24) }}</b></div>
-                <p class="lxd-next__p">{{ $next['p'] }}</p>
+    {{-- ── Invoices raised in the same period ── --}}
+    <section class="dsh-card dsh-inv" aria-label="Invoices">
+        @foreach ($views as $unit => $v)
+            <div class="dsh-view" data-panel="{{ $unit }}" @if ($unit !== 'month') hidden @endif>
+                <header><h2>Invoices this {{ $unit }}</h2><a href="{{ route('crm.invoices.index') }}">Open</a></header>
+                @include('crm.dashboard.donut', ['big' => $money(array_sum($v['invoices'])), 'small' => 'in total', 'parts' => [
+                    ['label' => 'Paid', 'value' => $v['invoices']['paid'], 'text' => $money($v['invoices']['paid']), 'color' => '#84b63a'],
+                    ['label' => 'Waiting', 'value' => $v['invoices']['waiting'], 'text' => $money($v['invoices']['waiting']), 'color' => '#020e09'],
+                    ['label' => 'Late', 'value' => $v['invoices']['late'], 'text' => $money($v['invoices']['late']), 'color' => '#c8483f'],
+                    ['label' => 'Draft', 'value' => $v['invoices']['draft'], 'text' => $money($v['invoices']['draft']), 'color' => '#a9b5af'],
+                ]])
             </div>
-            <div class="lxd-next__foot">
-                <span class="lxd-next__due">{{ $next['dueL'] }}<b>{{ $next['due'] }}</b></span>
-                <a href="{{ $next['url'] }}" class="lx-btn lx-btn--white lx-btn--sm">{{ $next['cta'] }} →</a>
-            </div>
+        @endforeach
+    </section>
+
+    {{-- ── Recurring clients ── --}}
+    <section class="dsh-card dsh-rec" aria-labelledby="rec-h">
+        <header><h2 id="rec-h">Recurring clients</h2><a href="{{ $recurring['count'] || $recurring['empty'] ? route('crm.recurring.index') : route('crm.recurring.create') }}">{{ $recurring['count'] || $recurring['empty'] ? 'Open' : 'Add one' }}</a></header>
+        @php
+            $parts = [];
+            foreach ($recurring['clients'] as $n => $c) $parts[] = ['label' => $c['name'], 'value' => $c['value'], 'text' => $money($c['value']), 'color' => $hues[$n], 'note' => $c['next'] ? ($c['late'] ? 'Missed ' : 'Next ') . $c['next']->format('j M') : null];
+            if ($recurring['more']) { $rest = $recurring['month'] - collect($recurring['clients'])->sum('value'); $parts[] = ['label' => $recurring['more'] . ' more', 'value' => $rest, 'text' => $money($rest), 'color' => '#cdd4d0']; }
+        @endphp
+        @include('crm.dashboard.donut', ['parts' => $parts, 'big' => $money($recurring['month']), 'small' => 'a month'])
+        @foreach (array_slice($recurring['empty'], 0, 2) as $e)
+            <p class="dsh-fix">{{ $e['name'] }} has a recurring invoice with no amount, so it counts as nothing. <a href="{{ $e['url'] }}">Set the amount</a></p>
+        @endforeach
+        @if ($recurring['count'])
+            <p class="dsh-foot">Worth {{ $money($recurring['year']) }} a year{{ $recurring['paused'] > 0 ? ', with ' . $money($recurring['paused']) . ' a month paused' : '' }}</p>
+        @elseif (! $recurring['empty'])
+            <p class="dsh-fix">No active recurring invoices. Add hosting, a care plan or a retainer and its value shows here.</p>
+        @endif
+    </section>
+
+    {{-- ── Leads by stage ── --}}
+    <section class="dsh-card dsh-leads" aria-labelledby="leads-h">
+        <header><h2 id="leads-h">Open leads</h2><a href="{{ route('crm.pipeline') }}">Pipeline</a></header>
+        @php $open = array_sum(array_column($stages['rows'], 'n')); @endphp
+        @include('crm.dashboard.donut', ['big' => $open, 'small' => $open === 1 ? 'open lead' : 'open leads',
+            'parts' => array_map(fn ($r, $c) => ['label' => $r['label'], 'value' => $r['n'], 'text' => (string) $r['n'], 'color' => $c, 'url' => $r['url']], $stages['rows'], $steps)])
+        <p class="dsh-foot">{{ $quotesOut ? $quotesOut . ' in quotes awaiting approval' : 'No quotes awaiting approval' }}</p>
+    </section>
+
+    {{-- ── The next 14 days ── --}}
+    @php $busy = collect($days)->filter(fn ($d) => $d['items']); $shown = 0; @endphp
+    <section class="dsh-card dsh-days" aria-labelledby="days-h">
+        <header><h2 id="days-h">Next 14 days</h2><a href="{{ route('crm.calendar') }}">{{ $busy->sum(fn ($d) => count($d['items'])) > 4 ? $busy->sum(fn ($d) => count($d['items'])) - 4 . ' more in the calendar' : 'Calendar' }}</a></header>
+        <ol class="dsh-strip" aria-hidden="true">
+            @foreach ($days as $n => $d)
+                <li class="{{ $n === 0 ? 'is-today' : '' }} {{ $d['items'] ? 'has' : '' }} {{ $d['date']->isWeekend() ? 'is-off' : '' }}"><span>{{ $d['date']->format('D') }}</span><b>{{ $d['date']->format('j') }}</b></li>
+            @endforeach
+        </ol>
+        @if ($busy->isEmpty())
+            <p class="dsh-fix">No invoices, payments or milestones in the next two weeks.</p>
         @else
-            <span class="lxd-next__k">Next up</span>
-            <h2 class="lxd-next__t" id="nx-h">All caught up.</h2>
-            <p class="lxd-next__p" style="margin-top:.75rem">No overdue invoices, open leads or upcoming jobs. A good moment to follow up an old client.</p>
-            <div class="lxd-next__foot"><span></span><a href="{{ route('crm.clients.index') }}" class="lx-btn lx-btn--white lx-btn--sm">Clients →</a></div>
+            <ul class="dsh-agenda">
+                @foreach ($busy as $n => $d)
+                    @foreach ($d['items'] as $it)
+                        @continue(++$shown > 4)
+                        <li><a href="{{ $it['url'] }}" title="{{ $it['what'] }}. {{ $it['detail'] }}"><time datetime="{{ $d['date']->toDateString() }}">{{ $n === 0 ? 'Today' : $d['date']->format('D j M') }}</time><b>{{ $it['what'] }}</b><span>{{ $it['detail'] }}</span></a></li>
+                    @endforeach
+                @endforeach
+            </ul>
+            @if ($shown < 4)<p class="dsh-quiet">Nothing else until {{ $days[13]['date']->format('j F') }}.</p>@endif
         @endif
     </section>
 
 </div>
 
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
 <script>
-    const lxdFmt = (v) => 'R ' + (v >= 100000 ? (v / 1000).toLocaleString('en-ZA', { maximumFractionDigits: 1 }) + 'k' : Math.round(v).toLocaleString('en-ZA'));
-
-    // the area chart: one dataset, switched between week / month / year
-    function lxdTrend(data) {
-        return {
-            data, period: 'month', chart: null,
-            get total() { return this.data[this.period].total; },
-            get caption() { return { week: 'last 12 weeks', month: 'last 12 months', year: 'last 5 years' }[this.period]; },
-            fmt: lxdFmt,
-            init() { this.$nextTick(() => this.draw()); },
-            show(p) { this.period = p; this.draw(); },
-            draw() {
-                const s = this.data[this.period], ctx = this.$refs.c.getContext('2d');
-                const g = ctx.createLinearGradient(0, 0, 0, this.$refs.c.parentNode.clientHeight || 260);
-                g.addColorStop(0, 'rgba(132,182,58,.32)'); g.addColorStop(1, 'rgba(132,182,58,0)');
-                const cfg = {
-                    type: 'line',
-                    data: { labels: s.labels, datasets: [{ data: s.values, fill: true, backgroundColor: g, borderColor: '#00302e', borderWidth: 2.2, tension: .42,
-                        pointRadius: 0, pointHoverRadius: 6, pointHoverBackgroundColor: '#84b63a', pointHoverBorderColor: '#fff', pointHoverBorderWidth: 3 }] },
-                    options: {
-                        responsive: true, maintainAspectRatio: false, animation: { duration: 700, easing: 'easeOutQuart' },
-                        interaction: { mode: 'index', intersect: false },
-                        plugins: { legend: { display: false }, tooltip: {
-                            backgroundColor: '#07181a', padding: 10, cornerRadius: 10, displayColors: false,
-                            titleFont: { family: 'Inter', weight: '600', size: 12 }, bodyFont: { family: 'Inter', size: 12 },
-                            callbacks: { title: (i) => i[0].label, label: (i) => lxdFmt(i.raw) } } },
-                        scales: {
-                            x: { grid: { display: false }, border: { display: false }, ticks: { color: 'rgba(16,32,27,.42)', font: { family: 'Inter', size: 11 } } },
-                            y: { beginAtZero: true, border: { display: false }, grid: { color: 'rgba(16,32,27,.06)' },
-                                 ticks: { color: 'rgba(16,32,27,.42)', font: { family: 'Inter', size: 11 }, maxTicksLimit: 5, callback: (v) => 'R' + (v >= 1000 ? (v / 1000) + 'k' : v) } },
-                        },
-                    },
-                };
-                if (this.chart) this.chart.destroy();
-                this.chart = new Chart(ctx, cfg);
-            },
+    // month, quarter or year: the three cards that depend on it change together, and the choice is remembered
+    (() => {
+        const buttons = [...document.querySelectorAll('[data-view]')], units = buttons.map((b) => b.dataset.view);
+        const open = (unit) => {
+            if (!units.includes(unit)) return;
+            buttons.forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === unit));
+            document.querySelectorAll('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== unit; });
         };
-    }
+        try { open(localStorage.getItem('dsh-view')); } catch (e) {}
+        buttons.forEach((b) => b.addEventListener('click', () => {
+            open(b.dataset.view);
+            try { localStorage.setItem('dsh-view', b.dataset.view); } catch (e) {}
+        }));
+    })();
 
-    // the calendar: month grid (Monday first), dots per day, click a day to list its items
-    function lxdCal(c) {
-        return {
-            items: c.items, today: c.today, ym: c.month, min: c.min, max: c.max, pick: null,
-            get title() { const [y, m] = this.ym.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleString('en-ZA', { month: 'long', year: 'numeric' }); },
-            get pickTitle() { return this.pick ? new Date(this.pick + 'T00:00').toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long' }) : ''; },
-            move(d) { const [y, m] = this.ym.split('-').map(Number); const t = new Date(y, m - 1 + d, 1); this.ym = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0'); this.pick = null; },
-            iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); },
-            get cells() {
-                const [y, m] = this.ym.split('-').map(Number), first = new Date(y, m - 1, 1);
-                const start = new Date(first); start.setDate(1 - ((first.getDay() + 6) % 7));
-                const out = [];
-                for (let k = 0; k < 42; k++) {
-                    const d = new Date(start); d.setDate(start.getDate() + k);
-                    const key = this.iso(d), its = this.items[key] || [];
-                    out.push({ key, date: key, day: d.getDate(), inMonth: d.getMonth() === m - 1, items: its, types: [...new Set(its.map((i) => i.t))] });
-                }
-                // drop a sixth row that is all next month
-                return out.slice(35).every((x) => !x.inMonth) ? out.slice(0, 35) : out;
-            },
-            count(t) { return Object.entries(this.items).filter(([d]) => d.startsWith(this.ym)).reduce((n, [, its]) => n + its.filter((i) => i.t === t).length, 0); },
+    // moving across the chart rewrites the headline; leaving puts the current period back
+    document.querySelectorAll('.dsh-money .dsh-view').forEach((view) => {
+        const chart = view.querySelector('.dsh-chart'), say = view.querySelector('.dsh-money__say');
+        const all = [...chart.querySelectorAll('.dsh-m')], now = chart.querySelector('.is-now');
+        const show = (m) => {
+            if (m.classList.contains('is-on')) return;
+            all.forEach((x) => x.classList.toggle('is-on', x === m));
+            say.querySelector('[data-a]').textContent = m.dataset.a;
+            say.querySelector('[data-b]').textContent = m.dataset.b;
         };
-    }
-
-    // bars grow in once the page has painted
-    requestAnimationFrame(() => setTimeout(() => document.querySelectorAll('.lxd-bar__col i').forEach((i) => i.style.height = i.dataset.h + '%'), 120));
+        all.forEach((m, n) => {
+            ['pointerenter', 'focus', 'click'].forEach((e) => m.addEventListener(e, () => show(m)));
+            m.addEventListener('keydown', (e) => {
+                const to = { ArrowLeft: n - 1, ArrowRight: n + 1 }[e.key];
+                if (all[to]) { e.preventDefault(); all[to].focus(); }
+            });
+        });
+        chart.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !chart.contains(document.activeElement)) show(now); });
+        chart.addEventListener('focusout', (e) => { if (!chart.contains(e.relatedTarget)) show(now); });
+    });
 </script>
+@include('crm.dashboard.donut-script')
 @endpush
 
 </x-crm::layout>

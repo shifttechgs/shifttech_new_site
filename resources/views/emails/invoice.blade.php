@@ -103,8 +103,8 @@
                 <tr style="background:{{ $i % 2 === 0 ? '#ffffff' : '#faf9f7' }}">
                     <td style="padding:10px 16px;font-size:13px;color:#44403c;border-bottom:1px solid #f3f0eb;">{{ $item->description }}</td>
                     <td align="right" style="padding:10px 16px;font-size:13px;color:#78716c;border-bottom:1px solid #f3f0eb;">{{ $item->quantity }}</td>
-                    <td align="right" style="padding:10px 16px;font-size:13px;color:#78716c;border-bottom:1px solid #f3f0eb;">R&nbsp;{{ number_format($item->unit_price, 2) }}</td>
-                    <td align="right" style="padding:10px 16px;font-size:13px;font-weight:600;color:#1c1917;border-bottom:1px solid #f3f0eb;">R&nbsp;{{ number_format($item->line_total, 2) }}</td>
+                    <td align="right" style="padding:10px 16px;font-size:13px;color:#78716c;border-bottom:1px solid #f3f0eb;">{{ \App\Models\BusinessSetup::currencySymbol($invoice->currency ?: 'ZAR') }}&nbsp;{{ number_format($item->unit_price, 2) }}</td>
+                    <td align="right" style="padding:10px 16px;font-size:13px;font-weight:600;color:#1c1917;border-bottom:1px solid #f3f0eb;">{{ \App\Models\BusinessSetup::currencySymbol($invoice->currency ?: 'ZAR') }}&nbsp;{{ number_format($item->line_total, 2) }}</td>
                 </tr>
                 @endforeach
 
@@ -112,18 +112,18 @@
                 @if($discount > 0)
                 <tr>
                     <td colspan="3" align="right" style="padding:10px 16px 4px;font-size:12px;color:#78716c;">Subtotal</td>
-                    <td align="right" style="padding:10px 16px 4px;font-size:12px;color:#78716c;">R&nbsp;{{ number_format($subTotal, 2) }}</td>
+                    <td align="right" style="padding:10px 16px 4px;font-size:12px;color:#78716c;">{{ \App\Models\BusinessSetup::currencySymbol($invoice->currency ?: 'ZAR') }}&nbsp;{{ number_format($subTotal, 2) }}</td>
                 </tr>
                 <tr>
                     <td colspan="3" align="right" style="padding:2px 16px 8px;font-size:12px;color:#16a34a;">Discount</td>
-                    <td align="right" style="padding:2px 16px 8px;font-size:12px;color:#16a34a;">&minus;R&nbsp;{{ number_format($discount, 2) }}</td>
+                    <td align="right" style="padding:2px 16px 8px;font-size:12px;color:#16a34a;">&minus;{{ \App\Models\BusinessSetup::currencySymbol($invoice->currency ?: 'ZAR') }}&nbsp;{{ number_format($discount, 2) }}</td>
                 </tr>
                 @endif
 
                 {{-- Invoice total row --}}
                 <tr style="background:#1a3a2a;">
                     <td colspan="3" align="right" style="padding:13px 16px;font-size:13px;font-weight:700;color:#ffffff;">Invoice Total</td>
-                    <td align="right" style="padding:13px 16px;font-size:15px;font-weight:700;color:#ffffff;">R&nbsp;{{ number_format($totalAmount, 2) }}</td>
+                    <td align="right" style="padding:13px 16px;font-size:15px;font-weight:700;color:#ffffff;">{{ \App\Models\BusinessSetup::currencySymbol($invoice->currency ?: 'ZAR') }}&nbsp;{{ number_format($totalAmount, 2) }}</td>
                 </tr>
             </table>
 
@@ -133,9 +133,9 @@
                 <tr>
                     <td style="background:#fffbeb;border-left:3px solid #f59e0b;padding:10px 14px;border-radius:0 5px 5px 0;">
                         <p style="margin:0;font-size:12px;color:#92400e;line-height:1.6;">
-                            Deposit paid: <strong>R&nbsp;{{ number_format($depositPaid, 2) }}</strong>
+                            Deposit paid: <strong>{{ \App\Models\BusinessSetup::currencySymbol($invoice->currency ?: 'ZAR') }}&nbsp;{{ number_format($depositPaid, 2) }}</strong>
                             &nbsp;&nbsp;&middot;&nbsp;&nbsp;
-                            <strong style="font-size:13px;">Balance due: R&nbsp;{{ number_format($balance, 2) }}</strong>
+                            <strong style="font-size:13px;">Balance due: {{ \App\Models\BusinessSetup::currencySymbol($invoice->currency ?: 'ZAR') }}&nbsp;{{ number_format($balance, 2) }}</strong>
                         </p>
                     </td>
                 </tr>
