@@ -1903,3 +1903,16 @@ dd.av-ex__note--fail { color: #ef5d74; }
     .pv-tbl td:last-child { white-space: normal; font-size: 13px; color: var(--ink-2); }
     .pv-tbl td:last-child::before { content: "Lasts: "; }
 }
+
+/* case study screens: wide shots full width, phones three across (a swipe row on small screens) */
+.cs__shots { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(28px, 4vw, 48px); width: min(1100px, 100%); margin: clamp(60px, 10vh, 110px) auto; }
+.cs__shots + .cs__sec { padding-top: clamp(40px, 6vh, 60px); border-top: 1px solid var(--line); }
+.cs__phones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 2.6vw, 36px); }
+.cs__shot { min-width: 0; margin: 0; }
+.cs__shot img { display: block; width: 100%; height: auto; border-radius: var(--r-card); }
+.cs__shot figcaption { margin-top: 14px; font-size: 15px; line-height: 1.45; color: var(--ink-2); }
+@media (max-width: 700px) {
+    .cs__phones { grid-template-columns: repeat(3, 66vw); margin-inline: -20px; padding-inline: 20px; scroll-padding-inline: 20px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+    .cs__phones::-webkit-scrollbar { display: none; }
+    .cs__phones .cs__shot { scroll-snap-align: start; }
+}

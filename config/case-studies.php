@@ -640,4 +640,58 @@ return [
         ],
     ],
 
+    // A simulator for a planned house: never write that it runs a live home, or name the town.
+    'haveniq' => [
+        'title'            => 'HavenIQ',
+        'client_name'      => 'A private homeowner',
+        'private_client'   => true,   // a person, not a business: left out of the page's schema
+        'service_type'     => 'web-app',
+        'service_label'    => 'Web Application',
+        'industry'         => 'PropTech, IoT & Smart Homes',
+        'meta_description' => 'How we turned the drawings for a 227 m² home in Zimbabwe into a working simulator for costing the build and trying out life in the house.',
+        'summary'          => 'The drawings said where the walls would go. They did not say how many bricks to order, or what living there would be like. We turned them into one web application that costs the build stage by stage and lets the homeowner try the lights, the weather and the power before anything is installed. The readings are simulated, because nothing is installed in the house yet.',
+        'challenge'        => 'Building plans show where the walls go. They do not show what the build will cost, or what living there will be like.',
+        'approach'         => 'One web application, built from the architect’s drawings, that costs the build and simulates the finished house.',
+        'results'          => [],
+        'testimonial'      => null,
+        'featured_image'   => 'haveniq-showcase.webp',
+        'technologies'     => ['Laravel', 'Vue', 'Three.js', 'PostgreSQL'],
+
+        'client_descriptor' => 'HavenIQ is a working simulator of a 227 m² family home in Zimbabwe, made from its architectural drawings, long before move-in day.',
+
+        'challenge_title' => 'One set of drawings, two sets of questions',
+        'challenge_body'  => [
+            'While a house is being built, the owner wants to know how many bricks to order and what it will cost to get the roof on.',
+            'Once they move in, the questions change. Which room still has a light on? How much power is the house using? How long will the battery last? Drawings answer neither set, and by the time the house can, the money is spent.',
+        ],
+
+        'solution_title'  => 'The house, working before it exists',
+        'solution_points' => [
+            ['title' => 'A light switch that shows you the room', 'body' => 'Choose a light and the camera glides to that side of the house as its windows light up. The controls are matched to the rooms in the drawings.'],
+            ['title' => 'Power in plain terms', 'body' => 'A battery percentage says little on its own. HavenIQ shows how long the backup would last at the current load, beside solar, grid and household use.'],
+            ['title' => 'An estimate you can question', 'body' => 'The cost is split into foundation, walls and roof, each broken into quantities and US dollar rates based on Zimbabwean suppliers, ready to compare with a quote.'],
+            ['title' => 'Made for a wall and a pocket', 'body' => 'The wall display reads at a glance. On a phone, the controls slide up from the bottom so the house stays in view.'],
+        ],
+
+        'gallery' => [
+            ['img' => 'haveniq-wall', 'w' => 1600, 'h' => 900, 'alt' => 'The HavenIQ wall display: the garden side of the house by day, with the time, home demand, solar output, battery and indoor climate', 'caption' => 'The wall display, made to be read from across the room.'],
+            ['img' => 'haveniq-side', 'w' => 1600, 'h' => 900, 'alt' => 'The HavenIQ wall display turned to the side of the house, with a car parked by the entrance', 'caption' => 'The same house from the side. The view and the outside finish can both be changed.'],
+            ['img' => 'haveniq-rain', 'w' => 1600, 'h' => 900, 'alt' => 'The HavenIQ dashboard showing the house in the rain, with power flow, indoor temperature and energy history', 'caption' => 'Rain mode. The pool ripples, and the power, climate and activity stay in view.'],
+            ['img' => 'haveniq-phone-evening', 'w' => 780, 'h' => 1688, 'phone' => true, 'alt' => 'HavenIQ on a phone: the house at dusk with its lights on', 'caption' => 'The house at dusk'],
+            ['img' => 'haveniq-phone-rain', 'w' => 780, 'h' => 1688, 'phone' => true, 'alt' => 'HavenIQ on a phone: the same house in the rain', 'caption' => 'The same view in the rain'],
+            ['img' => 'haveniq-phone-energy', 'w' => 780, 'h' => 1688, 'phone' => true, 'alt' => 'HavenIQ on a phone: battery backup time and power flow', 'caption' => 'Backup time at the current load'],
+            ['img' => 'haveniq-estimate', 'w' => 1600, 'h' => 947, 'alt' => 'The HavenIQ bill of quantities: total estimate, budget by stage and a list of materials with quantities and costs', 'caption' => 'The build estimate, by stage and by material. These are planning figures.'],
+        ],
+
+        'value_title' => 'Decisions made while they are still cheap',
+        'value_intro' => 'Changing your mind on screen costs nothing. Changing a finished house does.',
+        'value_points' => [
+            ['title' => 'Quotes with something to compare to', 'body' => 'The homeowner can see how much of each stage is bricks, cement or roofing sheets before talking to a supplier.'],
+            ['title' => 'The outside, chosen on screen', 'body' => 'The homeowner can compare two finishes, ivory plaster with limestone or white render with graphite, from the garden, the front and the sides, before any paint is bought.'],
+            ['title' => 'A layout you can question', 'body' => 'Going room by room shows how the spaces connect while a change is still a line on a drawing.'],
+            ['title' => 'Backup power that fits the house', 'body' => 'Seeing how long a battery lasts at a given load helps decide how much backup to buy.'],
+            ['title' => 'Ready for real readings', 'body' => 'An optional Home Assistant connection can already show measured solar power from one sensor. The rest stays simulated until the equipment is installed.'],
+        ],
+    ],
+
 ];

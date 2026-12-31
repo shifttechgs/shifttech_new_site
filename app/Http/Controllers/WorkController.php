@@ -16,6 +16,7 @@ class WorkController extends Controller
      *            or 'scene' (a finished showcase image, edge to edge, no plate; `small` = an -800 copy)
      */
     public const SHOWCASE = [
+        'haveniq'                       => ['tagline' => 'A home you can walk through and cost before it is built.', 'color' => '#143c31', 'cover' => 'haveniq-showcase', 'mode' => 'scene', 'small' => true],
         'nexa-mining'                   => ['tagline' => 'Mining supply across four countries, found on Google and in AI answers.', 'color' => '#2e7d3e', 'cover' => 'nexa-showcase', 'mode' => 'scene', 'small' => true],
         'arlink28'                      => ['tagline' => 'Flights, hotels, visas and holidays, quoted in one form.', 'color' => '#c8282d', 'cover' => 'arlink28-showcase', 'mode' => 'scene', 'small' => true],
         'springkleaners'                => ['tagline' => 'From “how much?” to booked, without a phone call.', 'color' => '#1e2f5c', 'cover' => 'springkleaners-showcase', 'mode' => 'scene', 'small' => true],

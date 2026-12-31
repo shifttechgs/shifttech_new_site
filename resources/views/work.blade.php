@@ -16,7 +16,7 @@
     <div class="wh__in">
         <p class="wh__eb">Our work</p>
         <h1 class="wh__title"><span>Websites that win the customer,</span> <span>and the software that runs the work behind them.</span></h1>
-        <p class="wh__sub">{{ count($projects) }} projects, latest first. Every one of them live and in use.</p>
+        <p class="wh__sub">{{ count($projects) }} projects, latest first.</p>
     </div>
 </header>
 
